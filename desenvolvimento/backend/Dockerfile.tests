@@ -1,0 +1,15 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0
+WORKDIR /src
+COPY Kronyx.sln ./
+COPY src/Kronyx.Domain/*.csproj src/Kronyx.Domain/
+COPY src/Kronyx.Application/*.csproj src/Kronyx.Application/
+COPY src/Kronyx.Infrastructure/*.csproj src/Kronyx.Infrastructure/
+COPY src/Kronyx.Api/*.csproj src/Kronyx.Api/
+COPY tests/Kronyx.Tests/*.csproj tests/Kronyx.Tests/
+RUN dotnet restore
+COPY . .
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+ENTRYPOINT ["dotnet", "test", "tests/Kronyx.Tests/Kronyx.Tests.csproj", \
+  "--results-directory", "/test-result", \
+  "--logger", "console;verbosity=normal", \
+  "--logger", "liquid.md;LogFileName=test-backend.md;Title=Resultado dos testes - Backend"]

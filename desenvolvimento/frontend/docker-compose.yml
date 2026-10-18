@@ -1,0 +1,14 @@
+services:
+  web:
+    build: ./app
+    ports:
+      - "5173:80"
+    # Para usar com a API: rode `docker compose up` em ../backend e
+    # conecte as duas redes, ou ajuste o proxy em app/nginx.conf.
+
+  # Execução autônoma dos testes: docker compose run --rm --build tests
+  tests:
+    build:
+      context: .
+      dockerfile: tests/Dockerfile
+    profiles: ["tests"]
