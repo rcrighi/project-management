@@ -1,5 +1,6 @@
 using Kronyx.Application.Common;
 using Kronyx.Application.Notifications;
+using Kronyx.Domain.Calendars;
 using Kronyx.Domain.Notifications;
 using Kronyx.Domain.Expenses;
 using Kronyx.Domain.Projects;
@@ -8,7 +9,7 @@ using Kronyx.Domain.Schedules;
 
 namespace Kronyx.Application.Resources;
 
-public class ResourceService(IResourceRepository repository, IScheduleRepository schedules, IProjectRepository projects, IExpenseRepository expenses, INotificationPublisher notifier, ICurrentUser user) : IResourceService
+public class ResourceService(IResourceRepository repository, IScheduleRepository schedules, IProjectRepository projects, IExpenseRepository expenses, ICalendarRepository calendars, INotificationPublisher notifier, ICurrentUser user) : IResourceService
 {
     public const decimal HoursPerDay = 8m;
 
@@ -84,6 +85,11 @@ public class ResourceService(IResourceRepository repository, IScheduleRepository
     {
         var resource = await FindAsync(projectId, id, ct);
         foreach (var task in await schedules.GetTasksAsync(projectId, ct)) task.ReplaceResourceName(resource.Name, null);
+        if (await calendars.GetByResourceAsync(projectId, id, ct) is { } own)
+        {
+            await calendars.RemoveEventsOfAsync(own.Id, ct);
+            calendars.Remove(own);
+        }
         repository.Remove(resource);
         await repository.SaveChangesAsync(ct);
         notifier.Publish(NotificationEvents.Of(projectId, NotificationCategory.Resources, $"Recurso excluído: {resource.Name}", user.Login,

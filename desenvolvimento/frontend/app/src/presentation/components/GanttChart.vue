@@ -8,7 +8,7 @@ import type { ScheduleTask } from '@/domain/schedules/Schedule'
 import { finishVariance, formatVariance } from '@/domain/schedules/Baseline'
 import { formatDuration } from '@/domain/schedules/ScheduleRules'
 
-const props = defineProps<{ tasks: ScheduleTask[]; timeline: Timeline; selectedId: string | null; today: string; showBaseline?: boolean; showCritical?: boolean }>()
+const props = defineProps<{ tasks: ScheduleTask[]; timeline: Timeline; selectedId: string | null; today: string; showBaseline?: boolean; showCritical?: boolean; calendarLabel?: (t: ScheduleTask) => string }>()
 const emit = defineEmits<{ select: [id: string]; open: [id: string] }>()
 
 const HEADER_ROW = 24
@@ -43,6 +43,8 @@ const tip = (t: ScheduleTask) => {
   if (props.showBaseline && t.baselineStart && t.baselineFinish) {
     text += `\nBaseline: ${formatBR(t.baselineStart)} – ${formatBR(t.baselineFinish)}  (término ${formatVariance(finishVariance(t))})`
   }
+  const calendar = props.calendarLabel?.(t)
+  if (calendar) text += `\n${calendar}`
   if (props.showCritical) text += t.isCritical ? '\nCaminho crítico: sem folga' : `\nFolga: ${t.slackDays} ${t.slackDays === 1 ? 'dia útil' : 'dias úteis'}`
   return text
 }
@@ -70,7 +72,7 @@ const tip = (t: ScheduleTask) => {
         <marker id="gantt-arrow-crit" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#c9473f" /></marker>
         <marker id="gantt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="#5c5650" /></marker>
       </defs>
-      <rect v-for="w in timeline.weekends" :key="`w${w.x}`" :x="w.x" y="0" :width="w.width" :height="height" class="gantt-weekend" />
+      <rect v-for="w in timeline.weekends" :key="`w${w.x}`" :x="w.x" y="0" :width="w.width" :height="height" class="gantt-weekend" :class="{ 'gantt-holiday': w.holiday }" />
       <g>
         <line v-for="(_, i) in tasks" :key="`r${i}`" x1="0" :x2="timeline.width" :y1="(i + 1) * ROW_HEIGHT" :y2="(i + 1) * ROW_HEIGHT" class="gantt-grid" />
       </g>
@@ -135,6 +137,7 @@ const tip = (t: ScheduleTask) => {
 .gantt-head { background: linear-gradient(180deg, var(--c-surface), var(--c-surface-2)); box-shadow: 0 6px 14px -12px #15151566; }
 .gantt-cell--top { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .gantt-weekend { fill: #6e3f750a; }
+.gantt-weekend.gantt-holiday { fill: #f0a13a24; }
 .gantt-grid { stroke: #e6ddcf99; }
 .gantt-select.is-selected { fill: #6e3f7518; }
 .gantt-today { stroke: #e05a2b; stroke-width: 2; stroke-dasharray: none; filter: drop-shadow(0 0 3px #e05a2b99); }

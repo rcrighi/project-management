@@ -3,6 +3,10 @@ import {
   WEEKDAY_INITIALS, MONTHS_SHORT, addDays, dayOfWeek, daysInMonth, diffDays, isWeekend, mondayOf, monthLabel, monthStart,
 } from './dates'
 
+/** Regras de dias não trabalhados do projeto; por padrão sábado e domingo. */
+export interface DayOffRules { isOff: (iso: string) => boolean; isHoliday?: (iso: string) => boolean }
+const WEEKEND_RULES: DayOffRules = { isOff: isWeekend }
+
 export type Zoom = 'day' | 'week' | 'month'
 
 export const PIXELS_PER_DAY: Record<Zoom, number> = { day: 32, week: 11, month: 3 }
@@ -23,11 +27,11 @@ export interface Timeline {
   width: number
   top: Segment[]
   bottom: Segment[]
-  weekends: { x: number; width: number }[]
+  weekends: { x: number; width: number; holiday?: boolean }[]
 }
 
 /** Intervalo exibido: um respiro antes do primeiro início e bastante espaço depois do último término. */
-export function buildTimeline(tasks: ScheduleTask[], zoom: Zoom, today: string): Timeline {
+export function buildTimeline(tasks: ScheduleTask[], zoom: Zoom, today: string, rules: DayOffRules = WEEKEND_RULES): Timeline {
   const pixelsPerDay = PIXELS_PER_DAY[zoom]
   const starts = tasks.flatMap((t) => (t.baselineStart ? [t.start, t.baselineStart] : [t.start]))
   const finishes = tasks.flatMap((t) => (t.baselineFinish ? [t.finish, t.baselineFinish] : [t.finish]))
@@ -66,8 +70,8 @@ export function buildTimeline(tasks: ScheduleTask[], zoom: Zoom, today: string):
       else top.push({ label, x: i * pixelsPerDay, width: pixelsPerDay })
 
       if (zoom === 'day') {
-        bottom.push({ label: `${WEEKDAY_INITIALS[dayOfWeek(iso)]} ${Number(iso.slice(8, 10))}`, x: i * pixelsPerDay, width: pixelsPerDay, weekend: isWeekend(iso) })
-        if (isWeekend(iso)) weekends.push({ x: i * pixelsPerDay, width: pixelsPerDay })
+        bottom.push({ label: `${WEEKDAY_INITIALS[dayOfWeek(iso)]} ${Number(iso.slice(8, 10))}`, x: i * pixelsPerDay, width: pixelsPerDay, weekend: rules.isOff(iso) })
+        if (rules.isOff(iso)) weekends.push({ x: i * pixelsPerDay, width: pixelsPerDay, holiday: rules.isHoliday?.(iso) ?? false })
       } else if (dayOfWeek(iso) === 1) {
         bottom.push({ label: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`, x: i * pixelsPerDay, width: 7 * pixelsPerDay })
       }

@@ -1,4 +1,5 @@
 using Kronyx.Application.Audit;
+using Kronyx.Application.Calendars;
 using Kronyx.Application.Common;
 using Kronyx.Application.Notifications;
 using Kronyx.Application.Resources;
@@ -11,7 +12,7 @@ using Kronyx.Domain.Schedules;
 
 namespace Kronyx.Application.Schedules;
 
-public class ScheduleService(IScheduleRepository schedules, IBoardRepository boards, IProgressRepository progress, IImpactRepository impactsRepo, IProjectRepository projects, IResourceService resources, INotificationPublisher notifier, IAuditRepository audit, ICurrentUser user, TimeProvider clock) : IScheduleService
+public class ScheduleService(IScheduleRepository schedules, IBoardRepository boards, IProgressRepository progress, IImpactRepository impactsRepo, IProjectRepository projects, IResourceService resources, ICalendarProvider calendars, INotificationPublisher notifier, IAuditRepository audit, ICurrentUser user, TimeProvider clock) : IScheduleService
 {
     public async Task<ScheduleResponse> GetAsync(Guid projectId, CancellationToken ct = default)
     {
@@ -71,6 +72,14 @@ public class ScheduleService(IScheduleRepository schedules, IBoardRepository boa
     public Task<ScheduleResponse> ClearBaselineAsync(Guid projectId, CancellationToken ct = default)
         => ChangeAsync(projectId, (s, _) => s.ClearBaseline(), AuditAction.Updated, null, ct);
 
+    /// <summary>Reagenda as tarefas depois que os calendários mudam, gravando as novas datas.</summary>
+    public async Task RecalculateAsync(Guid projectId, CancellationToken ct = default)
+    {
+        var (_, schedule, _) = await LoadAsync(projectId, ct);
+        schedule.Recalculate();
+        await schedules.SaveChangesAsync(ct);
+    }
+
     private DateOnly Today() => DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
 
     private async Task<ScheduleResponse> ChangeAsync(Guid projectId, Action<Schedule, Board> change, AuditAction action, Guid? target, CancellationToken ct)
@@ -111,7 +120,7 @@ public class ScheduleService(IScheduleRepository schedules, IBoardRepository boa
     private async Task<(Project Project, Schedule Schedule, Board Board)> LoadAsync(Guid projectId, CancellationToken ct)
     {
         var project = await projects.GetByIdAsync(projectId, ct) ?? throw new NotFoundException("Projeto não encontrado.");
-        var schedule = new Schedule(projectId, await schedules.GetTasksAsync(projectId, ct));
+        var schedule = new Schedule(projectId, await schedules.GetTasksAsync(projectId, ct), await calendars.GetAsync(projectId, ct));
         var board = new Board(projectId, await boards.GetColumnsAsync(projectId, ct));
         return (project, schedule, board);
     }

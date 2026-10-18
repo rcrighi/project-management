@@ -15,4 +15,6 @@ public interface IScheduleService
     Task<ScheduleResponse> MoveAsync(Guid projectId, Guid taskId, MoveTaskRequest request, CancellationToken ct = default);
     Task<ScheduleResponse> SaveBaselineAsync(Guid projectId, CancellationToken ct = default);
     Task<ScheduleResponse> ClearBaselineAsync(Guid projectId, CancellationToken ct = default);
+    /// <summary>Reagenda o cronograma com os calendários atuais e grava as datas (usado quando os calendários mudam).</summary>
+    Task RecalculateAsync(Guid projectId, CancellationToken ct = default);
 }
