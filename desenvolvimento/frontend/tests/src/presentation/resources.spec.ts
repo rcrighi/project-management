@@ -9,6 +9,7 @@ describe('ResourcesView', () => {
     const items = [...initial]
     const calls: { method: string; body?: unknown }[] = []
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.includes('/api/alerts')) return json({ items: [], overdue: 0, dueSoon: 0, stale: 0, dueSoonDays: 3, staleDays: 7 })
       if (url.includes('/public')) return json({ appName: 'Project Management', loginType: 'Single', backgroundImageUrl: null, ssoProviders: [] })
       const method = init?.method ?? 'GET'
       if (method !== 'GET') {

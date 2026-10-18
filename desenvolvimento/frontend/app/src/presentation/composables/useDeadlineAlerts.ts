@@ -12,10 +12,12 @@ export function useDeadlineAlerts(deps: Deps, intervalMs = 5 * 60_000) {
   const failed = ref(false)
   let timer: ReturnType<typeof setInterval> | undefined
 
-  /** Falha de rede mantém o que já estava na tela e marca o erro. */
+  /** Falha de rede ou resposta fora do formato mantém o que já estava na tela e marca o erro. */
   async function refresh() {
     try {
-      alerts.value = await deps.listDeadlineAlerts.execute()
+      const result = await deps.listDeadlineAlerts.execute()
+      if (!Array.isArray(result?.items)) throw new Error('Resposta de alertas inválida')
+      alerts.value = result
       failed.value = false
     } catch {
       failed.value = true

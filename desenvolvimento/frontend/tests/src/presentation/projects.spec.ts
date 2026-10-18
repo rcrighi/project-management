@@ -179,7 +179,7 @@ describe('ProjectsView', () => {
   it('lista projetos da API, preenche linhas vazias e abre o modal de criação', async () => {
     const page = { items: [{ id: '1', name: 'Portal', type: 'Web', version: '2.1', status: 'InProgress', groupId: null, groupName: null, createdAt: '' }], total: 1, page: 1, pageSize: 10 }
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) =>
-      new Response(JSON.stringify(url.includes('/api/projects') ? page : url.includes('project-groups') ? [] : { appName: 'Project Management' }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+      new Response(JSON.stringify(url.includes('/api/projects') ? page : url.includes('project-groups') ? [] : url.includes('/api/alerts') ? { items: [], overdue: 0, dueSoon: 0, stale: 0, dueSoonDays: 3, staleDays: 7 } : { appName: 'Project Management' }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     const { default: ProjectsView } = await import('@/presentation/views/ProjectsView.vue')
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: ProjectsView }, { path: '/projetos/:id/:view', component: { template: '<i/>' } }] })
     const w = mount(ProjectsView, { global: { plugins: [router], stubs: { RouterLink: true } }, attachTo: document.body })
