@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using Kronyx.Application.SourceControl;
 using Kronyx.Domain.SourceControl;
@@ -98,10 +99,7 @@ public sealed class FakeScmServer : IDisposable
 
     public FakeScmServer()
     {
-        var port = new Random().Next(20000, 40000);
-        Url = $"http://127.0.0.1:{port}";
-        _listener.Prefixes.Add(Url + "/");
-        _listener.Start();
+        Url = StartOnFreePort(_listener);
         _ = Task.Run(async () =>
         {
             while (!_stop.IsCancellationRequested)
@@ -125,6 +123,31 @@ public sealed class FakeScmServer : IDisposable
     }
 
     public void Dispose() { _stop.Cancel(); _listener.Close(); }
+
+    /// <summary>
+    /// Pede uma porta livre ao sistema e sobe o listener nela. Como outro teste (rodando em paralelo) ou processo pode
+    /// ocupar a porta entre a escolha e o uso, tenta de novo em vez de falhar.
+    /// </summary>
+    private static string StartOnFreePort(HttpListener listener)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+
+            var url = $"http://127.0.0.1:{port}";
+            listener.Prefixes.Clear();
+            listener.Prefixes.Add(url + "/");
+            try
+            {
+                listener.Start();
+                return url;
+            }
+            catch (HttpListenerException) when (attempt < 10) { }
+        }
+    }
 }
 
 public class HttpScmActivityClientTests
