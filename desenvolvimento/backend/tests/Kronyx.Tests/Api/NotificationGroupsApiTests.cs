@@ -177,14 +177,16 @@ public class NotificationGroupsApiTests : IClassFixture<ApiFactory>
         await Post(project, Group("Cronograma", [NotificationCategory.Schedule], ["pm@x.com"]));
         await Post(project, Group("Tarefas", [NotificationCategory.Tasks], ["dev@x.com"]));
         var task = (await AddTaskAsync(project)).Tasks[0];
+        // o aviso de "nova tarefa" é enviado em lote (assíncrono): espera chegar antes de limpar, senão vaza para o assert
+        Assert.True(await WaitAsync(() => _email.Sent.Any(s => s.Message.TextBody.Contains(task.Name))));
+        await Task.Delay(300);
         _email.Sent.Clear();
 
         await _client.PutAsJsonAsync($"/api/projects/{project}/schedule/tasks/{task.Id}", new UpdateTaskRequest(task.Name, 6, task.Start, 0, "", "", []), J); // só a duração muda
 
-        Assert.True(await WaitAsync(() => _email.Sent.Count >= 1));
+        Assert.True(await WaitAsync(() => _email.Sent.Any(s => s.Message.TextBody.Contains("duração"))));
         await Task.Delay(300);
         Assert.Equal(["pm@x.com"], _email.To.ToArray());
-        Assert.Contains("duração", _email.Sent.First().Message.TextBody);
     }
 
     [Fact]
