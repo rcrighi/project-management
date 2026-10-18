@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
-  AddScheduleTask, DeleteScheduleTask, GetSchedule, IndentScheduleTask, MoveScheduleTask, OutdentScheduleTask, SetScheduleTaskColumn, ConfigureBoard, UpdateScheduleTask,
+  AddScheduleTask, DeleteScheduleTask, DuplicateScheduleTask, GetSchedule, IndentScheduleTask, MoveScheduleTask, OutdentScheduleTask, SetScheduleTaskColumn, ConfigureBoard, UpdateScheduleTask,
 } from '@/application/schedules/ScheduleUseCases'
 import type { Schedule, ScheduleTask } from '@/domain/schedules/Schedule'
 import type { ScheduleRepository } from '@/domain/schedules/ScheduleRepository'
@@ -38,6 +38,13 @@ class FakeRepo implements ScheduleRepository {
   }
   async updateTask(_p: string, id: string, u: { name: string }) { this.guard('update'); this.lastUpdate = u; this.tasks = this.tasks.map((t) => (t.id === id ? { ...t, ...u } as ScheduleTask : t)); return this.snap() }
   async deleteTask(_p: string, id: string) { this.guard('delete'); this.tasks = this.tasks.filter((t) => t.id !== id); return this.snap() }
+  lastShift?: number
+  async duplicateTask(_p: string, id: string, shiftDays: number) {
+    this.guard('duplicate'); this.lastShift = shiftDays
+    const idx = this.tasks.findIndex((x) => x.id === id)
+    this.tasks.splice(idx + 1, 0, mk(200 + this.tasks.length, { name: `${this.tasks[idx].name} (cópia)` }))
+    return this.snap()
+  }
   async indent() { this.guard('indent'); return this.snap() }
   async outdent() { this.guard('outdent'); return this.snap() }
   async move() { this.guard('move'); return this.snap() }
@@ -53,6 +60,7 @@ const deps = (repo = new FakeRepo()) => ({
   updateScheduleTask: new UpdateScheduleTask(repo),
   deleteScheduleTask: new DeleteScheduleTask(repo),
   indentScheduleTask: new IndentScheduleTask(repo),
+  duplicateScheduleTask: new DuplicateScheduleTask(repo),
   outdentScheduleTask: new OutdentScheduleTask(repo),
   moveScheduleTask: new MoveScheduleTask(repo),
   setScheduleTaskColumn: new SetScheduleTaskColumn(repo),
@@ -69,6 +77,19 @@ describe('useSchedule', () => {
     await s.addTask(1)
     expect(s.tasks.value.map((t) => t.name)).toEqual(['Tarefa 1', 'Nova tarefa', 'Tarefa 2'])
     expect(s.selected.value?.name).toBe('Nova tarefa')
+  })
+
+  it('duplica a tarefa com deslocamento e seleciona a cópia; recusa deslocamento inválido', async () => {
+    const d = deps()
+    const s = useSchedule(d, 'p')
+    await s.load()
+    expect(await s.duplicateTask(s.tasks.value[0], 7)).toBe(true)
+    expect(d.repo.lastShift).toBe(7)
+    expect(s.tasks.value.map((t) => t.name)).toEqual(['Tarefa 1', 'Tarefa 1 (cópia)', 'Tarefa 2'])
+    expect(s.selected.value?.name).toBe('Tarefa 1 (cópia)')
+    expect(await s.duplicateTask(s.tasks.value[0], 4000)).toBe(false)
+    expect(s.error.value).toContain('entre -3650 e 3650')
+    expect(d.repo.calls.filter((c) => c === 'duplicate')).toHaveLength(1)
   })
 
   it('atualiza mesclando o patch com os valores atuais da tarefa', async () => {

@@ -6,7 +6,7 @@ import type { Container } from '@/infrastructure/di/container'
 
 type ScheduleDeps = Pick<
   Container,
-  'getSchedule' | 'addScheduleTask' | 'updateScheduleTask' | 'deleteScheduleTask' | 'indentScheduleTask' | 'outdentScheduleTask' | 'moveScheduleTask' | 'setScheduleTaskColumn' | 'configureBoard' | 'saveScheduleBaseline' | 'clearScheduleBaseline'
+  'getSchedule' | 'addScheduleTask' | 'updateScheduleTask' | 'deleteScheduleTask' | 'indentScheduleTask' | 'outdentScheduleTask' | 'moveScheduleTask' | 'duplicateScheduleTask' | 'setScheduleTaskColumn' | 'configureBoard' | 'saveScheduleBaseline' | 'clearScheduleBaseline'
 >
 
 export function useSchedule(deps: ScheduleDeps, projectId: string) {
@@ -119,6 +119,14 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
   const outdent = (task: ScheduleTask) => apply(() => deps.outdentScheduleTask.execute(projectId, task.id), 'Não foi possível avançar a tarefa.')
   const move = (task: ScheduleTask, direction: MoveDirection) => apply(() => deps.moveScheduleTask.execute(projectId, task.id, direction), 'Não foi possível mover a tarefa.')
 
+  /** Duplica a tarefa (com subtarefas) e seleciona a cópia. */
+  async function duplicateTask(task: ScheduleTask, shiftDays: number) {
+    const before = new Set(tasks.value.map((t) => t.id))
+    const ok = await apply(() => deps.duplicateScheduleTask.execute(projectId, task.id, shiftDays), 'Não foi possível duplicar a tarefa.')
+    if (ok) selectedId.value = tasks.value.find((t) => !before.has(t.id))?.id ?? selectedId.value
+    return ok
+  }
+
   function toggleCollapse(task: ScheduleTask) {
     const next = new Set(collapsed.value)
     if (!next.delete(task.id)) next.add(task.id)
@@ -127,6 +135,6 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
 
   return {
     schedule, tasks, visible, selected, selectedId, collapsed, loading, loadError, error, saving, revision,
-    reject, resync, load, addTask, setColumn, configureBoard, saveBaseline, clearBaseline, updateTask, deleteTask, indent, outdent, move, toggleCollapse,
+    reject, resync, load, addTask, setColumn, configureBoard, saveBaseline, clearBaseline, updateTask, deleteTask, indent, outdent, move, duplicateTask, toggleCollapse,
   }
 }

@@ -16,6 +16,7 @@ using Kronyx.Application.Resources;
 using Kronyx.Application.Schedules;
 using Kronyx.Application.Settings;
 using Kronyx.Application.SourceControl;
+using Kronyx.Application.Templates;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Kronyx.Application;
@@ -38,6 +39,7 @@ public static class DependencyInjection
             .AddScoped<IAuthService, AuthService>()
             .AddScoped<ISettingsService, SettingsService>()
             .AddScoped<IProjectService, ProjectService>()
+            .AddScoped<IProjectTemplateService, ProjectTemplateService>()
             .AddScoped<IScheduleService, ScheduleService>()
             .AddScoped<IBoardService, BoardService>()
             .AddScoped<IProgressService, ProgressService>()

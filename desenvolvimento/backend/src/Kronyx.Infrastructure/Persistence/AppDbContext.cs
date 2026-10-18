@@ -12,6 +12,7 @@ using Kronyx.Domain.Projects;
 using Kronyx.Domain.Resources;
 using Kronyx.Domain.Schedules;
 using Kronyx.Domain.Settings;
+using Kronyx.Domain.Templates;
 using Kronyx.Domain.SourceControl;
 using Kronyx.Domain.Users;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<SsoProvider> SsoProviders => Set<SsoProvider>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectTemplate> ProjectTemplates => Set<ProjectTemplate>();
     public DbSet<ProjectGroup> ProjectGroups => Set<ProjectGroup>();
     public DbSet<ScheduleTask> ScheduleTasks => Set<ScheduleTask>();
     public DbSet<BoardColumn> BoardColumns => Set<BoardColumn>();

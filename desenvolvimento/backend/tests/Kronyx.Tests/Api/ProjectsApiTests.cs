@@ -161,4 +161,45 @@ public class ProjectsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var bad = await _client.PutAsJsonAsync($"/api/projects/{created.Id}", new ProjectRequest("X", ProjectType.Web, "1.0", ProjectStatus.Planned, null, Repositories: [new(null, "não é url", null)]), J);
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
     }
+
+    [Fact]
+    public async Task Duplicate_CopiesProjectScheduleAndResources_WithShiftedDates()
+    {
+        var group = await CreateGroupAsync("Grupo da cópia");
+        var src = (await (await _client.PostAsJsonAsync("/api/projects", new ProjectRequest("Original", ProjectType.Api, "3.1", ProjectStatus.InProgress, group, 5000, 9000, [new("api", "https://github.com/acme/api", "main")]), J)).Content.ReadFromJsonAsync<ProjectResponse>(J))!;
+        await _client.PostAsJsonAsync($"/api/projects/{src.Id}/resources", new Kronyx.Application.Resources.ResourceRequest("Ana", "Dev", 100), J);
+        var first = (await (await _client.PostAsJsonAsync($"/api/projects/{src.Id}/schedule/tasks", new Kronyx.Application.Schedules.AddTaskRequest("Etapa 1", null, 3), J)).Content.ReadFromJsonAsync<Kronyx.Application.Schedules.ScheduleResponse>(J))!;
+        var second = (await (await _client.PostAsJsonAsync($"/api/projects/{src.Id}/schedule/tasks", new Kronyx.Application.Schedules.AddTaskRequest("Etapa 2", first.Tasks[0].Id, 2), J)).Content.ReadFromJsonAsync<Kronyx.Application.Schedules.ScheduleResponse>(J))!;
+        var original = (await _client.GetFromJsonAsync<Kronyx.Application.Schedules.ScheduleResponse>($"/api/projects/{src.Id}/schedule", J))!;
+
+        var r = await _client.PostAsJsonAsync($"/api/projects/{src.Id}/duplicate", new DuplicateProjectRequest(null, 14), J);
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        var copy = (await r.Content.ReadFromJsonAsync<ProjectResponse>(J))!;
+
+        Assert.NotEqual(src.Id, copy.Id);
+        Assert.Equal(("Original (cópia)", ProjectType.Api, "3.1", ProjectStatus.Planned, group, 5000m, 9000m), (copy.Name, copy.Type, copy.Version, copy.Status, copy.GroupId, copy.PlannedValue, copy.ReturnValue));
+        Assert.Equal("https://github.com/acme/api", Assert.Single(copy.Repositories).Url);
+
+        var schedule = (await _client.GetFromJsonAsync<Kronyx.Application.Schedules.ScheduleResponse>($"/api/projects/{copy.Id}/schedule", J))!;
+        Assert.Equal(["Etapa 1", "Etapa 2"], schedule.Tasks.Select(t => t.Name));
+        Assert.Equal(original.Tasks.Select(t => t.Id).Intersect(schedule.Tasks.Select(t => t.Id)), []);
+        Assert.Equal(original.Tasks[0].PlannedStart.AddDays(14), schedule.Tasks[0].PlannedStart);
+        var resources = await _client.GetFromJsonAsync<JsonElement>($"/api/projects/{copy.Id}/resources", J);
+        Assert.Equal("Ana", resources[0].GetProperty("name").GetString());
+
+        // O original não muda.
+        var again = (await _client.GetFromJsonAsync<Kronyx.Application.Schedules.ScheduleResponse>($"/api/projects/{src.Id}/schedule", J))!;
+        Assert.Equal(original.Tasks.Select(t => t.Start), again.Tasks.Select(t => t.Start));
+    }
+
+    [Fact]
+    public async Task Duplicate_UsesGivenName_AndRejectsInvalidInput()
+    {
+        var src = (await (await _client.PostAsJsonAsync("/api/projects", Req("Base"), J)).Content.ReadFromJsonAsync<ProjectResponse>(J))!;
+        var named = await _client.PostAsJsonAsync($"/api/projects/{src.Id}/duplicate", new DuplicateProjectRequest("Novo nome"), J);
+        Assert.Equal("Novo nome", (await named.Content.ReadFromJsonAsync<ProjectResponse>(J))!.Name);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"/api/projects/{src.Id}/duplicate", new DuplicateProjectRequest(null, 99999), J)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsJsonAsync($"/api/projects/{Guid.NewGuid()}/duplicate", new DuplicateProjectRequest(), J)).StatusCode);
+    }
 }

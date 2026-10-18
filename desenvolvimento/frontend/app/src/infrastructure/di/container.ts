@@ -1,6 +1,8 @@
 import { GetDashboardOverview } from '@/application/dashboard/GetDashboardOverview'
 import { GetPortfolioOverview } from '@/application/dashboard/GetPortfolioOverview'
 import { ListDeadlineAlerts } from '@/application/alerts/AlertUseCases'
+import { CreateProjectFromTemplate, DeleteTemplate, ListTemplates, SaveProjectAsTemplate } from '@/application/templates/TemplateUseCases'
+import { HttpTemplateRepository } from '../templates/HttpTemplateRepository'
 import { GetProjectInsights } from '@/application/insights/GetProjectInsights'
 import {
   AddScheduleTask,
@@ -14,6 +16,7 @@ import {
   GetSchedule,
   IndentScheduleTask,
   MoveScheduleTask,
+  DuplicateScheduleTask,
   OutdentScheduleTask,
   SetScheduleTaskColumn,
   UpdateScheduleTask,
@@ -25,6 +28,7 @@ import {
   ListProjectGroups,
   ListProjects,
   MoveProject,
+  DuplicateProject,
   SaveProject,
 } from '@/application/projects/ProjectUseCases'
 import {
@@ -98,6 +102,7 @@ const repository = new HttpCustomerRepository(http)
 const settingsRepository = new HttpSettingsRepository(http)
 const projectRepository = new HttpProjectRepository(http)
 const scheduleRepository = new HttpScheduleRepository(http)
+const templateRepository = new HttpTemplateRepository(http)
 const progressRepository = new HttpProgressRepository(http)
 const commentRepository = new HttpCommentRepository(http)
 const mentionRepository = new HttpMentionRepository(http)
@@ -130,7 +135,12 @@ export const container = {
   saveProject: new SaveProject(projectRepository),
   deleteProject: new DeleteProject(projectRepository),
   moveProject: new MoveProject(projectRepository),
+  duplicateProject: new DuplicateProject(projectRepository),
   listProjectGroups: new ListProjectGroups(projectRepository),
+  listTemplates: new ListTemplates(templateRepository),
+  saveProjectAsTemplate: new SaveProjectAsTemplate(templateRepository),
+  deleteTemplate: new DeleteTemplate(templateRepository),
+  createProjectFromTemplate: new CreateProjectFromTemplate(templateRepository),
   createProjectGroup: new CreateProjectGroup(projectRepository),
   deleteProjectGroup: new DeleteProjectGroup(projectRepository),
   getSchedule: new GetSchedule(scheduleRepository),
@@ -140,6 +150,7 @@ export const container = {
   indentScheduleTask: new IndentScheduleTask(scheduleRepository),
   outdentScheduleTask: new OutdentScheduleTask(scheduleRepository),
   moveScheduleTask: new MoveScheduleTask(scheduleRepository),
+  duplicateScheduleTask: new DuplicateScheduleTask(scheduleRepository),
   setScheduleTaskColumn: new SetScheduleTaskColumn(scheduleRepository),
   configureBoard: new ConfigureBoard(scheduleRepository),
   saveScheduleBaseline: new SaveScheduleBaseline(scheduleRepository),

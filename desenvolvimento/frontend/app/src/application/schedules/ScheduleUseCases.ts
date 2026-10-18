@@ -1,3 +1,4 @@
+import { validateShiftDays } from '@/domain/shared/DateShift'
 import { DomainError } from '@/domain/shared/DomainError'
 import type { MoveDirection, NewTask, Schedule, TaskUpdate } from '@/domain/schedules/Schedule'
 import { MAX_DURATION_DAYS } from '@/domain/schedules/Schedule'
@@ -35,6 +36,13 @@ export class DeleteScheduleTask {
   constructor(private readonly repository: ScheduleRepository) {}
   execute(projectId: string, taskId: string): Promise<Schedule> {
     return this.repository.deleteTask(projectId, taskId)
+  }
+}
+
+export class DuplicateScheduleTask {
+  constructor(private readonly repository: ScheduleRepository) {}
+  execute(projectId: string, taskId: string, shiftDays: number): Promise<Schedule> {
+    return this.repository.duplicateTask(projectId, taskId, validateShiftDays(shiftDays))
   }
 }
 

@@ -44,6 +44,9 @@ public class ScheduleService(IScheduleRepository schedules, IBoardRepository boa
     public Task<ScheduleResponse> DeleteTaskAsync(Guid projectId, Guid taskId, CancellationToken ct = default)
         => ChangeAsync(projectId, (s, _) => s.RemoveTask(taskId), AuditAction.Deleted, taskId, ct);
 
+    public Task<ScheduleResponse> DuplicateTaskAsync(Guid projectId, Guid taskId, DuplicateTaskRequest request, CancellationToken ct = default)
+        => ChangeAsync(projectId, (s, _) => s.DuplicateTask(taskId, request.ShiftDays), AuditAction.Created, null, ct);
+
     public Task<ScheduleResponse> IndentAsync(Guid projectId, Guid taskId, CancellationToken ct = default)
         => ChangeAsync(projectId, (s, _) => s.Indent(taskId), AuditAction.Indented, taskId, ct);
 

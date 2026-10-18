@@ -53,6 +53,83 @@ public class Schedule
         return task;
     }
 
+    public const int MaxShiftDays = 3650;
+
+    /// <summary>
+    /// Duplica a tarefa com todas as subtarefas, logo após o bloco original. As datas desejadas são deslocadas em
+    /// <paramref name="shiftDays"/> dias corridos; vínculos entre tarefas do bloco são refeitos na cópia e os vínculos
+    /// com tarefas de fora são mantidos. O andamento da cópia começa zerado.
+    /// </summary>
+    public ScheduleTask DuplicateTask(Guid id, int shiftDays)
+    {
+        ValidateShift(shiftDays);
+        var idx = IndexOf(id);
+        var end = BlockEnd(idx);
+        var copies = CloneBlock(_tasks.GetRange(idx, end - idx + 1), ProjectId, shiftDays, keepExternalDependencies: true);
+        _tasks.InsertRange(end + 1, copies);
+        _added.AddRange(copies);
+        Recalculate();
+        return copies[0];
+    }
+
+    /// <summary>Cópia completa do cronograma para outro projeto (mesma estrutura, vínculos e recursos; andamento zerado).</summary>
+    public static Schedule CopyOf(Guid projectId, IEnumerable<ScheduleTask> source, int shiftDays)
+    {
+        ValidateShift(shiftDays);
+        var copies = CloneBlock(source.OrderBy(t => t.Position).ToList(), projectId, shiftDays, keepExternalDependencies: false, renameFirst: false);
+        var schedule = new Schedule(projectId, []);
+        schedule._tasks.AddRange(copies);
+        schedule._added.AddRange(copies);
+        schedule.Recalculate();
+        return schedule;
+    }
+
+    /// <summary>Cronograma novo a partir de dados de um modelo, com a primeira tarefa começando em <paramref name="start"/>.</summary>
+    public static Schedule FromTemplate(Guid projectId, IReadOnlyList<Templates.TemplateTask> source, DateOnly start)
+    {
+        var tasks = source.Select(t =>
+        {
+            var task = ScheduleTask.Create(projectId, t.Name, t.DurationDays, start.AddDays(t.StartOffsetDays), Math.Clamp(t.Level, 0, ScheduleTask.MaxLevel));
+            task.SetText(t.Name, t.ResourceNames, t.Notes);
+            return task;
+        }).ToList();
+        for (var i = 0; i < tasks.Count; i++)
+            tasks[i].SetDependencies(source[i].Dependencies
+                .Where(d => d.Predecessor >= 0 && d.Predecessor < tasks.Count && d.Predecessor != i)
+                .Select(d => new TaskDependency(tasks[d.Predecessor].Id, d.Type, d.LagDays)));
+        var schedule = new Schedule(projectId, []);
+        schedule._tasks.AddRange(tasks);
+        schedule._added.AddRange(tasks);
+        schedule.Recalculate();
+        return schedule;
+    }
+
+    private static void ValidateShift(int shiftDays)
+    {
+        if (Math.Abs(shiftDays) > MaxShiftDays)
+            throw new DomainException($"O deslocamento de datas deve estar entre -{MaxShiftDays} e {MaxShiftDays} dias.");
+    }
+
+    private static List<ScheduleTask> CloneBlock(IReadOnlyList<ScheduleTask> block, Guid projectId, int shiftDays, bool keepExternalDependencies, bool renameFirst = true)
+    {
+        var copies = block.Select((t, i) => t.CloneFor(projectId, shiftDays, renameFirst && i == 0 ? CopyName(t.Name) : null)).ToList();
+        var map = block.Zip(copies, (original, copy) => (original.Id, copy)).ToDictionary(x => x.Id, x => x.copy.Id);
+        for (var i = 0; i < block.Count; i++)
+        {
+            var deps = block[i].Dependencies
+                .Where(d => keepExternalDependencies || map.ContainsKey(d.PredecessorId))
+                .Select(d => new TaskDependency(map.GetValueOrDefault(d.PredecessorId, d.PredecessorId), d.Type, d.LagDays));
+            copies[i].SetDependencies(deps);
+        }
+        return copies;
+    }
+
+    private static string CopyName(string name)
+    {
+        const string suffix = " (cópia)";
+        return (name.Length + suffix.Length > 200 ? name[..(200 - suffix.Length)] : name) + suffix;
+    }
+
     public void UpdateTask(Guid id, TaskEdit edit)
     {
         var idx = IndexOf(id);

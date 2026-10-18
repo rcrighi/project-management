@@ -5,7 +5,7 @@ import type { Container } from '@/infrastructure/di/container'
 
 type ProjectDeps = Pick<
   Container,
-  'listProjects' | 'saveProject' | 'deleteProject' | 'moveProject' | 'listProjectGroups' | 'createProjectGroup' | 'deleteProjectGroup'
+  'listProjects' | 'saveProject' | 'deleteProject' | 'moveProject' | 'duplicateProject' | 'listProjectGroups' | 'createProjectGroup' | 'deleteProjectGroup'
 >
 
 export function useProjects(deps: ProjectDeps) {
@@ -81,6 +81,11 @@ export function useProjects(deps: ProjectDeps) {
       await deps.moveProject.execute(p.id, target)
     })
 
+  const duplicateProject = (p: Project, name: string | null, shiftDays: number) =>
+    mutate(`O projeto "${p.name}" foi duplicado.`, 'Não foi possível duplicar o projeto.', async () => {
+      await deps.duplicateProject.execute(p.id, name, shiftDays)
+    })
+
   const createGroup = (name: string, parentId: string | null) =>
     mutate(`O grupo "${name.trim()}" foi criado.`, 'Não foi possível criar o grupo.', async () => {
       await deps.createProjectGroup.execute(name, parentId)
@@ -95,6 +100,6 @@ export function useProjects(deps: ProjectDeps) {
 
   return {
     groups, tree, result, search, groupId, page, pageSize, loading, error, notice,
-    loadGroups, load, setSearch, selectGroup, setPageSize, goToPage, saveProject, deleteProject, moveProject, createGroup, deleteGroup,
+    loadGroups, load, setSearch, selectGroup, setPageSize, goToPage, saveProject, deleteProject, moveProject, duplicateProject, createGroup, deleteGroup,
   }
 }

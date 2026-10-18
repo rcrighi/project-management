@@ -53,6 +53,17 @@ public class ScheduleTask : Entity
         return task;
     }
 
+    /// <summary>
+    /// Cópia para outro bloco ou projeto: mesmos dados, datas desejadas deslocadas em <paramref name="shiftDays"/> dias corridos,
+    /// andamento zerado (estado Novo, sem baseline) e sem vínculos (quem copia refaz os vínculos com os novos ids).
+    /// </summary>
+    internal ScheduleTask CloneFor(Guid projectId, int shiftDays, string? name = null)
+    {
+        var copy = new ScheduleTask { ProjectId = projectId, Level = Level, ResourceNames = ResourceNames, Notes = Notes };
+        copy.EditCore(name ?? Name, DurationDays, PlannedStart.AddDays(shiftDays), 0);
+        return copy;
+    }
+
     internal void EditCore(string name, int durationDays, DateOnly plannedStart, int percentComplete)
     {
         if (string.IsNullOrWhiteSpace(name))

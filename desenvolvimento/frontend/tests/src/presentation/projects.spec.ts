@@ -2,10 +2,11 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
-  CreateProjectGroup, DeleteProject, DeleteProjectGroup, ListProjectGroups, ListProjects, MoveProject, SaveProject,
+  CreateProjectGroup, DeleteProject, DeleteProjectGroup, ListProjectGroups, ListProjects, MoveProject, SaveProject, DuplicateProject,
 } from '@/application/projects/ProjectUseCases'
 import type { Paged, Project, ProjectGroup, ProjectInput, ProjectQuery } from '@/domain/projects/Project'
 import type { ProjectRepository } from '@/domain/projects/ProjectRepository'
+import DuplicateDialog from '@/presentation/components/DuplicateDialog.vue'
 import FilterBar from '@/presentation/components/FilterBar.vue'
 import GroupTreeItem from '@/presentation/components/GroupTreeItem.vue'
 import PaginationFooter from '@/presentation/components/PaginationFooter.vue'
@@ -26,6 +27,12 @@ class FakeProjectRepository implements ProjectRepository {
   async create(i: ProjectInput) { this.calls.push('create'); const p = { ...i, id: String(++this.seq), groupName: null, createdAt: '' }; this.projects.push(p); return p }
   async update(id: string, i: ProjectInput) { this.calls.push('update'); const p = { ...i, id, groupName: null, createdAt: '' }; this.projects = this.projects.map((x) => (x.id === id ? p : x)); return p }
   async move(id: string, groupId: string | null) { this.calls.push('move'); const p = this.projects.find((x) => x.id === id)!; p.groupId = groupId; return p }
+  lastDuplicate?: { id: string; name: string | null; shiftDays: number }
+  async duplicate(id: string, name: string | null, shiftDays: number) {
+    this.calls.push('duplicate'); this.lastDuplicate = { id, name, shiftDays }
+    const src = this.projects.find((x) => x.id === id)!
+    const p = { ...src, id: String(++this.seq), name: name ?? `${src.name} (cópia)` }; this.projects.push(p); return p
+  }
   async remove(id: string) { this.calls.push('remove'); this.projects = this.projects.filter((x) => x.id !== id) }
   async listGroups() { return this.groups }
   async removeGroup(id: string) {
@@ -42,6 +49,7 @@ const deps = (repo = new FakeProjectRepository()) => ({
   saveProject: new SaveProject(repo),
   deleteProject: new DeleteProject(repo),
   moveProject: new MoveProject(repo),
+  duplicateProject: new DuplicateProject(repo),
   listProjectGroups: new ListProjectGroups(repo),
   createProjectGroup: new CreateProjectGroup(repo),
   deleteProjectGroup: new DeleteProjectGroup(repo),
@@ -179,7 +187,7 @@ describe('ProjectsView', () => {
   it('lista projetos da API, preenche linhas vazias e abre o modal de criação', async () => {
     const page = { items: [{ id: '1', name: 'Portal', type: 'Web', version: '2.1', status: 'InProgress', groupId: null, groupName: null, createdAt: '' }], total: 1, page: 1, pageSize: 10 }
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async (url: string) =>
-      new Response(JSON.stringify(url.includes('/api/projects') ? page : url.includes('project-groups') ? [] : { appName: 'Project Management' }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+      new Response(JSON.stringify(url.includes('/api/projects') ? page : url.includes('project-groups') || url.includes('project-templates') ? [] : url.includes('/api/alerts') ? { items: [], overdue: 0, dueSoon: 0, stale: 0, dueSoonDays: 3, staleDays: 7 } : { appName: 'Project Management' }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     const { default: ProjectsView } = await import('@/presentation/views/ProjectsView.vue')
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: ProjectsView }, { path: '/projetos/:id/:view', component: { template: '<i/>' } }] })
     const w = mount(ProjectsView, { global: { plugins: [router], stubs: { RouterLink: true } }, attachTo: document.body })
@@ -193,7 +201,7 @@ describe('ProjectsView', () => {
     expect(w.find('[data-test=total]').text()).toBe('Total de registros: 00001')
 
     const order = w.findAll('[data-test=project-row] .row-action-btn').map((b) => b.attributes('title'))
-    expect(order).toEqual(['Editar', 'Menu', 'Excluir'])
+    expect(order).toEqual(['Editar', 'Duplicar', 'Salvar como modelo', 'Menu', 'Excluir'])
 
     // o painel de menu reúne os demais atalhos do projeto
     const goTo = async (test: string, path: string) => {
@@ -212,9 +220,71 @@ describe('ProjectsView', () => {
     await goTo('expenses-project', '/projetos/1/custos')
     await goTo('notifications-project', '/projetos/1/notificacoes')
 
+    // "Adicionar Projeto" abre primeiro o painel de escolha (em branco ou modelo)
     await w.find('[data-test=add-project]').trigger('click')
+    await flushPromises()
+    expect(document.querySelector('[data-test=new-project-panel]')).not.toBeNull()
+    expect(document.querySelector('[data-test=project-modal]')).toBeNull()
+    document.querySelector<HTMLButtonElement>('[data-test=np-continue]')!.click()
+    await flushPromises()
+    expect(document.querySelector('[data-test=new-project-panel]')).toBeNull()
     expect(document.querySelector('[data-test=project-modal]')).not.toBeNull()
     w.unmount()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('duplicar projeto', () => {
+  it('cria a cópia, avisa e recarrega a lista', async () => {
+    const d = deps()
+    const s = useProjects(d)
+    await s.saveProject(null, input('Portal'))
+    await s.load()
+    expect(await s.duplicateProject(s.result.value.items[0], '  Portal 2  ', 14)).toBe(true)
+    expect(d.repo.lastDuplicate).toEqual({ id: '1', name: 'Portal 2', shiftDays: 14 })
+    expect(s.result.value.items.map((p) => p.name)).toEqual(['Portal', 'Portal 2'])
+    expect(s.notice.value).toContain('duplicado')
+  })
+
+  it('usa o nome padrão do servidor quando o nome vem vazio e recusa deslocamento inválido', async () => {
+    const d = deps()
+    const s = useProjects(d)
+    await s.saveProject(null, input('Portal'))
+    await s.load()
+    await s.duplicateProject(s.result.value.items[0], '   ', 0)
+    expect(d.repo.lastDuplicate?.name).toBeNull()
+    expect(await s.duplicateProject(s.result.value.items[0], null, 1.5)).toBe(false)
+    expect(await s.duplicateProject(s.result.value.items[0], null, 99999)).toBe(false)
+    expect(s.error.value).toContain('entre -3650 e 3650')
+    expect(d.repo.calls.filter((c) => c === 'duplicate')).toHaveLength(1)
+  })
+})
+
+describe('DuplicateDialog', () => {
+  const mountDialog = (props: Record<string, unknown> = {}) =>
+    mount(DuplicateDialog, { props: { open: true, title: 'Duplicar', description: 'desc', ...props }, attachTo: document.body })
+
+  it('sem deslocamento envia 0 e só mostra o nome quando pedido', async () => {
+    const w = mountDialog()
+    expect(document.querySelector('[data-test=duplicate-name]')).toBeNull()
+    ;(document.querySelector('[data-test=duplicate-ok]') as HTMLButtonElement).click()
+    expect(w.emitted('confirm')![0]).toEqual([{ name: null, shiftDays: 0 }])
+    w.unmount()
+  })
+
+  it('com deslocamento envia os dias informados (inclusive negativos) e o nome editado', async () => {
+    const w = mountDialog({ defaultName: 'Portal (cópia)' })
+    const name = document.querySelector('[data-test=duplicate-name]') as HTMLInputElement
+    name.value = 'Portal v2'
+    name.dispatchEvent(new Event('input'))
+    const check = document.querySelector('[data-test=duplicate-shift]') as HTMLInputElement
+    check.click()
+    await flushPromises()
+    const days = document.querySelector('[data-test=duplicate-days]') as HTMLInputElement
+    days.value = '-3'
+    days.dispatchEvent(new Event('input'))
+    ;(document.querySelector('[data-test=duplicate-ok]') as HTMLButtonElement).click()
+    expect(w.emitted('confirm')![0]).toEqual([{ name: 'Portal v2', shiftDays: -3 }])
+    w.unmount()
   })
 })

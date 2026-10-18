@@ -7,6 +7,8 @@ public interface IScheduleService
     Task<ScheduleResponse> AddTaskAsync(Guid projectId, AddTaskRequest request, CancellationToken ct = default);
     Task<ScheduleResponse> UpdateTaskAsync(Guid projectId, Guid taskId, UpdateTaskRequest request, CancellationToken ct = default);
     Task<ScheduleResponse> DeleteTaskAsync(Guid projectId, Guid taskId, CancellationToken ct = default);
+    /// <summary>Duplica a tarefa e suas subtarefas logo após o bloco original, deslocando as datas se pedido.</summary>
+    Task<ScheduleResponse> DuplicateTaskAsync(Guid projectId, Guid taskId, DuplicateTaskRequest request, CancellationToken ct = default);
     Task<ScheduleResponse> IndentAsync(Guid projectId, Guid taskId, CancellationToken ct = default);
     Task<ScheduleResponse> OutdentAsync(Guid projectId, Guid taskId, CancellationToken ct = default);
     Task<ScheduleResponse> SetStatusAsync(Guid projectId, Guid taskId, SetStatusRequest request, CancellationToken ct = default);

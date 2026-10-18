@@ -20,6 +20,10 @@ export class HttpProjectRepository implements ProjectRepository {
     return this.http.request('PUT', `/api/projects/${id}`, input)
   }
 
+  duplicate(id: string, name: string | null, shiftDays: number): Promise<Project> {
+    return this.http.request('POST', `/api/projects/${id}/duplicate`, { name, shiftDays })
+  }
+
   move(id: string, groupId: string | null): Promise<Project> {
     return this.http.request('PUT', `/api/projects/${id}/group`, { groupId })
   }

@@ -26,6 +26,10 @@ public class ScheduleController(IScheduleService service, IBoardService board, I
     public async Task<ActionResult<ScheduleResponse>> DeleteTask(Guid projectId, Guid taskId, CancellationToken ct)
         => Ok(await service.DeleteTaskAsync(projectId, taskId, ct));
 
+    [HttpPost("tasks/{taskId:guid}/duplicate")]
+    public async Task<ActionResult<ScheduleResponse>> Duplicate(Guid projectId, Guid taskId, DuplicateTaskRequest request, CancellationToken ct)
+        => Ok(await service.DuplicateTaskAsync(projectId, taskId, request, ct));
+
     [HttpPost("tasks/{taskId:guid}/indent")]
     public async Task<ActionResult<ScheduleResponse>> Indent(Guid projectId, Guid taskId, CancellationToken ct)
         => Ok(await service.IndentAsync(projectId, taskId, ct));

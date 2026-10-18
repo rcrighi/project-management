@@ -1,11 +1,14 @@
 using Kronyx.Application.Common;
 using Kronyx.Application.Notifications;
+using Kronyx.Domain.Boards;
 using Kronyx.Domain.Notifications;
 using Kronyx.Domain.Projects;
+using Kronyx.Domain.Resources;
+using Kronyx.Domain.Schedules;
 
 namespace Kronyx.Application.Projects;
 
-public class ProjectService(IProjectRepository repository, INotificationPublisher notifier, ICurrentUser user) : IProjectService
+public class ProjectService(IProjectRepository repository, IScheduleRepository schedules, IBoardRepository boards, IResourceRepository resources, INotificationPublisher notifier, ICurrentUser user) : IProjectService
 {
     private static readonly int[] PageSizes = [10, 25, 50, 100];
 
@@ -49,6 +52,32 @@ public class ProjectService(IProjectRepository repository, INotificationPublishe
         await repository.SaveChangesAsync(ct);
         await NotifyChangesAsync(project, old, oldRepos, ct);
         return await ToResponseAsync(project, ct);
+    }
+
+    public async Task<ProjectResponse> DuplicateAsync(Guid id, DuplicateProjectRequest request, CancellationToken ct = default)
+    {
+        var source = await FindAsync(id, ct);
+        var name = string.IsNullOrWhiteSpace(request.Name) ? CopyName(source.Name) : request.Name;
+        // O andamento da cópia começa do zero, então a situação volta a "Planejado".
+        var copy = Project.Create(name, source.Type, source.Version, ProjectStatus.Planned, source.GroupId, source.PlannedValue, source.ReturnValue,
+            CodeRepository.CreateMany(source.Repositories.Select(r => (r.Name, r.Url, r.Branch))));
+        // Valida as regras do cronograma (ex.: deslocamento) antes de gravar qualquer coisa.
+        var schedule = Schedule.CopyOf(copy.Id, await schedules.GetTasksAsync(id, ct), request.ShiftDays);
+
+        await repository.AddAsync(copy, ct);
+        await schedules.AddRangeAsync(schedule.Added, ct);
+        var sourceColumns = await boards.GetColumnsAsync(id, ct);
+        if (sourceColumns.Count > 0) await boards.AddRangeAsync(Board.CopyOf(copy.Id, new Board(id, sourceColumns)).Added, ct);
+        foreach (var r in await resources.ListAsync(id, ct)) await resources.AddAsync(Resource.Create(copy.Id, r.Name, r.Role, r.HourlyRate), ct);
+
+        await repository.SaveChangesAsync(ct);
+        return await ToResponseAsync(copy, ct);
+    }
+
+    private static string CopyName(string name)
+    {
+        const string suffix = " (cópia)";
+        return (name.Length + suffix.Length > 200 ? name[..(200 - suffix.Length)] : name) + suffix;
     }
 
     private static List<CodeRepository>? ToRepositories(ProjectRequest request)
