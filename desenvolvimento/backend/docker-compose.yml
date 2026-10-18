@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: kronyx
+      POSTGRES_USER: kronyx
+      POSTGRES_PASSWORD: kronyx
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kronyx -d kronyx"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=db;Port=5432;Database=kronyx;Username=kronyx;Password=kronyx
+      Database__MigrateOnStartup: "true"
+      Jwt__Key: ${JWT_KEY:-dev-only-signing-key-change-me-0123456789abcdef}
+      Auth__SeedAdmin: "true"
+      Auth__AdminLogin: ${ADMIN_LOGIN:-admin}
+      Auth__AdminPassword: ${ADMIN_PASSWORD:-admin123}
+    volumes:
+      - ai-cli-home:/home/app   # login dos CLIs de IA (assinatura) sobrevive a rebuilds
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Execução autônoma dos testes: docker compose run --rm tests
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.tests
+    profiles: ["tests"]
+
+volumes:
+  pgdata:
+  ai-cli-home:
