@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend (xUnit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desenvolvimento/backend
+    env:
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      DOTNET_NOLOGO: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: desenvolvimento/backend/**/*.csproj
+
+      - name: Restore
+        run: dotnet restore Kronyx.sln
+
+      - name: Build
+        run: dotnet build Kronyx.sln --no-restore -c Release
+
+      - name: Test
+        run: >
+          dotnet test tests/Kronyx.Tests/Kronyx.Tests.csproj
+          --no-build -c Release
+          --results-directory ${{ github.workspace }}/test-result
+          --logger "console;verbosity=normal"
+          --logger "liquid.md;LogFileName=test-backend.md;Title=Resultado dos testes - Backend"
+
+      - name: Publicar resumo no job
+        if: always()
+        run: |
+          f="${{ github.workspace }}/test-result/test-backend.md"
+          [ -f "$f" ] && cat "$f" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-backend
+          path: test-result/
+          if-no-files-found: ignore
+
+  frontend-tests:
+    name: Frontend (Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desenvolvimento/frontend/tests
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desenvolvimento/frontend/tests/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm test
+
+  frontend-build:
+    name: Frontend (typecheck + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desenvolvimento/frontend/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desenvolvimento/frontend/app/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Typecheck e build
+        run: npm run build
