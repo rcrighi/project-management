@@ -8,6 +8,8 @@ export interface ScheduleRepository {
   addTask(projectId: string, task: NewTask): Promise<Schedule>
   updateTask(projectId: string, taskId: string, update: TaskUpdate): Promise<Schedule>
   deleteTask(projectId: string, taskId: string): Promise<Schedule>
+  /** Duplica a tarefa e suas subtarefas logo após o bloco original, deslocando as datas em `shiftDays` dias corridos. */
+  duplicateTask(projectId: string, taskId: string, shiftDays: number): Promise<Schedule>
   indent(projectId: string, taskId: string): Promise<Schedule>
   outdent(projectId: string, taskId: string): Promise<Schedule>
   /** Move o card para uma coluna do board. */

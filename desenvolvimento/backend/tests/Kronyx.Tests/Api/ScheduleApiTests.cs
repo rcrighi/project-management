@@ -164,4 +164,39 @@ public class ScheduleApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var r = await _client.PostAsync($"/api/projects/{await NewProjectAsync()}/schedule/baseline", null);
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
     }
+
+    [Fact]
+    public async Task DuplicateTask_CopiesBlockWithShiftedDatesAndInternalLinks()
+    {
+        var p = await NewProjectAsync("Duplicar tarefa");
+        var s = await AddAsync(p, "Fase", 1);
+        s = await AddAsync(p, "Análise", 2, s.Tasks[0].Id);
+        s = await AddAsync(p, "Construção", 3, s.Tasks[1].Id);
+        s = await AddAsync(p, "Fora", 1, s.Tasks[2].Id);
+        var (fase, analise, construcao, fora) = (s.Tasks[0], s.Tasks[1], s.Tasks[2], s.Tasks[3]);
+        await _client.PostAsync($"/api/projects/{p}/schedule/tasks/{analise.Id}/indent", null);
+        s = await ReadAsync(await _client.PostAsync($"/api/projects/{p}/schedule/tasks/{construcao.Id}/indent", null));
+        s = await UpdateAsync(p, s.Tasks[1], 2, Mon);
+        s = await UpdateAsync(p, s.Tasks[2], 3, Mon, new DependencyRequest(analise.Id, DependencyType.FS, 0));
+
+        var r = await _client.PostAsJsonAsync($"/api/projects/{p}/schedule/tasks/{fase.Id}/duplicate", new DuplicateTaskRequest(7), J);
+        s = await ReadAsync(r);
+
+        Assert.Equal(["Fase", "Análise", "Construção", "Fase (cópia)", "Análise", "Construção", "Fora"], s.Tasks.Select(t => t.Name));
+        Assert.Equal([0, 1, 1, 0, 1, 1, 0], s.Tasks.Select(t => t.Level));
+        Assert.Equal(Mon.AddDays(7), s.Tasks[4].Start);
+        // O vínculo entre Análise e Construção aponta para a cópia, não para o original.
+        Assert.Equal(5, s.Tasks[5].Predecessors.Single().RowNumber);
+        Assert.Equal(s.Tasks[4].Finish.AddDays(s.Tasks[4].Finish.DayOfWeek == DayOfWeek.Friday ? 3 : 1), s.Tasks[5].Start);
+        Assert.All(s.Tasks.Skip(3).Take(3), t => Assert.Equal(0, t.PercentComplete));
+    }
+
+    [Fact]
+    public async Task DuplicateTask_RejectsAbsurdShiftAndUnknownTask()
+    {
+        var p = await NewProjectAsync();
+        var s = await AddAsync(p, "A", 1);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"/api/projects/{p}/schedule/tasks/{s.Tasks[0].Id}/duplicate", new DuplicateTaskRequest(99999), J)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"/api/projects/{p}/schedule/tasks/{Guid.NewGuid()}/duplicate", new DuplicateTaskRequest(), J)).StatusCode);
+    }
 }

@@ -23,6 +23,8 @@ using Kronyx.Infrastructure.Resources;
 using Kronyx.Domain.Schedules;
 using Kronyx.Domain.Settings;
 using Kronyx.Domain.SourceControl;
+using Kronyx.Domain.Templates;
+using Kronyx.Infrastructure.Templates;
 using Kronyx.Domain.Users;
 using Kronyx.Infrastructure.Ai;
 using Kronyx.Infrastructure.Auth;
@@ -61,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();
+        services.AddScoped<IProjectTemplateRepository, ProjectTemplateRepository>();
         services.AddScoped<IScheduleRepository, ScheduleRepository>();
         services.AddScoped<IBoardRepository, BoardRepository>();
         services.AddScoped<IProgressRepository, ProgressRepository>();

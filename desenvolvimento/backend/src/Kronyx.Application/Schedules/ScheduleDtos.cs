@@ -15,6 +15,9 @@ public record UpdateTaskRequest(
     string Name, int DurationDays, DateOnly Start, int PercentComplete,
     string? ResourceNames, string? Notes, IReadOnlyList<DependencyRequest>? Predecessors);
 
+/// <param name="ShiftDays">Dias corridos somados às datas da cópia (negativo = antecipa); 0 mantém as datas.</param>
+public record DuplicateTaskRequest(int ShiftDays = 0);
+
 public record MoveTaskRequest(MoveDirection Direction);
 
 public record SetStatusRequest(Guid ColumnId);

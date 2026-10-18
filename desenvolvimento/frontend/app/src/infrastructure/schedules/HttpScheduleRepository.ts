@@ -21,6 +21,9 @@ export class HttpScheduleRepository implements ScheduleRepository {
   deleteTask(projectId: string, taskId: string): Promise<Schedule> {
     return this.http.request('DELETE', `${this.base(projectId)}/tasks/${taskId}`)
   }
+  duplicateTask(projectId: string, taskId: string, shiftDays: number): Promise<Schedule> {
+    return this.http.request('POST', `${this.base(projectId)}/tasks/${taskId}/duplicate`, { shiftDays })
+  }
   indent(projectId: string, taskId: string): Promise<Schedule> {
     return this.http.request('POST', `${this.base(projectId)}/tasks/${taskId}/indent`)
   }

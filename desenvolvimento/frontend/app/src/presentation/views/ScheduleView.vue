@@ -12,13 +12,17 @@ import { IMPACT_SEVERITY_COLORS, openImpacts, topSeverity } from '@/domain/impac
 import { useProjectResources } from '../composables/useProjectResources'
 import ResourcePicker from '../components/ResourcePicker.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import DuplicateDialog from '../components/DuplicateDialog.vue'
 import CriticalPathDialog from '../components/CriticalPathDialog.vue'
 import ImpactsDialog from '../components/ImpactsDialog.vue'
 import GanttChart from '../components/GanttChart.vue'
 import TaskDetails from '../components/TaskDetails.vue'
 import ScheduleCalendar from '../components/ScheduleCalendar.vue'
+import ScheduleInterchangePanel from '../components/ScheduleInterchangePanel.vue'
 import { useImpactActions } from '../composables/useImpactActions'
 import { useSchedule } from '../composables/useSchedule'
+import { useScheduleImport, type ImportMode } from '../composables/useScheduleImport'
+import type { ImportResult } from '@/domain/schedules/Interchange'
 import { useTaskDetails } from '../composables/useTaskDetails'
 import AppShell from '../layouts/AppShell.vue'
 
@@ -26,6 +30,13 @@ const route = useRoute()
 const router = useRouter()
 const projectId = String(route.params.id)
 const s = useSchedule(container, projectId)
+const importer = useScheduleImport(container, projectId, s.schedule)
+const interchangeOpen = ref(false)
+async function runImport(result: ImportResult, mode: ImportMode) {
+  s.error.value = ''
+  await importer.run(result.tasks, mode)
+  s.selectedId.value = null
+}
 const impacts = useImpactActions(container, projectId, (schedule) => { s.schedule.value = schedule })
 
 // ---- cadastro da tarefa (duplo clique na lista ou na barra do Gantt) ----
@@ -118,6 +129,7 @@ const mode = ref<'gantt' | 'calendar'>('gantt')
 const today = todayISO()
 const scrollEl = ref<HTMLElement>()
 const confirmDelete = ref(false)
+const duplicateOpen = ref(false)
 
 // ---- baseline e caminho crítico ----
 const showBaseline = ref(true)
@@ -188,6 +200,9 @@ const commitPredecessors = (t: ScheduleTask, e: Event) => run(async () => {
 const act = (fn: (t: ScheduleTask) => Promise<unknown>) => s.selected.value && fn(s.selected.value)
 const addTask = () => s.addTask(1)
 const addMilestone = () => s.addTask(0, 'Novo marco')
+async function duplicateSelected(payload: { shiftDays: number }) {
+  if (await act((t) => s.duplicateTask(t, payload.shiftDays))) duplicateOpen.value = false
+}
 async function removeSelected() {
   confirmDelete.value = false
   await act(s.deleteTask)
@@ -266,6 +281,9 @@ onMounted(async () => {
         <button type="button" class="tool" data-test="move-down" :disabled="!hasSelection || s.saving.value" @click="act((t) => s.move(t, 'Down'))">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M19 12l-7 7-7-7" /></svg>Descer
         </button>
+        <button type="button" class="tool" title="Duplica a tarefa (e suas subtarefas), com opção de deslocar as datas" data-test="duplicate-task" :disabled="!hasSelection || s.saving.value" @click="s.error.value = ''; duplicateOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>Duplicar
+        </button>
         <button type="button" class="tool tool--danger" data-test="delete-task" :disabled="!hasSelection || s.saving.value" @click="confirmDelete = true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>Excluir
         </button>
@@ -285,6 +303,10 @@ onMounted(async () => {
         <span class="tool-sep" />
         <button type="button" class="tool" title="Cadastro de recursos deste projeto" data-test="open-resources" @click="router.push(`/projetos/${projectId}/recursos`)">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>Recursos
+        </button>
+        <span class="tool-sep" />
+        <button type="button" class="tool tool--io" title="Importar e exportar: MS Project (XML), Excel, CSV e iCal" data-test="open-interchange" :disabled="!s.schedule.value" @click="interchangeOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13" /><path d="m3 13 4 4 4-4" /><path d="M17 20V7" /><path d="m13 11 4-4 4 4" /></svg>Importar / Exportar
         </button>
         <span class="tool-sep" />
         <button type="button" class="tool" data-test="collapse-all" :disabled="!allCollapsible.length" @click="collapseAll(true)">Recolher tudo</button>
@@ -375,6 +397,12 @@ onMounted(async () => {
       :detail="s.selected.value?.isSummary ? 'As subtarefas também serão excluídas.' : 'Esta ação não pode ser desfeita.'"
       @cancel="confirmDelete = false" @confirm="removeSelected"
     />
+    <DuplicateDialog
+      :open="duplicateOpen" title="Duplicar tarefa" :error="s.error.value" :busy="s.saving.value"
+      :description="s.selected.value?.isSummary ? 'Copia a tarefa-resumo com todas as subtarefas, logo abaixo da original. O andamento da cópia começa zerado.' : 'Copia a tarefa logo abaixo da original. O andamento da cópia começa zerado.'"
+      @cancel="duplicateOpen = false" @confirm="duplicateSelected"
+    />
+    <ScheduleInterchangePanel :open="interchangeOpen" :schedule="s.schedule.value" :importer="importer" @close="interchangeOpen = false" @import="runImport" />
     <CriticalPathDialog :open="criticalOpen" :schedule="s.schedule.value" :highlighted="showCritical" @close="criticalOpen = false" @select="showTask" @highlight="showCritical = $event" />
     <ConfirmDialog
       :open="confirmBaseline" title="Substituir baseline" confirm-label="Substituir" message="Já existe uma baseline salva neste projeto."
@@ -401,6 +429,7 @@ onMounted(async () => {
 .tool:disabled { cursor: not-allowed; opacity: 0.4; }
 .tool.is-on { color: var(--c-primary); background-color: var(--c-primary-50); border-color: var(--c-primary-200, var(--c-border-strong)); }
 .tool--critical.is-on { color: #9b1c17; background-color: #fbe0de; border-color: #f0b3ae; }
+.tool--io:hover:not(:disabled) { color: #2f6bb5; background-color: #e6eefa; }
 .tool--impact:hover:not(:disabled) { color: #9b1c17; background-color: #fbe0de; }
 .impact-flag { --sev: #e8a013; display: inline-flex; flex: none; align-items: center; gap: 0.2rem; margin-right: 0.3rem; padding: 0.1rem 0.4rem; font: inherit; font-size: 0.66rem; font-weight: 800; color: #fff; cursor: pointer; background: var(--sev); border: none; border-radius: var(--radius-pill); }
 .impact-flag:hover { filter: brightness(0.92); }

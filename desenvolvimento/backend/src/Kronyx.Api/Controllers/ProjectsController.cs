@@ -29,6 +29,13 @@ public class ProjectsController(IProjectService service) : ControllerBase
     public async Task<ActionResult<ProjectResponse>> Update(Guid id, ProjectRequest request, CancellationToken ct)
         => Ok(await service.UpdateAsync(id, request, ct));
 
+    [HttpPost("projects/{id:guid}/duplicate")]
+    public async Task<ActionResult<ProjectResponse>> Duplicate(Guid id, DuplicateProjectRequest request, CancellationToken ct)
+    {
+        var created = await service.DuplicateAsync(id, request, ct);
+        return CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+    }
+
     [HttpPut("projects/{id:guid}/group")]
     public async Task<ActionResult<ProjectResponse>> Move(Guid id, MoveProjectRequest request, CancellationToken ct)
         => Ok(await service.MoveAsync(id, request, ct));

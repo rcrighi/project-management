@@ -41,6 +41,28 @@ public class Board
         }
     }
 
+    /// <summary>Cópia da configuração de colunas de outro projeto (novas colunas, mesma ordem e regras).</summary>
+    public static Board CopyOf(Guid projectId, Board source)
+    {
+        var columns = source.Columns
+            .Select((c, i) => BoardColumn.Create(projectId, new ColumnEdit(null, c.Name, c.Color, c.Category, c.WipLimit), i))
+            .ToList();
+        var board = new Board(projectId, columns);
+        board._added.AddRange(columns);
+        return board;
+    }
+
+    /// <summary>Quadro novo com as colunas de um modelo (mesma ordem e regras).</summary>
+    public static Board FromTemplate(Guid projectId, IEnumerable<Templates.TemplateColumn> source)
+    {
+        var columns = source
+            .Select((c, i) => BoardColumn.Create(projectId, new ColumnEdit(null, c.Name, c.Color, c.Category, c.WipLimit), i))
+            .ToList();
+        var board = new Board(projectId, columns);
+        board._added.AddRange(columns);
+        return board;
+    }
+
     /// <summary>
     /// Coluna em que a tarefa aparece: a escolhida, se ainda existir e ainda representar o estado da tarefa;
     /// senão a primeira coluna daquele estado (ou, na falta, a primeira "em andamento").

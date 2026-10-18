@@ -2,21 +2,27 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Project, ProjectGroup, ProjectInput, ProjectStatus } from '@/domain/projects/Project'
+import type { ProjectTemplate, SaveTemplateInput } from '@/domain/templates/Template'
 import { PROJECT_STATUS_LABELS, PROJECT_TYPE_LABELS } from '@/domain/projects/Project'
 import { projectsToCsv } from '@/domain/projects/ProjectRules'
 import { container } from '@/infrastructure/di/container'
 import AppPanel from '../components/AppPanel.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import DuplicateDialog from '../components/DuplicateDialog.vue'
 import FilterBar from '../components/FilterBar.vue'
 import GroupModal from '../components/GroupModal.vue'
 import GroupTreeItem from '../components/GroupTreeItem.vue'
+import NewProjectPanel from '../components/NewProjectPanel.vue'
+import SaveTemplateDialog from '../components/SaveTemplateDialog.vue'
 import PaginationFooter from '../components/PaginationFooter.vue'
 import ProjectMenu from '../components/ProjectMenu.vue'
 import ProjectModal from '../components/ProjectModal.vue'
 import { useProjects } from '../composables/useProjects'
+import { useTemplates } from '../composables/useTemplates'
 import AppShell from '../layouts/AppShell.vue'
 
 const p = useProjects(container)
+const tpl = useTemplates(container)
 const router = useRouter()
 
 const MIN_ROWS = 8
@@ -54,11 +60,25 @@ const groupModal = ref(false)
 const groupParent = ref<string | null>(null)
 const deleting = ref<Project | null>(null)
 const deletingGroup = ref<ProjectGroup | null>(null)
+const duplicating = ref<Project | null>(null)
 const modalError = ref('')
 const busy = ref(false)
 
-const openNew = () => { editing.value = null; modalError.value = ''; projectModal.value = true }
-const openEdit = (project: Project) => { editing.value = project; modalError.value = ''; projectModal.value = true }
+// Novo projeto: primeiro o painel de escolha (em branco ou modelo), depois o formulário.
+const newPanel = ref(false)
+const pickedTemplate = ref<ProjectTemplate | null>(null)
+const savingTemplate = ref<Project | null>(null)
+const deletingTemplate = ref<ProjectTemplate | null>(null)
+
+const openNew = () => { modalError.value = ''; newPanel.value = true; void tpl.load() }
+const chooseTemplate = (template: ProjectTemplate | null) => {
+  newPanel.value = false
+  editing.value = null
+  pickedTemplate.value = template
+  modalError.value = ''
+  projectModal.value = true
+}
+const openEdit = (project: Project) => { editing.value = project; pickedTemplate.value = null; modalError.value = ''; projectModal.value = true }
 const openGroup = (parent: string | null) => { groupParent.value = parent; modalError.value = ''; groupModal.value = true }
 
 async function guarded(action: () => Promise<boolean>) {
@@ -70,8 +90,42 @@ async function guarded(action: () => Promise<boolean>) {
   return ok
 }
 
-async function saveProject(input: ProjectInput) {
+async function saveProject(input: ProjectInput, startDate?: string) {
+  const template = pickedTemplate.value
+  if (template && !editing.value && startDate) {
+    busy.value = true
+    modalError.value = ''
+    const created = await tpl.createProject(template, { project: input, startDate })
+    busy.value = false
+    if (!created) { modalError.value = tpl.error.value; return }
+    projectModal.value = false
+    p.error.value = ''
+    p.notice.value = `O projeto "${created.name}" foi criado a partir do modelo "${template.name}".`
+    await p.load()
+    return
+  }
   if (await guarded(() => p.saveProject(editing.value?.id ?? null, input))) projectModal.value = false
+}
+
+const openSaveTemplate = (project: Project) => { tpl.error.value = ''; savingTemplate.value = project }
+async function confirmSaveTemplate(input: SaveTemplateInput) {
+  const source = savingTemplate.value
+  if (!source) return
+  busy.value = true
+  const ok = await tpl.saveFromProject(source, input)
+  busy.value = false
+  if (!ok) return
+  savingTemplate.value = null
+  p.error.value = ''
+  p.notice.value = `O modelo "${input.name.trim()}" foi salvo. Use "Adicionar Projeto" para criar projetos a partir dele.`
+}
+async function confirmDeleteTemplate() {
+  const target = deletingTemplate.value
+  if (!target) return
+  busy.value = true
+  await tpl.remove(target)
+  busy.value = false
+  deletingTemplate.value = null
 }
 async function saveGroup(name: string, parentId: string | null) {
   if (await guarded(() => p.createGroup(name, parentId))) groupModal.value = false
@@ -83,6 +137,12 @@ async function confirmDeleteGroup() {
   deletingGroup.value = null // o motivo da recusa (grupo não vazio) aparece no aviso da página
 }
 const askDeleteGroup = (id: string) => { p.error.value = ''; p.notice.value = ''; deletingGroup.value = p.groups.value.find((g) => g.id === id) ?? null }
+
+const openDuplicate = (project: Project) => { modalError.value = ''; duplicating.value = project }
+async function confirmDuplicate(payload: { name: string | null; shiftDays: number }) {
+  const source = duplicating.value
+  if (source && (await guarded(() => p.duplicateProject(source, payload.name, payload.shiftDays)))) duplicating.value = null
+}
 
 async function confirmDelete() {
   const target = deleting.value
@@ -203,6 +263,12 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
                       <button type="button" class="row-action-btn row-action-btn--edit" title="Editar" data-test="edit-project" @click="openEdit(row)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                       </button>
+                      <button type="button" class="row-action-btn row-action-btn--edit" title="Duplicar" data-test="duplicate-project" @click="openDuplicate(row)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>
+                      </button>
+                      <button type="button" class="row-action-btn row-action-btn--edit" title="Salvar como modelo" data-test="save-template" @click="openSaveTemplate(row)">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18" /><path d="M9 21V9" /></svg>
+                      </button>
                       <ProjectMenu :name="row.name" @go="(view) => router.push(`/projetos/${row.id}/${view}`)" />
                       <button type="button" class="row-action-btn row-action-btn--delete" title="Excluir" data-test="delete-project" @click="deleting = row">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
@@ -225,8 +291,16 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
       </AppPanel>
     </div>
 
-    <ProjectModal :open="projectModal" :project="editing" :groups="p.groups.value" :default-group-id="p.groupId.value" :error="modalError" :saving="busy" @close="projectModal = false" @save="saveProject" />
+    <NewProjectPanel :open="newPanel" :templates="tpl.templates.value" :loading="tpl.loading.value" :error="tpl.error.value" @close="newPanel = false" @choose="chooseTemplate" @delete="(t) => { tpl.error.value = ''; deletingTemplate = t }" />
+    <ProjectModal :open="projectModal" :project="editing" :template="pickedTemplate" :groups="p.groups.value" :default-group-id="p.groupId.value" :error="modalError" :saving="busy" @close="projectModal = false" @save="saveProject" />
+    <SaveTemplateDialog :open="savingTemplate !== null" :project-name="savingTemplate?.name ?? ''" :error="tpl.error.value" :busy="busy" @cancel="savingTemplate = null" @confirm="confirmSaveTemplate" />
+    <ConfirmDialog :open="deletingTemplate !== null" :message="`Excluir o modelo &quot;${deletingTemplate?.name}&quot;?`" detail="Os projetos já criados a partir dele não são afetados." :busy="busy" @cancel="deletingTemplate = null" @confirm="confirmDeleteTemplate" />
     <GroupModal :open="groupModal" :groups="p.groups.value" :parent-id="groupParent" :error="modalError" :saving="busy" @close="groupModal = false" @save="saveGroup" />
+    <DuplicateDialog
+      :open="duplicating !== null" title="Duplicar projeto" :default-name="duplicating ? `${duplicating.name} (cópia)` : ''"
+      description="Copia o cadastro, os repositórios, os recursos, as colunas do board e o cronograma com seus vínculos. O andamento começa zerado; custos lançados, impactos e comentários não são copiados."
+      :error="modalError" :busy="busy" @cancel="duplicating = null" @confirm="confirmDuplicate"
+    />
     <ConfirmDialog :open="deletingGroup !== null" :message="`Excluir o grupo &quot;${deletingGroup?.name}&quot;?`" detail="Só é possível excluir grupos vazios: sem projetos e sem subgrupos." :busy="busy" @cancel="deletingGroup = null" @confirm="confirmDeleteGroup" />
     <ConfirmDialog :open="deleting !== null" :message="`Excluir o projeto &quot;${deleting?.name}&quot;?`" detail="Esta ação não pode ser desfeita." :busy="busy" @cancel="deleting = null" @confirm="confirmDelete" />
   </AppShell>

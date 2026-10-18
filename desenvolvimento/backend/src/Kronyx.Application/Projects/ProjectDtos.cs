@@ -10,6 +10,9 @@ public record CodeRepositoryResponse(string Name, string Url, string Branch, Rep
 
 /// <param name="Repositories">Nulo mantém os repositórios atuais; uma lista (mesmo vazia) os substitui.</param>
 public record ProjectRequest(string Name, ProjectType Type, string? Version, ProjectStatus Status, Guid? GroupId, decimal PlannedValue = 0, decimal ReturnValue = 0, IReadOnlyList<CodeRepositoryRequest>? Repositories = null);
+/// <param name="Name">Nulo usa o nome do original + " (cópia)".</param>
+/// <param name="ShiftDays">Dias corridos somados às datas do cronograma copiado (negativo = antecipa); 0 mantém as datas.</param>
+public record DuplicateProjectRequest(string? Name = null, int ShiftDays = 0);
 public record MoveProjectRequest(Guid? GroupId);
 
 public record ProjectResponse(Guid Id, string Name, ProjectType Type, string Version, ProjectStatus Status, Guid? GroupId, string? GroupName, DateTime CreatedAt, decimal PlannedValue, decimal ReturnValue, IReadOnlyList<CodeRepositoryResponse> Repositories)
