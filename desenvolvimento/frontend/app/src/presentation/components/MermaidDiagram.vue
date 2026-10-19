@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { onBeforeUnmount, ref, watch } from 'vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ code: string }>()
 
@@ -45,7 +47,7 @@ async function draw() {
     const out = await mermaid.render(id, props.code)
     if (alive) svg.value = out.svg
   } catch (e) {
-    if (alive) error.value = e instanceof Error ? e.message.split('\n')[0] : 'Sintaxe de diagrama inválida.'
+    if (alive) error.value = e instanceof Error ? e.message.split('\n')[0] : tl('Sintaxe de diagrama inválida.')
     document.getElementById(`d${id}`)?.remove() // o Mermaid deixa um elemento de erro solto no documento
     document.getElementById(id)?.remove()
   } finally {
@@ -73,18 +75,18 @@ function download() {
 <template>
   <figure class="mmd" :class="{ 'is-error': !!error }" data-test="mermaid">
     <figcaption class="mmd-bar">
-      <span class="mmd-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><path d="M10 6.5h4a3 3 0 0 1 3 3V14" /></svg>Diagrama</span>
+      <span class="mmd-tag"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /><path d="M10 6.5h4a3 3 0 0 1 3 3V14" /></svg>{{ tr('mermaidDiagram.diagrama') }}</span>
       <span class="mmd-actions">
-        <button type="button" class="mmd-btn" data-test="mermaid-toggle" :aria-pressed="showSource" @click="showSource = !showSource">{{ showSource ? 'Ocultar código' : 'Ver código' }}</button>
-        <button type="button" class="mmd-btn" data-test="mermaid-copy" @click="copy">{{ copied ? 'Copiado ✓' : 'Copiar código' }}</button>
-        <button v-if="svg" type="button" class="mmd-btn" data-test="mermaid-download" @click="download">Baixar SVG</button>
+        <button type="button" class="mmd-btn" data-test="mermaid-toggle" :aria-pressed="showSource" @click="showSource = !showSource">{{ showSource ? tl('Ocultar código') : tl('Ver código') }}</button>
+        <button type="button" class="mmd-btn" data-test="mermaid-copy" @click="copy">{{ copied ? 'Copiado ✓' : tl('Copiar código') }}</button>
+        <button v-if="svg" type="button" class="mmd-btn" data-test="mermaid-download" @click="download">{{ tr('mermaidDiagram.baixarSvg') }}</button>
       </span>
     </figcaption>
 
-    <div v-if="loading" class="mmd-loading" data-test="mermaid-loading" role="status" aria-label="Desenhando o diagrama"><i /><i /><i /></div>
+    <div v-if="loading" class="mmd-loading" data-test="mermaid-loading" role="status" :aria-label="tr('mermaidDiagram.desenhandoODiagrama')"><i /><i /><i /></div>
     <!-- O SVG é gerado pelo Mermaid em modo 'strict' (rótulos sanitizados, sem scripts nem cliques). -->
     <div v-else-if="svg" class="mmd-canvas" data-test="mermaid-svg" v-html="svg" />
-    <p v-else-if="error" class="mmd-error" role="alert" data-test="mermaid-error">Não foi possível desenhar o diagrama ({{ error }}). O código está abaixo.</p>
+    <p v-else-if="error" class="mmd-error" role="alert" data-test="mermaid-error">{{ tr('mermaidDiagram.naoFoiPossivelDesenharO', { error }) }}</p>
 
     <pre v-if="showSource || error" class="mmd-source" data-test="mermaid-source"><code>{{ code }}</code></pre>
   </figure>

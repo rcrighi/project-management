@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, reactive, watch } from 'vue'
 import {
   BEHAVIOR_HINTS, BEHAVIOR_LABELS, NATURE_HINTS, NATURE_LABELS, RECURRENCES, RECURRENCE_LABELS, STATUS_LABELS, expenseTotal, monthlyEquivalent,
@@ -7,6 +8,7 @@ import {
 import { formatCurrency, parseMoney } from '@/domain/resources/Resource'
 import { todayISO } from '@/domain/schedules/dates'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; expense: Expense | null; error?: string; saving?: boolean }>()
 const emit = defineEmits<{ close: []; save: [input: ExpenseInput] }>()
@@ -47,33 +49,33 @@ const statuses: ExpenseStatus[] = ['Planned', 'Incurred']
   <Teleport to="body">
     <div v-if="open" class="xm-backdrop" data-test="expense-modal" @click.self="emit('close')">
       <form class="xm" novalidate @submit.prevent="submit">
-        <button type="button" class="xm-x" aria-label="Fechar" @click="emit('close')">
+        <button type="button" class="xm-x" :aria-label="tr('common.fechar')" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="xm-hero">
-          <span class="xm-title">{{ expense ? 'Editar custo' : 'Novo custo' }}</span>
-          <p class="xm-sub">Registre custos além da mão de obra: eles entram no custo estimado do projeto.</p>
+          <span class="xm-title">{{ expense ? tl('Editar custo') : tl('Novo custo') }}</span>
+          <p class="xm-sub">{{ tr('expenseModal.registreCustosAlemDaMao') }}</p>
           <div class="xm-total" aria-live="polite">
-            <span>Total deste custo</span><b data-test="expense-total">{{ formatCurrency(total) }}</b>
+            <span>{{ tr('expenseModal.totalDesteCusto') }}</span><b data-test="expense-total">{{ formatCurrency(total) }}</b>
           </div>
         </div>
 
         <div class="xm-body">
-          <FormField label="Descrição" required>
-            <input v-model="form.name" data-test="expense-name" class="app-field-input" type="text" maxlength="150" placeholder="ex.: Licenças do banco de dados" />
+          <FormField :label="tr('common.descricao')" required>
+            <input v-model="form.name" data-test="expense-name" class="app-field-input" type="text" maxlength="150" :placeholder="tr('expenseModal.exLicencasDoBancoDe')" />
           </FormField>
 
           <div class="xm-seg-group">
             <div>
-              <span class="xm-label">Tipo</span>
-              <div class="xm-seg" role="radiogroup" aria-label="Tipo do custo">
+              <span class="xm-label">{{ tr('common.tipo') }}</span>
+              <div class="xm-seg" role="radiogroup" :aria-label="tr('expenseModal.tipoDoCusto')">
                 <button v-for="n in natures" :key="n" type="button" role="radio" :aria-checked="form.nature === n" class="xm-seg-btn" :class="[`is-${n.toLowerCase()}`, { on: form.nature === n }]" :data-test="`nature-${n}`" @click="form.nature = n">{{ NATURE_LABELS[n] }}</button>
               </div>
               <small class="xm-hint">{{ NATURE_HINTS[form.nature] }}</small>
             </div>
             <div>
-              <span class="xm-label">Comportamento</span>
-              <div class="xm-seg" role="radiogroup" aria-label="Comportamento do custo">
+              <span class="xm-label">{{ tr('expenseModal.comportamento') }}</span>
+              <div class="xm-seg" role="radiogroup" :aria-label="tr('expenseModal.comportamentoDoCusto')">
                 <button v-for="b in behaviors" :key="b" type="button" role="radio" :aria-checked="form.behavior === b" class="xm-seg-btn" :class="{ on: form.behavior === b }" :data-test="`behavior-${b}`" @click="form.behavior = b">{{ BEHAVIOR_LABELS[b] }}</button>
               </div>
               <small class="xm-hint">{{ BEHAVIOR_HINTS[form.behavior] }}</small>
@@ -81,15 +83,15 @@ const statuses: ExpenseStatus[] = ['Planned', 'Incurred']
           </div>
 
           <div class="xm-grid" :class="{ 'xm-grid--3': form.behavior === 'Variable' }">
-            <FormField :label="form.behavior === 'Fixed' ? 'Valor (R$)' : 'Valor unitário (R$)'" required>
-              <input v-model="form.value" data-test="expense-value" class="app-field-input" type="text" inputmode="decimal" placeholder="ex.: 1.500,00" />
+            <FormField :label="form.behavior === 'Fixed' ? tl('Valor (R$)') : tl('Valor unitário (R$)')" required>
+              <input v-model="form.value" data-test="expense-value" class="app-field-input" type="text" inputmode="decimal" :placeholder="tr('expenseModal.ex150000')" />
             </FormField>
             <template v-if="form.behavior === 'Variable'">
-              <FormField label="Quantidade" required>
-                <input v-model="form.quantity" data-test="expense-quantity" class="app-field-input" type="text" inputmode="decimal" placeholder="ex.: 10" />
+              <FormField :label="tr('expenseModal.quantidade')" required>
+                <input v-model="form.quantity" data-test="expense-quantity" class="app-field-input" type="text" inputmode="decimal" :placeholder="tr('expenseModal.ex10')" />
               </FormField>
-              <FormField label="Unidade">
-                <input v-model="form.unit" data-test="expense-unit" class="app-field-input" type="text" maxlength="30" placeholder="ex.: licenças, meses" />
+              <FormField :label="tr('expenseModal.unidade')">
+                <input v-model="form.unit" data-test="expense-unit" class="app-field-input" type="text" maxlength="30" :placeholder="tr('expenseModal.exLicencasMeses')" />
               </FormField>
             </template>
           </div>
@@ -98,37 +100,37 @@ const statuses: ExpenseStatus[] = ['Planned', 'Incurred']
             <label class="xm-switch">
               <input v-model="form.recurring" type="checkbox" data-test="expense-recurring" />
               <span class="xm-switch-ui" aria-hidden="true" />
-              <span class="xm-switch-text"><b>Custo recorrente</b><small>Repete-se com frequência definida (ex.: licenças mensais, hospedagem).</small></span>
+              <span class="xm-switch-text"><b>{{ tr('expenseModal.custoRecorrente') }}</b><small>{{ tr('expenseModal.repeteSeComFrequenciaDefinida') }}</small></span>
             </label>
             <div v-if="form.recurring" class="xm-rec-opts">
-              <div class="xm-seg xm-seg--wrap" role="radiogroup" aria-label="Recorrência">
+              <div class="xm-seg xm-seg--wrap" role="radiogroup" :aria-label="tr('expenseModal.recorrencia')">
                 <button v-for="r in RECURRENCES" :key="r" type="button" role="radio" :aria-checked="form.recurrence === r" class="xm-seg-btn" :class="{ on: form.recurrence === r }" :data-test="`recurrence-${r}`" @click="form.recurrence = r">{{ RECURRENCE_LABELS[r] }}</button>
               </div>
-              <small class="xm-hint" data-test="monthly-hint">O total acima é o de cada ocorrência. Equivale a <b>{{ formatCurrency(monthly) }}</b> por mês.</small>
+              <small class="xm-hint" data-test="monthly-hint">{{ tr('expenseModal.oTotalAcimaEO') }} <b>{{ formatCurrency(monthly) }}</b> {{ tr('expenseModal.porMes') }}</small>
             </div>
           </div>
 
           <div class="xm-grid">
-            <FormField label="Data">
+            <FormField :label="tr('expenseModal.data')">
               <input v-model="form.date" data-test="expense-date" class="app-field-input" type="date" />
             </FormField>
             <div>
-              <span class="xm-label">Situação</span>
-              <div class="xm-seg" role="radiogroup" aria-label="Situação do custo">
+              <span class="xm-label">{{ tr('common.situacao') }}</span>
+              <div class="xm-seg" role="radiogroup" :aria-label="tr('expenseModal.situacaoDoCusto')">
                 <button v-for="s in statuses" :key="s" type="button" role="radio" :aria-checked="form.status === s" class="xm-seg-btn" :class="[s === 'Incurred' ? 'is-ok' : '', { on: form.status === s }]" :data-test="`status-${s}`" @click="form.status = s">{{ STATUS_LABELS[s] }}</button>
               </div>
             </div>
           </div>
 
-          <FormField label="Observações">
-            <textarea v-model="form.notes" data-test="expense-notes" class="app-field-input xm-notes" rows="2" maxlength="500" placeholder="Fornecedor, contrato, número do pedido…" />
+          <FormField :label="tr('expenseModal.observacoes')">
+            <textarea v-model="form.notes" data-test="expense-notes" class="app-field-input xm-notes" rows="2" maxlength="500" :placeholder="tr('expenseModal.fornecedorContratoNumeroDoPedido')" />
           </FormField>
           <p v-if="error" class="xm-erro" role="alert" data-test="expense-error">{{ error }}</p>
         </div>
 
         <div class="xm-footer">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="expense-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="expense-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </div>
       </form>
     </div>

@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, ref, watch } from 'vue'
 import { providerInfo } from '@/domain/ai/AiAccount'
+import { LF } from '@/domain/shared/Localization'
 import { ACTION_GROUPS, ASSISTANT_ACTIONS, MAX_ASSISTANT_INPUT } from '@/domain/ai/Assistant'
 import { container } from '@/infrastructure/di/container'
 import AssistantResultView from '../components/AssistantResultView.vue'
@@ -9,6 +11,7 @@ import ScheduleReviewPanel from '../components/ScheduleReviewPanel.vue'
 import { useAiAssistant } from '../composables/useAiAssistant'
 import { useAssistantRun } from '../composables/useAssistantRun'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const ai = useAiAssistant(container)
 const run = useAssistantRun(container, () => ({ accountId: ai.accountId.value, model: ai.model.value }))
@@ -34,7 +37,7 @@ function onCustom(v: string) { custom.value = v; ai.model.value = v.trim() }
 const info = computed(() => (ai.account.value ? providerInfo(ai.account.value.provider) : null))
 const sourceLabel = computed(() => {
   const s = ai.modelsInfo.value?.source
-  return s === 'provider' ? 'Lista consultada agora no provedor.' : s === 'cli' ? 'Sugestões para a sua assinatura — escolha “Outro modelo” para digitar um específico.' : s === 'fallback' ? 'Não foi possível consultar o provedor; use o modelo padrão da conta ou digite um.' : ''
+  return s === 'provider' ? tl('Lista consultada agora no provedor.') : s === 'cli' ? tl('Sugestões para a sua assinatura — escolha “Outro modelo” para digitar um específico.') : s === 'fallback' ? tl('Não foi possível consultar o provedor; use o modelo padrão da conta ou digite um.') : ''
 })
 const ready = computed(() => !!ai.account.value && !!ai.model.value)
 const needsProject = computed(() => run.info.value.project !== 'none')
@@ -43,7 +46,7 @@ const noRepos = computed(() => needsRepos.value && !!run.projectId.value && run.
 const projectRequired = computed(() => run.info.value.project === 'required')
 const inputOk = computed(() => run.info.value.input === 'optional' || run.input.value.trim().length > 0)
 const canRun = computed(() => ready.value && !run.running.value && inputOk.value && (!projectRequired.value || !!run.projectId.value) && !noRepos.value)
-const missing = computed(() => !ready.value ? 'Escolha a conta e o modelo acima.' : projectRequired.value && !run.projectId.value ? 'Escolha o projeto.' : noRepos.value ? 'O projeto não tem repositórios cadastrados.' : !inputOk.value ? `Preencha: ${run.info.value.inputLabel.toLowerCase()}.` : '')
+const missing = computed(() => !ready.value ? tl('Escolha a conta e o modelo acima.') : projectRequired.value && !run.projectId.value ? tl('Escolha o projeto.') : noRepos.value ? tl('O projeto não tem repositórios cadastrados.') : !inputOk.value ? LF('Preencha: {campo}.', { campo: run.info.value.inputLabel.toLowerCase() }) : '')
 </script>
 
 <template>
@@ -53,41 +56,41 @@ const missing = computed(() => !ready.value ? 'Escolha a conta e o modelo acima.
         <span class="ia-orb" aria-hidden="true">
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
         </span>
-        <h1>Assistente IA</h1>
-        <p>Um copiloto para o seu projeto: resume, analisa e sugere a partir do cronograma, do diário, dos impactos e do código dos repositórios.</p>
+        <h1>{{ tr('ia.assistenteIa') }}</h1>
+        <p>{{ tr('ia.umCopilotoParaOSeu') }}</p>
       </header>
 
-      <section class="ia-picker" aria-label="Conta e modelo" data-test="ia-picker">
+      <section class="ia-picker" :aria-label="tr('ia.contaEModelo')" data-test="ia-picker">
         <p v-if="ai.error.value" class="ia-erro" role="alert" data-test="ia-error">{{ ai.error.value }}</p>
 
-        <p v-if="ai.loading.value" class="ia-empty">Carregando contas de IA…</p>
+        <p v-if="ai.loading.value" class="ia-empty">{{ tr('ia.carregandoContasDeIa') }}</p>
 
         <div v-else-if="!ai.accounts.value.length" class="ia-empty ia-empty--cta" data-test="ia-no-accounts">
-          <b>{{ ai.allCount.value ? 'Nenhuma conta de IA ativa.' : 'Nenhuma conta de IA cadastrada.' }}</b>
-          <span>Cadastre ou conecte uma conta para escolher o modelo.</span>
-          <RouterLink to="/configuracoes" class="ia-link">Ir para Configurações → IA</RouterLink>
+          <b>{{ ai.allCount.value ? tl('Nenhuma conta de IA ativa.') : tl('Nenhuma conta de IA cadastrada.') }}</b>
+          <span>{{ tr('ia.cadastreOuConecteUmaConta') }}</span>
+          <RouterLink to="/configuracoes" class="ia-link">{{ tr('ia.irParaConfiguracoesIa') }}</RouterLink>
         </div>
 
         <template v-else>
           <label class="ia-field">
-            <span>Conta de IA</span>
-            <select v-model="ai.accountId.value" class="app-field-select" data-test="ia-account" aria-label="Conta de IA">
+            <span>{{ tr('ia.contaDeIa') }}</span>
+            <select v-model="ai.accountId.value" class="app-field-select" data-test="ia-account" :aria-label="tr('ia.contaDeIa')">
               <option v-for="a in ai.accounts.value" :key="a.id" :value="a.id">
-                {{ a.name }} — {{ providerInfo(a.provider).label }} · {{ a.authMode === 'Subscription' ? 'Assinatura' : a.isLocal ? 'Local' : 'API' }}{{ a.isDefault ? ' · padrão' : '' }}
+                {{ a.name }} — {{ providerInfo(a.provider).label }} · {{ a.authMode === 'Subscription' ? tl('Assinatura') : a.isLocal ? tr('ia.local') : 'API' }}{{ a.isDefault ? tl(' · padrão') : '' }}
               </option>
             </select>
           </label>
 
           <label class="ia-field">
-            <span>Modelo</span>
-            <select v-model="selectValue" class="app-field-select" data-test="ia-model" aria-label="Modelo" :disabled="ai.modelsLoading.value">
-              <option v-if="ai.modelsLoading.value" value="">Carregando modelos…</option>
+            <span>{{ tr('ia.modelo') }}</span>
+            <select v-model="selectValue" class="app-field-select" data-test="ia-model" :aria-label="tr('ia.modelo')" :disabled="ai.modelsLoading.value">
+              <option v-if="ai.modelsLoading.value" value="">{{ tr('ia.carregandoModelos') }}</option>
               <template v-else>
-                <option v-for="m in options" :key="m" :value="m">{{ m }}{{ m === ai.modelsInfo.value?.defaultModel ? ' (padrão da conta)' : '' }}</option>
-                <option :value="CUSTOM">Outro modelo…</option>
+                <option v-for="m in options" :key="m" :value="m">{{ m }}{{ m === ai.modelsInfo.value?.defaultModel ? tl(' (padrão da conta)') : '' }}</option>
+                <option :value="CUSTOM">{{ tr('ia.outroModelo') }}</option>
               </template>
             </select>
-            <input v-if="useCustom || (!ai.modelsLoading.value && !options.length)" :value="custom || ai.model.value" class="app-field-input" type="text" data-test="ia-model-custom" placeholder="nome do modelo" aria-label="Nome do modelo" @input="onCustom(($event.target as HTMLInputElement).value)" />
+            <input v-if="useCustom || (!ai.modelsLoading.value && !options.length)" :value="custom || ai.model.value" class="app-field-input" type="text" data-test="ia-model-custom" :placeholder="tr('ia.nomeDoModelo')" :aria-label="tr('ia.nomeDoModelo2')" @input="onCustom(($event.target as HTMLInputElement).value)" />
           </label>
 
           <p class="ia-note" data-test="ia-source">{{ sourceLabel }} <span v-if="ai.modelsInfo.value?.message" class="ia-note--warn">({{ ai.modelsInfo.value.message }})</span></p>
@@ -96,14 +99,14 @@ const missing = computed(() => !ready.value ? 'Escolha a conta e o modelo acima.
             <span class="ia-logo" aria-hidden="true">{{ info.label[0] }}</span>
             <div>
               <b>{{ ai.account.value.name }}</b>
-              <small>{{ info.label }} · {{ ai.account.value.authMode === 'Subscription' ? 'assinatura (CLI)' : ai.account.value.isLocal ? 'IA local' : 'chave de API' }}</small>
+              <small>{{ info.label }} · {{ ai.account.value.authMode === 'Subscription' ? tr('ia.assinaturaCli') : ai.account.value.isLocal ? tr('ia.iaLocal') : tl('chave de API') }}</small>
             </div>
-            <span class="ia-model-pill" :class="{ off: !ai.model.value }">{{ ai.model.value || 'sem modelo' }}</span>
+            <span class="ia-model-pill" :class="{ off: !ai.model.value }">{{ ai.model.value || tl('sem modelo') }}</span>
           </div>
         </template>
       </section>
 
-      <section class="ia-actions" aria-label="Funções do assistente" data-test="ia-actions">
+      <section class="ia-actions" :aria-label="tr('ia.funcoesDoAssistente')" data-test="ia-actions">
         <div v-for="g in ACTION_GROUPS" :key="g.id" class="ia-group" :data-test="`group-${g.id}`">
           <h2 class="ia-group-title">{{ g.title }}</h2>
           <div class="ia-group-grid">
@@ -120,27 +123,27 @@ const missing = computed(() => !ready.value ? 'Escolha a conta e o modelo acima.
         <header class="ia-work-head"><h2>{{ run.info.value.title }}</h2></header>
         <div class="ia-work-body">
           <label v-if="needsProject" class="ia-field">
-            <span>Projeto <em v-if="!projectRequired">(opcional)</em></span>
-            <select v-model="run.projectId.value" class="app-field-select" data-test="ia-project" aria-label="Projeto" :disabled="run.running.value">
-              <option :value="null">{{ projectRequired ? 'Selecione o projeto…' : 'Nenhum (pergunta geral)' }}</option>
+            <span>{{ tr('common.projeto') }} <em v-if="!projectRequired">{{ tr('common.opcional') }}</em></span>
+            <select v-model="run.projectId.value" class="app-field-select" data-test="ia-project" :aria-label="tr('common.projeto')" :disabled="run.running.value">
+              <option :value="null">{{ projectRequired ? tl('Selecione o projeto…') : tl('Nenhum (pergunta geral)') }}</option>
               <option v-for="p in run.projects.value" :key="p.id" :value="p.id">{{ p.name }}</option>
             </select>
           </label>
           <template v-if="needsRepos">
             <label v-if="run.repositories.value.length > 1" class="ia-field">
-              <span>Repositório</span>
-              <select v-model="run.repositoryUrl.value" class="app-field-select" data-test="ia-repository" aria-label="Repositório" :disabled="run.running.value">
-                <option value="">Todos os repositórios do projeto ({{ run.repositories.value.length }})</option>
+              <span>{{ tr('ia.repositorio') }}</span>
+              <select v-model="run.repositoryUrl.value" class="app-field-select" data-test="ia-repository" :aria-label="tr('ia.repositorio')" :disabled="run.running.value">
+                <option value="">{{ tr('ia.todosOsRepositoriosDoProjeto', { length: run.repositories.value.length }) }}</option>
                 <option v-for="r in run.repositories.value" :key="r.url" :value="r.url">{{ r.name }}</option>
               </select>
             </label>
             <p v-if="noRepos" class="ia-repo-warn" role="status" data-test="ia-no-repos">
-              Este projeto não tem repositórios cadastrados. Adicione-os no cadastro do projeto e conecte o serviço em
-              <RouterLink to="/configuracoes" class="ia-repo-link">Configurações → Repositórios de código</RouterLink>.
+              {{ tr('ia.esteProjetoNaoTemRepositorios') }}
+              <RouterLink to="/configuracoes" class="ia-repo-link">{{ tr('common.configuracoesRepositoriosDeCodigo') }}</RouterLink>.
             </p>
             <p v-else class="ia-repo-note" data-test="ia-repo-note">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6z" /><path d="M9 12l2 2 4-4" /></svg>
-              <span>O Kronyx lê os repositórios pelas conexões cadastradas e envia a estrutura, o histórico e uma <b>amostra do código</b> ao modelo escolhido acima. Arquivos de credenciais (.env, chaves) não são lidos e segredos reconhecidos são ocultados — mas, com um provedor na nuvem, o código sai da sua infraestrutura. Use uma IA local se isso não for permitido.</span>
+              <span>{{ tr('ia.oKronyxLeOsRepositorios') }} <b>{{ tr('ia.amostraDoCodigo') }}</b> {{ tr('ia.aoModeloEscolhidoAcimaArquivos') }}</span>
             </p>
           </template>
           <label class="ia-field">
@@ -149,10 +152,10 @@ const missing = computed(() => !ready.value ? 'Escolha a conta e o modelo acima.
           </label>
           <div class="ia-run">
             <button type="button" class="ia-go" data-test="ia-run" :disabled="!canRun" @click="run.run()">
-              <span v-if="run.running.value" class="ia-spin" /> {{ run.running.value ? `Pensando… ${run.elapsed.value}s` : run.info.value.runLabel }}
+              <span v-if="run.running.value" class="ia-spin" /> {{ run.running.value ? tr('ia.pensando', { s: run.elapsed.value }) : run.info.value.runLabel }}
             </button>
             <small v-if="missing && !run.running.value" class="ia-missing" data-test="ia-missing">{{ missing }}</small>
-            <small v-else-if="!run.running.value" class="ia-hint">Ctrl/⌘ + Enter executa. As informações do projeto são enviadas ao modelo escolhido.</small>
+            <small v-else-if="!run.running.value" class="ia-hint">{{ tr('ia.ctrlEnterExecutaAsInformacoes') }}</small>
           </div>
         </div>
       </section>
@@ -228,7 +231,7 @@ const missing = computed(() => !ready.value ? 'Escolha a conta e o modelo acima.
 .ia-hint { color: var(--c-text-faint); }
 .ia-repo-note { display: flex; gap: 0.6rem; margin: 0; padding: 0.65rem 0.9rem; font-size: var(--fs-xs); line-height: 1.5; color: var(--c-text-muted); background: var(--c-primary-50); border: 1px dashed var(--c-primary-200); border-radius: var(--radius-md); }
 .ia-repo-note svg { flex: none; margin-top: 0.1rem; color: var(--c-primary); }
-.ia-repo-warn { margin: 0; padding: 0.65rem 0.9rem; font-size: var(--fs-sm); font-weight: 600; color: #8a5a00; background: #fdf3d6; border-radius: var(--radius-md); }
+.ia-repo-warn { margin: 0; padding: 0.65rem 0.9rem; font-size: var(--fs-sm); font-weight: 600; color: var(--t-warn-fg); background: var(--t-warn-bg); border-radius: var(--radius-md); }
 .ia-repo-link { color: var(--c-primary); font-weight: 700; }
 .ia-skeleton { display: grid; gap: 0.6rem; }
 .ia-skeleton i { height: 4.2rem; border-radius: var(--radius-lg); background: linear-gradient(90deg, var(--c-surface-3) 25%, var(--c-surface-2) 37%, var(--c-surface-3) 63%); background-size: 400% 100%; animation: ia-shimmer 1.3s ease-in-out infinite; }

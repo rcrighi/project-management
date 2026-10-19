@@ -5,7 +5,7 @@ namespace Kronyx.Application.Schedules;
 
 public record ImpactResponse(
     Guid Id, Guid TaskId, ImpactCategory Category, ImpactSeverity Severity, string Description, int DelayDays,
-    bool Resolved, DateTime CreatedAt, DateTime? ResolvedAt, string CreatedBy);
+    bool Resolved, DateTime CreatedAt, DateTime? ResolvedAt, string CreatedBy, string? Reason = null);
 
 public record DependencyRequest(Guid TaskId, DependencyType Type, int LagDays);
 

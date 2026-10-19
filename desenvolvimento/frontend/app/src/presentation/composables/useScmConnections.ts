@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { ScmConnection, ScmConnectionInput, ScmTestResult } from '@/domain/sourceControl/ScmConnection'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type ScmDeps = Pick<Container, 'listScmConnections' | 'saveScmConnection' | 'deleteScmConnection' | 'testScmConnection'>
 
@@ -21,7 +22,7 @@ export function useScmConnections(deps: ScmDeps) {
     try {
       connections.value = await deps.listScmConnections.execute()
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar as conexões.')
+      error.value = message(e, tl('Não foi possível carregar as conexões.'))
     } finally {
       loading.value = false
     }
@@ -49,7 +50,7 @@ export function useScmConnections(deps: ScmDeps) {
     try {
       results.value = { ...results.value, [id]: await deps.testScmConnection.execute(id) }
     } catch (e) {
-      results.value = { ...results.value, [id]: { ok: false, message: message(e, 'Falha ao testar a conexão.'), latencyMs: 0, account: null } }
+      results.value = { ...results.value, [id]: { ok: false, message: message(e, tl('Falha ao testar a conexão.')), latencyMs: 0, account: null } }
     } finally {
       testing.value = null
     }
@@ -57,7 +58,7 @@ export function useScmConnections(deps: ScmDeps) {
 
   return {
     connections, loading, saving, error, notice, testing, results, load, test,
-    save: (editing: ScmConnection | null, input: ScmConnectionInput) => run('Conexão salva.', 'Não foi possível salvar a conexão.', () => deps.saveScmConnection.execute(editing, input)),
-    remove: (id: string) => run('Conexão excluída.', 'Não foi possível excluir a conexão.', () => deps.deleteScmConnection.execute(id)),
+    save: (editing: ScmConnection | null, input: ScmConnectionInput) => run(tl('Conexão salva.'), tl('Não foi possível salvar a conexão.'), () => deps.saveScmConnection.execute(editing, input)),
+    remove: (id: string) => run(tl('Conexão excluída.'), tl('Não foi possível excluir a conexão.'), () => deps.deleteScmConnection.execute(id)),
   }
 }

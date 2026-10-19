@@ -1,4 +1,5 @@
 import { DomainError } from '../shared/DomainError'
+import { L, LF, localized } from '../shared/Localization'
 
 /** Tipos de alteração do projeto sobre os quais um grupo de signatários pode ser notificado. */
 export type NotificationCategory = 'Project' | 'Schedule' | 'Tasks' | 'Impacts' | 'Comments' | 'Resources' | 'Financial'
@@ -12,7 +13,7 @@ export interface CategoryInfo {
   icon: string[]
 }
 
-export const CATEGORIES: CategoryInfo[] = [
+export const CATEGORIES: CategoryInfo[] = localized([
   {
     id: 'Schedule', label: 'Cronograma', color: '#0e7490',
     description: 'Estrutura e prazos: tarefas criadas, excluídas ou movidas; mudanças de datas, durações e predecessoras.',
@@ -55,7 +56,7 @@ export const CATEGORIES: CategoryInfo[] = [
     example: 'Situação: Planejado → Em andamento.',
     icon: ['M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'],
   },
-]
+])
 
 export const ALL_CATEGORIES: NotificationCategory[] = CATEGORIES.map((c) => c.id)
 export const categoryInfo = (id: NotificationCategory): CategoryInfo => CATEGORIES.find((c) => c.id === id)!
@@ -101,12 +102,12 @@ export const MAX_MEMBERS = 50
 
 /** Modelos para criar grupos comuns rapidamente. */
 export interface GroupTemplate { id: string; label: string; description: string; categories: NotificationCategory[] }
-export const GROUP_TEMPLATES: GroupTemplate[] = [
+export const GROUP_TEMPLATES: GroupTemplate[] = localized([
   { id: 'management', label: 'Gestão', description: 'Acompanha tudo o que muda no projeto.', categories: ALL_CATEGORIES },
   { id: 'team', label: 'Equipe técnica', description: 'Cronograma, tarefas, impactos e diário.', categories: ['Schedule', 'Tasks', 'Impacts', 'Comments'] },
   { id: 'finance', label: 'Financeiro', description: 'Custos, valores e recursos.', categories: ['Financial', 'Resources'] },
   { id: 'sponsor', label: 'Patrocinador / cliente', description: 'Prazos, impactos e dados do projeto.', categories: ['Project', 'Schedule', 'Impacts'] },
-]
+])
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const isEmail = (v: string) => EMAIL.test(v.trim())
@@ -134,13 +135,13 @@ export function parseRecipients(text: string, existing: Recipient[] = []): { add
 /** Valida e normaliza o grupo antes de enviá-lo à API. */
 export function validateGroup(input: NotificationGroupInput): NotificationGroupInput {
   const name = input.name.trim()
-  if (!name) throw new DomainError('O nome do grupo é obrigatório.')
-  if (name.length > 80) throw new DomainError('O nome do grupo deve ter no máximo 80 caracteres.')
+  if (!name) throw new DomainError(L('O nome do grupo é obrigatório.'))
+  if (name.length > 80) throw new DomainError(L('O nome do grupo deve ter no máximo 80 caracteres.'))
   const description = input.description.trim()
-  if (description.length > 200) throw new DomainError('A descrição deve ter no máximo 200 caracteres.')
-  if (input.categories.length === 0) throw new DomainError('Escolha ao menos um tipo de notificação para o grupo.')
-  if (input.members.length > MAX_MEMBERS) throw new DomainError(`Um grupo pode ter no máximo ${MAX_MEMBERS} signatários.`)
-  for (const m of input.members) if (!isEmail(m.email)) throw new DomainError(`E-mail inválido: "${m.email}".`)
+  if (description.length > 200) throw new DomainError(L('A descrição deve ter no máximo 200 caracteres.'))
+  if (input.categories.length === 0) throw new DomainError(L('Escolha ao menos um tipo de notificação para o grupo.'))
+  if (input.members.length > MAX_MEMBERS) throw new DomainError(LF('Um grupo pode ter no máximo {MAX_MEMBERS} signatários.', { MAX_MEMBERS }))
+  for (const m of input.members) if (!isEmail(m.email)) throw new DomainError(LF('E-mail inválido: "{email}".', { email: m.email }))
   const order = ALL_CATEGORIES
   return {
     name, description, active: input.active,

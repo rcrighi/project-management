@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -12,6 +13,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import ExpenseModal from '../components/ExpenseModal.vue'
 import { useExpenses } from '../composables/useExpenses'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -31,8 +33,8 @@ const natureOptions: (ExpenseNature | 'all')[] = ['all', 'Capex', 'Opex']
 const behaviorOptions: (ExpenseBehavior | 'all')[] = ['all', 'Fixed', 'Variable']
 const statusOptions: (ExpenseStatus | 'all')[] = ['all', 'Planned', 'Incurred']
 const recurrenceOptions = ['all', 'recurring', 'once'] as const
-const RECUR_FILTER_LABELS: Record<string, string> = { recurring: 'Recorrentes', once: 'Únicos' }
-const label = (v: string, map: Record<string, string>) => (v === 'all' ? 'Todos' : map[v])
+const RECUR_FILTER_LABELS: Record<string, string> = { recurring: tl('Recorrentes'), once: tl('Únicos') }
+const label = (v: string, map: Record<string, string>) => (v === 'all' ? tl('Todos') : map[v])
 
 const openNew = () => { editing.value = null; modalError.value = ''; x.error.value = ''; modal.value = true }
 const openEdit = (e: Expense) => { editing.value = e; modalError.value = ''; x.error.value = ''; modal.value = true }
@@ -48,7 +50,7 @@ async function confirmDelete() {
   deleting.value = null
 }
 
-const qty = (e: Expense) => `${e.quantity.toLocaleString('pt-BR', { maximumFractionDigits: 4 })}${e.unit ? ` ${e.unit}` : ''}`
+const qty = (e: Expense) => `${e.quantity.toLocaleString(locale.value, { maximumFractionDigits: 4 })}${e.unit ? ` ${e.unit}` : ''}`
 const resetFilters = () => { x.filter.value = { search: '', nature: 'all', behavior: 'all', status: 'all', recurrence: 'all' } }
 const usedOfPlanned = computed(() => (x.cost.value.plannedValue > 0 ? (x.cost.value.totalCost / x.cost.value.plannedValue) * 100 : null))
 
@@ -60,77 +62,77 @@ onMounted(x.load)
     <section class="ex" data-test="expenses">
       <header class="ex-head">
         <button type="button" class="app-btn app-btn--outline ex-back" data-test="back" @click="router.push('/projetos')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>Projetos
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>{{ tr('common.projetos') }}
         </button>
         <div class="ex-title">
-          <h1>Custos do projeto</h1>
-          <p>Capex e Opex, fixos e variáveis — somados à mão de obra no custo estimado.</p>
+          <h1>{{ tr('projectExpenses.custosDoProjeto') }}</h1>
+          <p>{{ tr('projectExpenses.capexEOpexFixosE') }}</p>
         </div>
-        <nav class="ex-nav" aria-label="Visualização">
-          <button type="button" class="ex-nav-btn" data-test="to-schedule" @click="go('cronograma')">Cronograma</button>
-          <button type="button" class="ex-nav-btn" data-test="to-resources" @click="go('recursos')">Recursos</button>
-          <button type="button" class="ex-nav-btn" data-test="to-dashboard" @click="go('dashboard')">Dashboard</button>
+        <nav class="ex-nav" :aria-label="tr('common.visualizacao')">
+          <button type="button" class="ex-nav-btn" data-test="to-schedule" @click="go('cronograma')">{{ tr('common.cronograma') }}</button>
+          <button type="button" class="ex-nav-btn" data-test="to-resources" @click="go('recursos')">{{ tr('common.recursos') }}</button>
+          <button type="button" class="ex-nav-btn" data-test="to-dashboard" @click="go('dashboard')">{{ tr('common.dashboard') }}</button>
         </nav>
         <button type="button" class="app-btn app-btn--primary" data-test="add-expense" @click="openNew">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>Novo custo
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>{{ tr('projectExpenses.novoCusto') }}
         </button>
       </header>
 
       <p v-if="x.error.value && !modal" class="ex-msg" role="alert" data-test="error">{{ x.error.value }}</p>
-      <p v-if="x.loading.value" class="ex-status" data-test="loading">Carregando custos...</p>
+      <p v-if="x.loading.value" class="ex-status" data-test="loading">{{ tr('projectExpenses.carregandoCustos') }}</p>
 
       <template v-else>
-        <section class="ex-kpis" aria-label="Resumo dos custos" data-test="kpis">
+        <section class="ex-kpis" :aria-label="tr('projectExpenses.resumoDosCustos')" data-test="kpis">
           <article class="kpi kpi--total">
-            <span class="kpi-label">Outros custos</span>
+            <span class="kpi-label">{{ tr('projectExpenses.outrosCustos') }}</span>
             <b class="kpi-big" data-test="sum-total">{{ formatCurrency(s.total) }}</b>
             <small>{{ s.count }} {{ s.count === 1 ? 'custo' : 'custos' }}</small>
             <div v-if="x.cost.value.totalCost > 0" class="kpi-project" data-test="project-cost">
-              <span>Custo estimado do projeto <b>{{ formatCurrency(x.cost.value.totalCost) }}</b></span>
-              <span>Mão de obra {{ formatCurrency(x.cost.value.laborCost) }} · Outros {{ formatCurrency(x.cost.value.otherCost) }}</span>
-              <span v-if="usedOfPlanned !== null" :class="{ 'is-over': usedOfPlanned > 100 }">{{ usedOfPlanned.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) }}% do valor planejado</span>
+              <span>{{ tr('projectExpenses.custoEstimadoDoProjeto') }} <b>{{ formatCurrency(x.cost.value.totalCost) }}</b></span>
+              <span>{{ tr('projectExpenses.maoDeObraNOutros', { n: formatCurrency(x.cost.value.laborCost), n2: formatCurrency(x.cost.value.otherCost) }) }}</span>
+              <span v-if="usedOfPlanned !== null" :class="{ 'is-over': usedOfPlanned > 100 }">{{ tr('projectExpenses.nDoValorPlanejado', { n: usedOfPlanned.toLocaleString(locale, { maximumFractionDigits: 1 }) }) }}</span>
             </div>
           </article>
 
           <article class="kpi">
-            <span class="kpi-label">Tipo</span>
+            <span class="kpi-label">{{ tr('common.tipo') }}</span>
             <div class="stack" role="img" :aria-label="`Capex ${formatCurrency(s.capex)}, Opex ${formatCurrency(s.opex)}`">
               <i class="stack-capex" :style="{ width: `${share(s.capex, s.total)}%` }" /><i class="stack-opex" :style="{ width: `${share(s.opex, s.total)}%` }" />
             </div>
             <ul class="legend">
-              <li><i class="dot dot--capex" />Capex <b data-test="sum-capex">{{ formatCurrency(s.capex) }}</b></li>
-              <li><i class="dot dot--opex" />Opex <b data-test="sum-opex">{{ formatCurrency(s.opex) }}</b></li>
+              <li><i class="dot dot--capex" />{{ tr('projectExpenses.capex') }} <b data-test="sum-capex">{{ formatCurrency(s.capex) }}</b></li>
+              <li><i class="dot dot--opex" />{{ tr('projectExpenses.opex') }} <b data-test="sum-opex">{{ formatCurrency(s.opex) }}</b></li>
             </ul>
           </article>
 
           <article class="kpi">
-            <span class="kpi-label">Comportamento</span>
+            <span class="kpi-label">{{ tr('projectExpenses.comportamento') }}</span>
             <div class="stack" role="img" :aria-label="`Fixo ${formatCurrency(s.fixed)}, variável ${formatCurrency(s.variable)}`">
               <i class="stack-fixed" :style="{ width: `${share(s.fixed, s.total)}%` }" /><i class="stack-var" :style="{ width: `${share(s.variable, s.total)}%` }" />
             </div>
             <ul class="legend">
-              <li><i class="dot dot--fixed" />Fixo <b data-test="sum-fixed">{{ formatCurrency(s.fixed) }}</b></li>
-              <li><i class="dot dot--var" />Variável <b data-test="sum-variable">{{ formatCurrency(s.variable) }}</b></li>
+              <li><i class="dot dot--fixed" />{{ tr('projectExpenses.fixo') }} <b data-test="sum-fixed">{{ formatCurrency(s.fixed) }}</b></li>
+              <li><i class="dot dot--var" />{{ tr('projectExpenses.variavel') }} <b data-test="sum-variable">{{ formatCurrency(s.variable) }}</b></li>
             </ul>
           </article>
 
           <article class="kpi kpi--rec" data-test="kpi-recurring">
-            <span class="kpi-label">Recorrentes</span>
-            <b class="kpi-mid" data-test="sum-recurring-month">{{ formatCurrency(s.recurringMonthly) }}<small> /mês</small></b>
+            <span class="kpi-label">{{ tr('projectExpenses.recorrentes') }}</span>
+            <b class="kpi-mid" data-test="sum-recurring-month">{{ formatCurrency(s.recurringMonthly) }}<small> {{ tr('projectExpenses.mes') }}</small></b>
             <ul class="legend">
-              <li>Por ano <b data-test="sum-recurring-year">{{ formatCurrency(s.recurringMonthly * 12) }}</b></li>
-              <li>{{ s.recurringCount }} {{ s.recurringCount === 1 ? 'custo recorrente' : 'custos recorrentes' }}</li>
+              <li>{{ tr('projectExpenses.porAno') }} <b data-test="sum-recurring-year">{{ formatCurrency(s.recurringMonthly * 12) }}</b></li>
+              <li>{{ s.recurringCount }} {{ s.recurringCount === 1 ? tl('custo recorrente') : tl('custos recorrentes') }}</li>
             </ul>
           </article>
 
           <article class="kpi">
-            <span class="kpi-label">Situação</span>
+            <span class="kpi-label">{{ tr('common.situacao') }}</span>
             <div class="stack" role="img" :aria-label="`Realizado ${formatCurrency(s.incurred)}, previsto ${formatCurrency(s.planned)}`">
               <i class="stack-done" :style="{ width: `${share(s.incurred, s.total)}%` }" /><i class="stack-plan" :style="{ width: `${share(s.planned, s.total)}%` }" />
             </div>
             <ul class="legend">
-              <li><i class="dot dot--done" />Realizado <b data-test="sum-incurred">{{ formatCurrency(s.incurred) }}</b></li>
-              <li><i class="dot dot--plan" />Previsto <b data-test="sum-planned">{{ formatCurrency(s.planned) }}</b></li>
+              <li><i class="dot dot--done" />{{ tr('projectExpenses.realizado') }} <b data-test="sum-incurred">{{ formatCurrency(s.incurred) }}</b></li>
+              <li><i class="dot dot--plan" />{{ tr('projectExpenses.previsto') }} <b data-test="sum-planned">{{ formatCurrency(s.planned) }}</b></li>
             </ul>
           </article>
         </section>
@@ -138,18 +140,18 @@ onMounted(x.load)
         <div v-if="hasAny" class="ex-toolbar" data-test="toolbar">
           <label class="search">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-            <input v-model="x.filter.value.search" type="search" placeholder="Buscar por descrição, observação ou unidade" aria-label="Buscar custos" data-test="expense-search" />
+            <input v-model="x.filter.value.search" type="search" :placeholder="tr('projectExpenses.buscarPorDescricaoObservacaoOu')" :aria-label="tr('projectExpenses.buscarCustos')" data-test="expense-search" />
           </label>
-          <div class="seg" role="group" aria-label="Filtrar por tipo">
+          <div class="seg" role="group" :aria-label="tr('projectExpenses.filtrarPorTipo')">
             <button v-for="o in natureOptions" :key="o" type="button" class="seg-btn" :class="{ on: x.filter.value.nature === o }" :data-test="`f-nature-${o}`" @click="x.filter.value.nature = o">{{ label(o, NATURE_LABELS) }}</button>
           </div>
-          <div class="seg" role="group" aria-label="Filtrar por comportamento">
+          <div class="seg" role="group" :aria-label="tr('projectExpenses.filtrarPorComportamento')">
             <button v-for="o in behaviorOptions" :key="o" type="button" class="seg-btn" :class="{ on: x.filter.value.behavior === o }" :data-test="`f-behavior-${o}`" @click="x.filter.value.behavior = o">{{ label(o, BEHAVIOR_LABELS) }}</button>
           </div>
-          <div class="seg" role="group" aria-label="Filtrar por recorrência">
-            <button v-for="o in recurrenceOptions" :key="o" type="button" class="seg-btn" :class="{ on: x.filter.value.recurrence === o }" :data-test="`f-recurrence-${o}`" @click="x.filter.value.recurrence = o">{{ o === 'all' ? 'Todos' : RECUR_FILTER_LABELS[o] }}</button>
+          <div class="seg" role="group" :aria-label="tr('projectExpenses.filtrarPorRecorrencia')">
+            <button v-for="o in recurrenceOptions" :key="o" type="button" class="seg-btn" :class="{ on: x.filter.value.recurrence === o }" :data-test="`f-recurrence-${o}`" @click="x.filter.value.recurrence = o">{{ o === 'all' ? tl('Todos') : RECUR_FILTER_LABELS[o] }}</button>
           </div>
-          <div class="seg" role="group" aria-label="Filtrar por situação">
+          <div class="seg" role="group" :aria-label="tr('projectExpenses.filtrarPorSituacao')">
             <button v-for="o in statusOptions" :key="o" type="button" class="seg-btn" :class="{ on: x.filter.value.status === o }" :data-test="`f-status-${o}`" @click="x.filter.value.status = o">{{ label(o, STATUS_LABELS) }}</button>
           </div>
         </div>
@@ -161,25 +163,25 @@ onMounted(x.load)
               <span class="row-meta">
                 <span class="tag" :class="`tag--${e.nature.toLowerCase()}`" data-test="tag-nature">{{ NATURE_LABELS[e.nature] }}</span>
                 <span class="tag tag--behavior" data-test="tag-behavior">{{ BEHAVIOR_LABELS[e.behavior] }}</span>
-                <span v-if="e.isRecurring && e.recurrence" class="tag tag--rec" :title="`Equivale a ${formatCurrency(e.monthlyEquivalent)} por mês`" data-test="tag-recurrence">↻ {{ RECURRENCE_LABELS[e.recurrence] }}</span>
+                <span v-if="e.isRecurring && e.recurrence" class="tag tag--rec" :title="tr('projectExpenses.equivaleANPorMes', { n: formatCurrency(e.monthlyEquivalent) })" data-test="tag-recurrence">↻ {{ RECURRENCE_LABELS[e.recurrence] }}</span>
                 <span class="row-date">{{ formatBR(e.date) }}</span>
               </span>
               <small v-if="e.notes" class="row-notes">{{ e.notes }}</small>
             </div>
             <div class="row-calc">
               <span v-if="e.behavior === 'Variable'" class="row-formula" data-test="formula">{{ qty(e) }} × {{ formatCurrency(e.unitValue) }}</span>
-              <span v-else class="row-formula">valor fixo</span>
-              <small v-if="e.isRecurring" class="row-month" data-test="row-monthly">≈ {{ formatCurrency(e.monthlyEquivalent) }}/mês</small>
+              <span v-else class="row-formula">{{ tr('projectExpenses.valorFixo') }}</span>
+              <small v-if="e.isRecurring" class="row-month" data-test="row-monthly">{{ tr('projectExpenses.nMes', { n: formatCurrency(e.monthlyEquivalent) }) }}</small>
               <b class="row-total" data-test="row-total">{{ formatCurrency(e.total) }}</b>
             </div>
-            <button type="button" class="status" :class="e.status === 'Incurred' ? 'status--done' : 'status--plan'" :title="e.status === 'Incurred' ? 'Realizado — clique para voltar a previsto' : 'Previsto — clique para marcar como realizado'" :disabled="x.saving.value" data-test="toggle-status" @click="x.toggleStatus(e)">
+            <button type="button" class="status" :class="e.status === 'Incurred' ? 'status--done' : 'status--plan'" :title="e.status === 'Incurred' ? tl('Realizado — clique para voltar a previsto') : tl('Previsto — clique para marcar como realizado')" :disabled="x.saving.value" data-test="toggle-status" @click="x.toggleStatus(e)">
               <i />{{ STATUS_LABELS[e.status] }}
             </button>
             <span class="row-actions">
-              <button type="button" class="icon-btn" title="Editar" aria-label="Editar custo" data-test="edit-expense" @click="openEdit(e)">
+              <button type="button" class="icon-btn" :title="tr('common.editar')" :aria-label="tr('projectExpenses.editarCusto')" data-test="edit-expense" @click="openEdit(e)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
               </button>
-              <button type="button" class="icon-btn icon-btn--danger" title="Excluir" aria-label="Excluir custo" data-test="delete-expense" @click="deleting = e">
+              <button type="button" class="icon-btn icon-btn--danger" :title="tr('common.excluir')" :aria-label="tr('projectExpenses.excluirCusto')" data-test="delete-expense" @click="deleting = e">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
               </button>
             </span>
@@ -187,29 +189,29 @@ onMounted(x.load)
         </ul>
 
         <div v-if="hasAny && x.filtered.value" class="ex-foot" data-test="filter-total">
-          <span>{{ x.visible.value.length }} de {{ x.items.value.length }} custos · total filtrado <b>{{ formatCurrency(x.visibleTotal.value) }}</b></span>
-          <button type="button" class="link" @click="resetFilters">Limpar filtros</button>
+          <span>{{ tr('projectExpenses.lengthDeLength2CustosTotal', { length: x.visible.value.length, length2: x.items.value.length }) }} <b>{{ formatCurrency(x.visibleTotal.value) }}</b></span>
+          <button type="button" class="link" @click="resetFilters">{{ tr('projectExpenses.limparFiltros') }}</button>
         </div>
 
         <div v-if="hasAny && !x.visible.value.length" class="ex-empty" data-test="no-match">
-          <b>Nenhum custo encontrado</b>
-          <span>Ajuste a busca ou os filtros.</span>
-          <button type="button" class="link" @click="resetFilters">Limpar filtros</button>
+          <b>{{ tr('projectExpenses.nenhumCustoEncontrado') }}</b>
+          <span>{{ tr('projectExpenses.ajusteABuscaOuOs') }}</span>
+          <button type="button" class="link" @click="resetFilters">{{ tr('projectExpenses.limparFiltros') }}</button>
         </div>
 
         <div v-if="!hasAny" class="ex-empty ex-empty--first" data-test="empty">
           <span class="ex-empty-ico" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
           </span>
-          <b>Nenhum custo cadastrado</b>
-          <span>Cadastre equipamentos, licenças, hospedagem e outros gastos para ter o custo real do projeto.</span>
-          <button type="button" class="app-btn app-btn--primary" data-test="empty-add" @click="openNew">Adicionar o primeiro custo</button>
+          <b>{{ tr('projectExpenses.nenhumCustoCadastrado') }}</b>
+          <span>{{ tr('projectExpenses.cadastreEquipamentosLicencasHospedag') }}</span>
+          <button type="button" class="app-btn app-btn--primary" data-test="empty-add" @click="openNew">{{ tr('projectExpenses.adicionarOPrimeiroCusto') }}</button>
         </div>
       </template>
     </section>
 
     <ExpenseModal :open="modal" :expense="editing" :error="modalError" :saving="x.saving.value" @close="modal = false" @save="save" />
-    <ConfirmDialog :open="deleting !== null" :message="`Excluir o custo &quot;${deleting?.name}&quot;?`" detail="Esta ação não pode ser desfeita." :busy="x.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="deleting !== null" :message="tr('projectExpenses.excluirOCustoQuotName', { name: deleting?.name })" detail="Esta ação não pode ser desfeita." :busy="x.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
   </AppShell>
 </template>
 
@@ -279,7 +281,7 @@ onMounted(x.load)
 .row-total { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-ink); }
 .status { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; border: 1px solid transparent; border-radius: var(--radius-pill); transition: filter var(--dur-1) var(--ease); }
 .status i { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
-.status--done { color: var(--c-success); background: var(--c-success-bg); } .status--plan { color: #8a5412; background: #fbf0e2; }
+.status--done { color: var(--c-success); background: var(--c-success-bg); } .status--plan { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .status:hover:not(:disabled) { filter: brightness(0.95); }
 .status:focus-visible { outline: none; box-shadow: var(--ring); }
 .row-actions { display: flex; gap: 0.4rem; }

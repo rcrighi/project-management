@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { reactive, watch } from 'vue'
 import type { SaveTemplateInput } from '@/domain/templates/Template'
 import { TEMPLATE_DESCRIPTION_MAX, TEMPLATE_NAME_MAX } from '@/domain/templates/TemplateRules'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; projectName: string; error?: string; busy?: boolean }>()
 const emit = defineEmits<{ cancel: []; confirm: [input: SaveTemplateInput] }>()
@@ -15,37 +17,37 @@ watch(() => props.open, (open) => {
 })
 
 const OPTIONS = [
-  { key: 'includeSchedule' as const, icon: 'M3 5h8|M7 12h10|M13 19h8|M3 3v18', title: 'Cronograma', desc: 'Tarefas, hierarquia, durações, vínculos e recursos. As datas viram deslocamentos a partir do início.' },
-  { key: 'includeBoard' as const, icon: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z|M9 3v18|M15 3v18', title: 'Quadro', desc: 'Colunas do Kanban com cores, estados e limites de itens.' },
-  { key: 'includeExpenses' as const, icon: 'M12 1v22|M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', title: 'Despesas', desc: 'Custos Capex/Opex, fixos e variáveis. Entram no novo projeto como previstos.' },
+  { key: 'includeSchedule' as const, icon: 'M3 5h8|M7 12h10|M13 19h8|M3 3v18', title: tl('Cronograma'), desc: tl('Tarefas, hierarquia, durações, vínculos e recursos. As datas viram deslocamentos a partir do início.') },
+  { key: 'includeBoard' as const, icon: 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z|M9 3v18|M15 3v18', title: tl('Quadro'), desc: tl('Colunas do Kanban com cores, estados e limites de itens.') },
+  { key: 'includeExpenses' as const, icon: 'M12 1v22|M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6', title: tl('Despesas'), desc: tl('Custos Capex/Opex, fixos e variáveis. Entram no novo projeto como previstos.') },
 ]
 </script>
 
 <template>
   <Teleport to="body">
     <div v-if="open" class="st-backdrop" data-test="save-template-dialog" @click.self="emit('cancel')">
-      <form class="st" role="dialog" aria-modal="true" aria-label="Salvar como modelo" novalidate @submit.prevent="emit('confirm', { ...form })" @keydown.esc="emit('cancel')">
+      <form class="st" role="dialog" aria-modal="true" :aria-label="tr('saveTemplateDialog.salvarComoModelo')" novalidate @submit.prevent="emit('confirm', { ...form })" @keydown.esc="emit('cancel')">
         <header class="st-hero">
           <span class="st-glow" aria-hidden="true" />
           <span class="st-badge" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18" /><path d="M9 21V9" /></svg>
           </span>
           <span class="st-heading">
-            <h2 class="st-title">Salvar como modelo</h2>
-            <p class="st-desc">Guarda a estrutura de “{{ projectName }}” para criar novos projetos sem refazer tudo. Andamento, comentários e impactos não são salvos.</p>
+            <h2 class="st-title">{{ tr('saveTemplateDialog.salvarComoModelo') }}</h2>
+            <p class="st-desc">{{ tr('saveTemplateDialog.guardaAEstruturaDeProjectname', { projectName }) }}</p>
           </span>
         </header>
 
         <div class="st-body">
-          <FormField label="Nome do modelo" required>
+          <FormField :label="tr('saveTemplateDialog.nomeDoModelo')" required>
             <input v-model="form.name" class="app-field-input st-name" type="text" :maxlength="TEMPLATE_NAME_MAX" data-test="template-name" />
           </FormField>
-          <FormField label="Descrição">
-            <textarea v-model="form.description" class="app-field-input st-text" rows="2" :maxlength="TEMPLATE_DESCRIPTION_MAX" placeholder="Quando usar este modelo (opcional)" data-test="template-description" />
+          <FormField :label="tr('common.descricao')">
+            <textarea v-model="form.description" class="app-field-input st-text" rows="2" :maxlength="TEMPLATE_DESCRIPTION_MAX" :placeholder="tr('saveTemplateDialog.quandoUsarEsteModeloOpcional')" data-test="template-description" />
           </FormField>
 
           <fieldset class="st-opts">
-            <legend>O que salvar</legend>
+            <legend>{{ tr('saveTemplateDialog.oQueSalvar') }}</legend>
             <label v-for="o in OPTIONS" :key="o.key" class="st-opt" :class="{ 'is-on': form[o.key] }">
               <input v-model="form[o.key]" type="checkbox" :data-test="`template-${o.key}`" />
               <span class="st-ico" aria-hidden="true">
@@ -62,8 +64,8 @@ const OPTIONS = [
         </div>
 
         <footer class="st-actions">
-          <button type="button" class="app-btn app-btn--outline" data-test="template-cancel" @click="emit('cancel')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="template-save" :disabled="busy">{{ busy ? 'Salvando...' : 'Salvar modelo' }}</button>
+          <button type="button" class="app-btn app-btn--outline" data-test="template-cancel" @click="emit('cancel')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="template-save" :disabled="busy">{{ busy ? tl('Salvando...') : tl('Salvar modelo') }}</button>
         </footer>
       </form>
     </div>

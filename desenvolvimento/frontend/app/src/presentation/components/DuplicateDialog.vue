@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { ref, watch } from 'vue'
 import { MAX_SHIFT_DAYS } from '@/domain/shared/DateShift'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{
   open: boolean
@@ -50,7 +52,7 @@ function submit() {
         </header>
 
         <div class="dup-body">
-          <FormField v-if="defaultName !== undefined" label="Nome da cópia">
+          <FormField v-if="defaultName !== undefined" :label="tr('duplicateDialog.nomeDaCopia')">
             <input v-model="name" class="app-field-input dup-name" type="text" maxlength="200" data-test="duplicate-name" />
           </FormField>
 
@@ -58,17 +60,17 @@ function submit() {
             <label class="dup-switch">
               <input v-model="shift" type="checkbox" data-test="duplicate-shift" />
               <span class="dup-track" aria-hidden="true"><span class="dup-thumb" /></span>
-              <span class="dup-switch-text"><b>Deslocar as datas da cópia</b><small>{{ shift ? 'Todas as datas serão somadas ao número de dias abaixo.' : 'As datas da cópia serão iguais às do original.' }}</small></span>
+              <span class="dup-switch-text"><b>{{ tr('duplicateDialog.deslocarAsDatasDaCopia') }}</b><small>{{ shift ? tl('Todas as datas serão somadas ao número de dias abaixo.') : tl('As datas da cópia serão iguais às do original.') }}</small></span>
             </label>
             <div v-if="shift" class="dup-shift">
               <div class="dup-days-row">
-                <input v-model.number="days" class="app-field-input dup-days" type="number" step="1" :min="-MAX_SHIFT_DAYS" :max="MAX_SHIFT_DAYS" aria-label="Dias de deslocamento" data-test="duplicate-days" />
-                <span>dias corridos</span>
+                <input v-model.number="days" class="app-field-input dup-days" type="number" step="1" :min="-MAX_SHIFT_DAYS" :max="MAX_SHIFT_DAYS" :aria-label="tr('duplicateDialog.diasDeDeslocamento')" data-test="duplicate-days" />
+                <span>{{ tr('duplicateDialog.diasCorridos') }}</span>
                 <span class="dup-quick">
                   <button v-for="n in QUICK" :key="n" type="button" class="dup-chip" :class="{ 'is-on': days === n }" @click="quick(n)">{{ n > 0 ? '+' : '' }}{{ n }}</button>
                 </span>
               </div>
-              <small>Use valores negativos para antecipar. Datas que caírem em fim de semana vão para a segunda-feira.</small>
+              <small>{{ tr('duplicateDialog.useValoresNegativosParaAntecipar') }}</small>
             </div>
           </div>
 
@@ -76,8 +78,8 @@ function submit() {
         </div>
 
         <footer class="dup-actions">
-          <button type="button" class="app-btn app-btn--outline" data-test="duplicate-cancel" @click="emit('cancel')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="duplicate-ok" :disabled="busy || (defaultName !== undefined && !name.trim())">Duplicar</button>
+          <button type="button" class="app-btn app-btn--outline" data-test="duplicate-cancel" @click="emit('cancel')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="duplicate-ok" :disabled="busy || (defaultName !== undefined && !name.trim())">{{ tr('common.duplicar') }}</button>
         </footer>
       </form>
     </div>

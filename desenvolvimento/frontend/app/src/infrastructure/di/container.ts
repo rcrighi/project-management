@@ -8,9 +8,13 @@ import {
   AddScheduleTask,
   ClearScheduleBaseline,
   SaveScheduleBaseline,
+  AddImpactReason,
   AddTaskImpact,
   ConfigureBoard,
+  DeleteImpactReason,
+  UpdateImpactReason,
   DeleteTaskImpact,
+  ListImpactReasons,
   UpdateTaskImpact,
   DeleteScheduleTask,
   GetSchedule,
@@ -40,6 +44,8 @@ import {
   UpdateLoginSettings,
   UpdateSecuritySettings,
 } from '@/application/settings/SettingsUseCases'
+import { AddChecklistItem, DeleteChecklistItem, ListTaskChecklist, UpdateChecklistItem } from '@/application/checklists/ChecklistUseCases'
+import { AddTaskAttachment, DeleteTaskAttachment, DownloadTaskAttachment, ListTaskAttachments, UpdateTaskAttachment } from '@/application/attachments/AttachmentUseCases'
 import { AddTaskComment, DeleteTaskComment, ListTaskComments, UpdateTaskComment } from '@/application/comments/CommentUseCases'
 import { ListMentionableUsers, ListMyNotifications, MarkAllNotificationsRead, MarkNotificationRead } from '@/application/mentions/MentionUseCases'
 import { GetTaskHistory } from '@/application/audit/GetTaskHistory'
@@ -74,6 +80,8 @@ import { HttpRepositoryActivityRepository } from '../sourceControl/HttpRepositor
 import { HttpScmConnectionRepository } from '../sourceControl/HttpScmConnectionRepository'
 import { HttpAuditRepository } from '../audit/HttpAuditRepository'
 import { HttpCommentRepository } from '../comments/HttpCommentRepository'
+import { HttpChecklistRepository } from '../checklists/HttpChecklistRepository'
+import { HttpAttachmentRepository } from '../attachments/HttpAttachmentRepository'
 import { HttpDashboardRepository } from '../dashboard/HttpDashboardRepository'
 import { HttpCustomerRepository } from '../customers/HttpCustomerRepository'
 import { HttpExpenseRepository } from '../expenses/HttpExpenseRepository'
@@ -107,6 +115,8 @@ const scheduleRepository = new HttpScheduleRepository(http)
 const templateRepository = new HttpTemplateRepository(http)
 const progressRepository = new HttpProgressRepository(http)
 const commentRepository = new HttpCommentRepository(http)
+const attachmentRepository = new HttpAttachmentRepository(http)
+const checklistRepository = new HttpChecklistRepository(http)
 const mentionRepository = new HttpMentionRepository(http)
 const aiAccountRepository = new HttpAiAccountRepository(http)
 const scmConnectionRepository = new HttpScmConnectionRepository(http)
@@ -161,6 +171,10 @@ export const container = {
   addTaskImpact: new AddTaskImpact(scheduleRepository),
   updateTaskImpact: new UpdateTaskImpact(scheduleRepository),
   deleteTaskImpact: new DeleteTaskImpact(scheduleRepository),
+  listImpactReasons: new ListImpactReasons(scheduleRepository),
+  addImpactReason: new AddImpactReason(scheduleRepository),
+  updateImpactReason: new UpdateImpactReason(scheduleRepository),
+  deleteImpactReason: new DeleteImpactReason(scheduleRepository),
   getProjectInsights,
   getPortfolioOverview: new GetPortfolioOverview(listProjects, getProjectInsights),
   listAiAccounts: new ListAiAccounts(aiAccountRepository),
@@ -189,6 +203,15 @@ export const container = {
   addTaskComment: new AddTaskComment(commentRepository),
   updateTaskComment: new UpdateTaskComment(commentRepository),
   deleteTaskComment: new DeleteTaskComment(commentRepository),
+  listTaskChecklist: new ListTaskChecklist(checklistRepository),
+  addChecklistItem: new AddChecklistItem(checklistRepository),
+  updateChecklistItem: new UpdateChecklistItem(checklistRepository),
+  deleteChecklistItem: new DeleteChecklistItem(checklistRepository),
+  listTaskAttachments: new ListTaskAttachments(attachmentRepository),
+  addTaskAttachment: new AddTaskAttachment(attachmentRepository),
+  updateTaskAttachment: new UpdateTaskAttachment(attachmentRepository),
+  deleteTaskAttachment: new DeleteTaskAttachment(attachmentRepository),
+  downloadTaskAttachment: new DownloadTaskAttachment(attachmentRepository),
   listDeadlineAlerts: new ListDeadlineAlerts(new HttpAlertRepository(http)),
   listMentionableUsers: new ListMentionableUsers(mentionRepository),
   listMyNotifications: new ListMyNotifications(mentionRepository),

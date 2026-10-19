@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref } from 'vue'
 import { addDays, diffDays, formatBR } from '@/domain/schedules/dates'
 import type { SeriesPoint } from '@/domain/insights/ProjectAnalytics'
+const { tr } = useI18n()
 
 const props = defineProps<{
   planned: SeriesPoint[]
@@ -75,13 +77,13 @@ function onMove(e: MouseEvent) {
 <template>
   <div class="evo" data-test="evolution">
     <ul class="legend">
-      <li><i class="sw sw--planned" />Planejado</li>
-      <li><i class="sw" :style="{ background: actualColor }" />Real</li>
-      <li v-if="forecastPath"><i class="sw sw--forecast" :style="{ borderColor: actualColor }" />Previsão no ritmo atual</li>
+      <li><i class="sw sw--planned" />{{ tr('common.planejado') }}</li>
+      <li><i class="sw" :style="{ background: actualColor }" />{{ tr('evolutionChart.real') }}</li>
+      <li v-if="forecastPath"><i class="sw sw--forecast" :style="{ borderColor: actualColor }" />{{ tr('evolutionChart.previsaoNoRitmoAtual') }}</li>
     </ul>
 
     <div class="wrap">
-      <svg :viewBox="`0 0 ${W} ${H}`" class="svg" role="img" aria-label="Evolução do projeto: planejado versus real" @mousemove="onMove" @mouseleave="hover = null">
+      <svg :viewBox="`0 0 ${W} ${H}`" class="svg" role="img" :aria-label="tr('evolutionChart.evolucaoDoProjetoPlanejadoVersus')" @mousemove="onMove" @mouseleave="hover = null">
         <defs>
           <linearGradient id="evo-area" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" :stop-color="actualColor" stop-opacity="0.35" />
@@ -96,7 +98,7 @@ function onMove(e: MouseEvent) {
         </g>
 
         <line :x1="todayX" :x2="todayX" :y1="M.t" :y2="M.t + innerH" class="today" data-test="evo-today" />
-        <text :x="todayX" :y="M.t - 5" text-anchor="middle" class="today-label">Hoje</text>
+        <text :x="todayX" :y="M.t - 5" text-anchor="middle" class="today-label">{{ tr('common.hoje') }}</text>
 
         <path v-if="areaPath" :d="areaPath" fill="url(#evo-area)" />
         <path :d="plannedPath" class="planned" data-test="evo-planned" />
@@ -110,13 +112,13 @@ function onMove(e: MouseEvent) {
 
       <div v-if="hoverInfo" class="tip" :style="{ left: `${Math.min(80, Math.max(2, hoverInfo.left))}%` }" data-test="evo-tip">
         <b>{{ formatBR(hoverInfo.date) }}</b>
-        <span><i class="sw sw--planned" />Planejado <strong>{{ Math.round(hoverInfo.planned) }}%</strong></span>
-        <span v-if="hoverInfo.actual !== null"><i class="sw" :style="{ background: actualColor }" />Real <strong>{{ Math.round(hoverInfo.actual) }}%</strong></span>
+        <span><i class="sw sw--planned" />{{ tr('common.planejado') }} <strong>{{ Math.round(hoverInfo.planned) }}%</strong></span>
+        <span v-if="hoverInfo.actual !== null"><i class="sw" :style="{ background: actualColor }" />{{ tr('evolutionChart.real') }} <strong>{{ Math.round(hoverInfo.actual) }}%</strong></span>
       </div>
     </div>
 
     <p v-if="actual.length < 2" class="note" data-test="evo-note">
-      O histórico real começa a ser gravado a partir de hoje: a linha de evolução se completa a cada dia em que o projeto é acompanhado.
+      {{ tr('evolutionChart.oHistoricoRealComecaA') }}
     </p>
   </div>
 </template>

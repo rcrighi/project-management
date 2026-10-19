@@ -26,11 +26,21 @@ describe('FetchHttpClient', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce()
   })
 
-  it('não dispara onUnauthorized sem token (ex.: login inválido)', async () => {
+  it('não dispara onUnauthorized em rota anônima sem token (ex.: login inválido)', async () => {
     const onUnauthorized = vi.fn()
     const client = new FetchHttpClient('', vi.fn().mockResolvedValue(json({ detail: 'Login ou senha inválidos.' }, 401)), () => null, onUnauthorized)
-    await expect(client.request('POST', '/x', {})).rejects.toThrow('Login ou senha inválidos.')
+    await expect(client.request('POST', '/api/auth/login', {})).rejects.toThrow('Login ou senha inválidos.')
     expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('sessão expirada (token já descartado) em rota protegida volta ao login em vez de mostrar só o erro 401', async () => {
+    const onUnauthorized = vi.fn()
+    const client = new FetchHttpClient('', vi.fn().mockResolvedValue(json({ title: 'Não autorizado' }, 401)), () => null, onUnauthorized)
+    await expect(client.request('POST', '/api/projects/p/schedule/tasks/t/checklist', { title: 'x', status: 'Todo' })).rejects.toMatchObject({ status: 401 })
+    expect(onUnauthorized).toHaveBeenCalledOnce()
+    await expect(client.upload('/api/projects/p/schedule/tasks/t/attachments', new FormData())).rejects.toMatchObject({ status: 401 })
+    await expect(client.download('/api/projects/p/attachments/a/content')).rejects.toMatchObject({ status: 401 })
+    expect(onUnauthorized).toHaveBeenCalledTimes(3)
   })
 
   it('retorna undefined em 204', async () => {

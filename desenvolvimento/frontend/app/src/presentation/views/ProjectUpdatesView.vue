@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AUDIT_ACTION_COLORS, AUDIT_ACTION_LABELS } from '@/domain/audit/Audit'
@@ -9,6 +10,7 @@ import { container } from '@/infrastructure/di/container'
 import RepositoryActivityPanel from '../components/RepositoryActivityPanel.vue'
 import VulnerabilityPanel from '../components/VulnerabilityPanel.vue'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, trn, tl } = useI18n()
 
 type Updates = ProjectUpdates & { projectName: string }
 
@@ -31,7 +33,7 @@ async function load() {
   try {
     data.value = await container.getProjectUpdates.execute(projectId, todayISO())
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Não foi possível carregar as atualizações.'
+    error.value = e instanceof Error ? e.message : tl('Não foi possível carregar as atualizações.')
   } finally {
     loading.value = false
   }
@@ -42,12 +44,12 @@ const goTo = (view: string) => router.push(`/projetos/${projectId}/${view}`)
 const color = computed(() => FRESHNESS_COLORS[data.value?.freshness ?? 'unknown'])
 const rows = computed(() => (showAll.value ? data.value?.monitored : data.value?.stale) ?? [])
 
-const when = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-const ago = (days: number | null) => (days === null ? 'sem registro' : days === 0 ? 'hoje' : days === 1 ? 'há 1 dia' : `há ${days} dias`)
+const when = (iso: string) => new Date(iso).toLocaleString(locale.value, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+const ago = (days: number | null) => (days === null ? tl('sem registro') : days === 0 ? 'hoje' : days === 1 ? tl('há 1 dia') : tr('projectUpdates.haDaysDias', { days }))
 const heroValue = computed(() => (data.value?.daysSince ?? null) === null ? '—' : String(data.value!.daysSince))
 const heroUnit = computed(() => {
   const d = data.value?.daysSince
-  return d === null || d === undefined ? '' : d === 0 ? 'atualizado hoje' : d === 1 ? 'dia sem atualização' : 'dias sem atualização'
+  return d === null || d === undefined ? '' : d === 0 ? tl('atualizado hoje') : d === 1 ? tl('dia sem atualização') : tl('dias sem atualização')
 })
 const meter = computed(() => Math.min(100, ((data.value?.daysSince ?? 0) / FRESHNESS_LIMITS.critical) * 100))
 const badge = (f: Freshness) => ({ '--fc': FRESHNESS_COLORS[f] })
@@ -59,45 +61,45 @@ const badge = (f: Freshness) => ({ '--fc': FRESHNESS_COLORS[f] })
     <section class="up" data-test="project-updates">
       <header class="up-head">
         <button type="button" class="app-btn app-btn--outline" data-test="back" @click="router.push('/projetos')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>Projetos
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>{{ tr('common.projetos') }}
         </button>
         <div class="up-title">
-          <h1>Atualizações do projeto</h1>
-          <p>{{ data?.projectName ? `${data.projectName} — ` : '' }}quanto tempo as informações ficam sem ser atualizadas.</p>
+          <h1>{{ tr('projectUpdates.atualizacoesDoProjeto') }}</h1>
+          <p>{{ data?.projectName ? `${data.projectName} — ` : '' }}{{ tr('projectUpdates.howLong') }}</p>
         </div>
-        <nav class="up-nav" aria-label="Visualização">
-          <button type="button" class="up-nav-btn" data-test="to-schedule" @click="goTo('cronograma')">Cronograma</button>
-          <button type="button" class="up-nav-btn" data-test="to-dashboard" @click="goTo('dashboard')">Dashboard</button>
+        <nav class="up-nav" :aria-label="tr('common.visualizacao')">
+          <button type="button" class="up-nav-btn" data-test="to-schedule" @click="goTo('cronograma')">{{ tr('common.cronograma') }}</button>
+          <button type="button" class="up-nav-btn" data-test="to-dashboard" @click="goTo('dashboard')">{{ tr('common.dashboard') }}</button>
         </nav>
-        <button type="button" class="app-btn app-btn--outline" data-test="refresh" :disabled="loading" @click="load">Atualizar</button>
+        <button type="button" class="app-btn app-btn--outline" data-test="refresh" :disabled="loading" @click="load">{{ tr('projectUpdates.atualizar') }}</button>
       </header>
 
       <p v-if="error" class="up-msg" role="alert" data-test="error">{{ error }}</p>
-      <p v-if="loading && !data" class="up-status" data-test="loading">Analisando as atualizações...</p>
+      <p v-if="loading && !data" class="up-status" data-test="loading">{{ tr('projectUpdates.analisandoAsAtualizacoes') }}</p>
 
       <template v-else-if="data">
         <!-- Última atualização + indicador de tempo sem atualização -->
         <section class="up-hero" :style="{ '--hc': color }" data-test="hero">
           <div class="up-clock" :aria-label="`${heroValue} ${heroUnit}`" data-test="idle">
             <strong data-test="idle-days">{{ heroValue }}</strong>
-            <span>{{ heroUnit || 'nenhuma atualização registrada' }}</span>
+            <span>{{ heroUnit || tl('nenhuma atualização registrada') }}</span>
             <i class="up-meter"><b :style="{ width: `${meter}%` }" /></i>
-            <small>Alerta em {{ FRESHNESS_LIMITS.stale }} dias · crítico em {{ FRESHNESS_LIMITS.critical }}</small>
+            <small>{{ tr('projectUpdates.alertaEmStaleDiasCritico', { stale: FRESHNESS_LIMITS.stale, critical: FRESHNESS_LIMITS.critical }) }}</small>
           </div>
           <div class="up-last">
             <span class="up-tag" :style="badge(data.freshness)" data-test="freshness">{{ FRESHNESS_LABELS[data.freshness] }}</span>
-            <h2>Última atualização</h2>
+            <h2>{{ tr('projectUpdates.ultimaAtualizacao') }}</h2>
             <template v-if="data.last">
               <p class="up-when" data-test="last-when">{{ when(data.last.at) }} <small>({{ ago(data.daysSince) }})</small></p>
               <p class="up-what" data-test="last-what">{{ describeEntry(data.last) }}</p>
-              <p class="up-who">por <b data-test="last-who">{{ data.last.changedBy }}</b></p>
+              <p class="up-who">{{ tr('projectUpdates.por') }} <b data-test="last-who">{{ data.last.changedBy }}</b></p>
             </template>
-            <p v-else class="up-what" data-test="no-updates">Nenhuma alteração foi registrada neste projeto ainda.</p>
+            <p v-else class="up-what" data-test="no-updates">{{ tr('projectUpdates.nenhumaAlteracaoFoiRegistradaNeste') }}</p>
           </div>
           <dl class="up-stats">
-            <div><dt>Em execução</dt><dd data-test="count-progress">{{ data.inProgress }}</dd></div>
-            <div><dt>Atrasadas</dt><dd data-test="count-overdue">{{ data.overdue }}</dd></div>
-            <div :class="{ 'is-alert': data.stale.length }"><dt>Sem atualização</dt><dd data-test="count-stale">{{ data.stale.length }}</dd></div>
+            <div><dt>{{ tr('projectUpdates.emExecucao') }}</dt><dd data-test="count-progress">{{ data.inProgress }}</dd></div>
+            <div><dt>{{ tr('projectUpdates.atrasadas') }}</dt><dd data-test="count-overdue">{{ data.overdue }}</dd></div>
+            <div :class="{ 'is-alert': data.stale.length }"><dt>{{ tr('projectUpdates.semAtualizacao') }}</dt><dd data-test="count-stale">{{ data.stale.length }}</dd></div>
           </dl>
         </section>
 
@@ -112,14 +114,14 @@ const badge = (f: Freshness) => ({ '--fc': FRESHNESS_COLORS[f] })
           <section class="up-card" data-test="stale-card">
             <header class="up-card-head">
               <div>
-                <h2>Atividades sem atualização</h2>
-                <p>Em execução ou atrasadas, sem alteração há {{ FRESHNESS_LIMITS.stale }} dias ou mais.</p>
+                <h2>{{ tr('projectUpdates.atividadesSemAtualizacao') }}</h2>
+                <p>{{ tr('projectUpdates.emExecucaoOuAtrasadasSem', { stale: FRESHNESS_LIMITS.stale }) }}</p>
               </div>
-              <label class="up-toggle"><input v-model="showAll" type="checkbox" data-test="show-all" />Mostrar todas ({{ data.monitored.length }})</label>
+              <label class="up-toggle"><input v-model="showAll" type="checkbox" data-test="show-all" />{{ tr('projectUpdates.mostrarTodasLength', { length: data.monitored.length }) }}</label>
             </header>
 
-            <p v-if="!data.monitored.length" class="up-empty" data-test="no-monitored">Nenhuma atividade em execução ou atrasada no momento.</p>
-            <p v-else-if="!rows.length" class="up-empty up-empty--ok" data-test="all-fresh">Todas as atividades em execução ou atrasadas estão atualizadas.</p>
+            <p v-if="!data.monitored.length" class="up-empty" data-test="no-monitored">{{ tr('projectUpdates.nenhumaAtividadeEmExecucaoOu') }}</p>
+            <p v-else-if="!rows.length" class="up-empty up-empty--ok" data-test="all-fresh">{{ tr('projectUpdates.todasAsAtividadesEmExecucao') }}</p>
             <ul v-else class="up-list" data-test="stale-list">
               <li v-for="r in rows" :key="r.insight.task.id" class="up-row" :style="badge(r.freshness)" :data-test="`row-${r.insight.task.rowNumber}`">
                 <span class="up-days">
@@ -129,15 +131,15 @@ const badge = (f: Freshness) => ({ '--fc': FRESHNESS_COLORS[f] })
                 <span class="up-info">
                   <b>#{{ r.insight.task.rowNumber }} {{ r.insight.task.name }}</b>
                   <small>
-                    {{ r.insight.health === 'overdue' ? `Atrasada ${r.insight.daysLate} ${r.insight.daysLate === 1 ? 'dia' : 'dias'} (prazo ${formatBR(r.insight.task.finish)})` : `Em execução — ${r.insight.task.percentComplete}% concluído, prazo ${formatBR(r.insight.task.finish)}` }}
+                    {{ r.insight.health === 'overdue' ? tr('projectUpdates.lateBy', { days: trn('common.days', r.insight.daysLate), due: formatBR(r.insight.task.finish) }) : tr('projectUpdates.running', { pct: r.insight.task.percentComplete, due: formatBR(r.insight.task.finish) }) }}
                     <template v-if="r.insight.assignees.length"> · {{ r.insight.assignees.join(', ') }}</template>
                   </small>
-                  <small v-if="r.last" class="up-info-last">Última alteração: {{ when(r.last.at) }} — {{ AUDIT_ACTION_LABELS[r.last.action] }} por {{ r.last.changedBy }}</small>
-                  <small v-else class="up-info-last">Nenhuma alteração registrada para esta atividade.</small>
+                  <small v-if="r.last" class="up-info-last">{{ tr('projectUpdates.ultimaAlteracaoNN2Por', { n: when(r.last.at), n2: AUDIT_ACTION_LABELS[r.last.action], changedBy: r.last.changedBy }) }}</small>
+                  <small v-else class="up-info-last">{{ tr('projectUpdates.nenhumaAlteracaoRegistradaParaEsta') }}</small>
                 </span>
                 <span class="up-state">
                   <span class="up-tag up-tag--sm" :style="badge(r.freshness)">{{ FRESHNESS_LABELS[r.freshness] }}</span>
-                  <span class="up-tag up-tag--sm up-tag--plain" :class="{ 'is-late': r.insight.health === 'overdue' }">{{ r.insight.health === 'overdue' ? HEALTH_LABELS.late : 'Em execução' }}</span>
+                  <span class="up-tag up-tag--sm up-tag--plain" :class="{ 'is-late': r.insight.health === 'overdue' }">{{ r.insight.health === 'overdue' ? HEALTH_LABELS.late : tl('Em execução') }}</span>
                 </span>
               </li>
             </ul>
@@ -145,8 +147,8 @@ const badge = (f: Freshness) => ({ '--fc': FRESHNESS_COLORS[f] })
 
           <!-- Alterações recentes -->
           <section class="up-card" data-test="recent-card">
-            <header class="up-card-head"><div><h2>Alterações recentes</h2><p>Últimas mudanças feitas no projeto</p></div></header>
-            <p v-if="!data.recent.length" class="up-empty">Sem alterações registradas.</p>
+            <header class="up-card-head"><div><h2>{{ tr('projectUpdates.alteracoesRecentes') }}</h2><p>{{ tr('projectUpdates.ultimasMudancasFeitasNoProjeto') }}</p></div></header>
+            <p v-if="!data.recent.length" class="up-empty">{{ tr('projectUpdates.semAlteracoesRegistradas') }}</p>
             <ol v-else class="up-feed" data-test="recent-list">
               <li v-for="e in data.recent" :key="e.id" :style="{ '--ac': AUDIT_ACTION_COLORS[e.action] }">
                 <b>{{ AUDIT_ACTION_LABELS[e.action] }}</b>

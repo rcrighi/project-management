@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { EMPTY_COST, formatCurrency, type ProjectCost } from '@/domain/resources/Resource'
@@ -26,6 +27,7 @@ import { useScheduleImport, type ImportMode } from '../composables/useScheduleIm
 import type { ImportResult } from '@/domain/schedules/Interchange'
 import { useTaskDetails } from '../composables/useTaskDetails'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -55,12 +57,12 @@ function onRowDblClick(e: MouseEvent, t: ScheduleTask) {
 // ---- colunas e painel redimensionáveis com o mouse ----
 const COLS = [
   { key: 'id', label: 'ID', width: 34, min: 28 },
-  { key: 'name', label: 'Nome da tarefa', width: 214, min: 100 },
-  { key: 'dur', label: 'Duração', width: 76, min: 50 },
-  { key: 'date', label: 'Início', width: 116, min: 90 },
-  { key: 'fin', label: 'Término', width: 92, min: 70 },
-  { key: 'pred', label: 'Predecessoras', width: 96, min: 60 },
-  { key: 'res', label: 'Recursos', width: 92, min: 60 },
+  { key: 'name', label: tl('Nome da tarefa'), width: 214, min: 100 },
+  { key: 'dur', label: tl('Duração'), width: 76, min: 50 },
+  { key: 'date', label: tl('Início'), width: 116, min: 90 },
+  { key: 'fin', label: tl('Término'), width: 92, min: 70 },
+  { key: 'pred', label: tl('Predecessoras'), width: 96, min: 60 },
+  { key: 'res', label: tl('Recursos'), width: 92, min: 60 },
   { key: 'pct', label: '% Concl.', width: 52, min: 44 },
 ]
 const WIDTHS_KEY = 'kronyx.schedule.colWidths'
@@ -120,9 +122,9 @@ const { registered, load: loadResources, quickCreate: quickCreateResource } = us
 watch(() => s.schedule.value, (v) => { if (v) { void loadCost(); void loadResources() } })
 const costTitle = computed(() => {
   const lines = cost.value.resources.map((r) => `${r.name}: ${r.hours} h × ${formatCurrency(r.hourlyRate)} = ${formatCurrency(r.cost)}`)
-  if (cost.value.otherCost > 0) lines.push(`Outros custos (Capex/Opex): ${formatCurrency(cost.value.otherCost)} · mão de obra: ${formatCurrency(cost.value.laborCost)}`)
-  if (cost.value.unregisteredNames.length) lines.push(`Sem cadastro (fora do custo): ${cost.value.unregisteredNames.join(', ')}`)
-  return lines.join('\n') || 'Cadastre recursos e informe-os nas tarefas para estimar o custo.'
+  if (cost.value.otherCost > 0) lines.push(tr('schedule.outrosCustosCapexOpexN', { n: formatCurrency(cost.value.otherCost), n2: formatCurrency(cost.value.laborCost) }))
+  if (cost.value.unregisteredNames.length) lines.push(tr('schedule.unregisteredOutOfCost', { names: cost.value.unregisteredNames.join(', ') }))
+  return lines.join('\n') || tl('Cadastre recursos e informe-os nas tarefas para estimar o custo.')
 })
 
 const zoom = ref<Zoom>('day')
@@ -178,7 +180,7 @@ const openImpactsDialog = (t: ScheduleTask) => { impacts.error.value = ''; impac
 const allCollapsible = computed(() => s.tasks.value.filter((t) => t.isSummary))
 
 const zooms: { value: Zoom; label: string }[] = [
-  { value: 'day', label: 'Dia' }, { value: 'week', label: 'Semana' }, { value: 'month', label: 'Mês' },
+  { value: 'day', label: tl('Dia') }, { value: 'week', label: tl('Semana') }, { value: 'month', label: tl('Mês') },
 ]
 
 const run = async (fn: () => Promise<unknown>) => { try { await fn() } catch (e) { s.reject(e) } }
@@ -193,7 +195,7 @@ const commitDuration = (t: ScheduleTask, e: Event) => run(async () => {
 })
 const commitStart = (t: ScheduleTask, e: Event) => run(async () => {
   const v = value(e)
-  if (!v) return s.reject(new Error('Informe a data de início.'))
+  if (!v) return s.reject(new Error(tl('Informe a data de início.')))
   if (v !== t.start) await s.updateTask(t, { start: v })
 })
 const commitPercent = (t: ScheduleTask, e: Event) => run(async () => {
@@ -211,7 +213,7 @@ const commitPredecessors = (t: ScheduleTask, e: Event) => run(async () => {
 // ---- barra de ferramentas ----
 const act = (fn: (t: ScheduleTask) => Promise<unknown>) => s.selected.value && fn(s.selected.value)
 const addTask = () => s.addTask(1)
-const addMilestone = () => s.addTask(0, 'Novo marco')
+const addMilestone = () => s.addTask(0, tl('Novo marco'))
 async function duplicateSelected(payload: { shiftDays: number }) {
   if (await act((t) => s.duplicateTask(t, payload.shiftDays))) duplicateOpen.value = false
 }
@@ -261,117 +263,117 @@ onMounted(async () => {
       <header class="sched-head">
         <button type="button" class="app-btn app-btn--outline sched-back" data-test="back" @click="router.push('/projetos')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
-          Projetos
+          {{ tr('common.projetos') }}
         </button>
         <div class="sched-title">
-          <h1>Cronograma</h1>
+          <h1>{{ tr('common.cronograma') }}</h1>
           <p data-test="project-name">{{ projectName }}</p>
-          <button v-if="dayRules.name" type="button" class="cal-chip" data-test="calendar-chip" title="Calendário padrão do projeto — abrir calendários" @click="router.push({ path: `/projetos/${projectId}/recursos`, query: { aba: 'calendarios' } })">
+          <button v-if="dayRules.name" type="button" class="cal-chip" data-test="calendar-chip" :title="tr('schedule.calendarioPadraoDoProjetoAbrir')" @click="router.push({ path: `/projetos/${projectId}/recursos`, query: { aba: 'calendarios' } })">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
             {{ dayRules.name }}
           </button>
         </div>
-        <nav class="views" aria-label="Visualização">
-          <button type="button" class="views-btn" data-test="to-board" @click="router.push(`/projetos/${projectId}/board`)">Board</button>
-          <button type="button" class="views-btn is-active" aria-current="page">Cronograma</button>
-          <button type="button" class="views-btn" data-test="to-dashboard" @click="router.push(`/projetos/${projectId}/dashboard`)">Dashboard</button>
+        <nav class="views" :aria-label="tr('common.visualizacao')">
+          <button type="button" class="views-btn" data-test="to-board" @click="router.push(`/projetos/${projectId}/board`)">{{ tr('common.board') }}</button>
+          <button type="button" class="views-btn is-active" aria-current="page">{{ tr('common.cronograma') }}</button>
+          <button type="button" class="views-btn" data-test="to-dashboard" @click="router.push(`/projetos/${projectId}/dashboard`)">{{ tr('common.dashboard') }}</button>
         </nav>
       </header>
 
-      <div class="sched-toolbar" role="toolbar" aria-label="Ferramentas do cronograma">
+      <div class="sched-toolbar" role="toolbar" :aria-label="tr('schedule.ferramentasDoCronograma')">
         <button type="button" class="tool" data-test="add-task" :disabled="s.saving.value" @click="addTask">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>Tarefa
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>{{ tr('schedule.tarefa') }}
         </button>
         <button type="button" class="tool" data-test="add-milestone" :disabled="s.saving.value" @click="addMilestone">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z" /></svg>Marco
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 9-9 9-9-9z" /></svg>{{ tr('schedule.marco') }}
         </button>
         <span class="tool-sep" />
-        <button type="button" class="tool" title="Recuar tarefa (torna subtarefa)" data-test="indent" :disabled="!hasSelection || s.saving.value" @click="act(s.indent)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M11 12h10" /><path d="M11 18h10" /><path d="M3 9l3 3-3 3" /></svg>Recuar
+        <button type="button" class="tool" :title="tr('schedule.recuarTarefaTornaSubtarefa')" data-test="indent" :disabled="!hasSelection || s.saving.value" @click="act(s.indent)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M11 12h10" /><path d="M11 18h10" /><path d="M3 9l3 3-3 3" /></svg>{{ tr('schedule.recuar') }}
         </button>
-        <button type="button" class="tool" title="Avançar tarefa (sobe um nível)" data-test="outdent" :disabled="!hasSelection || s.saving.value" @click="act(s.outdent)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M11 12h10" /><path d="M11 18h10" /><path d="M6 9l-3 3 3 3" /></svg>Avançar
+        <button type="button" class="tool" :title="tr('schedule.avancarTarefaSobeUmNivel')" data-test="outdent" :disabled="!hasSelection || s.saving.value" @click="act(s.outdent)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M11 12h10" /><path d="M11 18h10" /><path d="M6 9l-3 3 3 3" /></svg>{{ tr('schedule.avancar') }}
         </button>
         <button type="button" class="tool" data-test="move-up" :disabled="!hasSelection || s.saving.value" @click="act((t) => s.move(t, 'Up'))">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5" /><path d="M5 12l7-7 7 7" /></svg>Subir
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5" /><path d="M5 12l7-7 7 7" /></svg>{{ tr('schedule.subir') }}
         </button>
         <button type="button" class="tool" data-test="move-down" :disabled="!hasSelection || s.saving.value" @click="act((t) => s.move(t, 'Down'))">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M19 12l-7 7-7-7" /></svg>Descer
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M19 12l-7 7-7-7" /></svg>{{ tr('schedule.descer') }}
         </button>
-        <button type="button" class="tool" title="Duplica a tarefa (e suas subtarefas), com opção de deslocar as datas" data-test="duplicate-task" :disabled="!hasSelection || s.saving.value" @click="s.error.value = ''; duplicateOpen = true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>Duplicar
+        <button type="button" class="tool" :title="tr('schedule.duplicaATarefaESuas')" data-test="duplicate-task" :disabled="!hasSelection || s.saving.value" @click="s.error.value = ''; duplicateOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>{{ tr('common.duplicar') }}
         </button>
         <button type="button" class="tool tool--danger" data-test="delete-task" :disabled="!hasSelection || s.saving.value" @click="confirmDelete = true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>Excluir
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>{{ tr('common.excluir') }}
         </button>
         <span class="tool-sep" />
-        <button type="button" class="tool tool--impact" title="Registrar o motivo de um atraso na atividade selecionada" data-test="open-impacts" :disabled="!canAddImpact" @click="openImpactsDialog(s.selected.value!)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>Impacto
+        <button type="button" class="tool tool--impact" :title="tr('schedule.registrarOMotivoDeUm')" data-test="open-impacts" :disabled="!canAddImpact" @click="openImpactsDialog(s.selected.value!)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ tr('schedule.impacto') }}
         </button>
         <span class="tool-sep" />
-        <button type="button" class="tool" title="Congela as datas atuais como baseline, para comparar com o planejado" data-test="save-baseline" :disabled="!s.tasks.value.length || s.saving.value" @click="askSaveBaseline">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>Salvar baseline
+        <button type="button" class="tool" :title="tr('schedule.congelaAsDatasAtuaisComo')" data-test="save-baseline" :disabled="!s.tasks.value.length || s.saving.value" @click="askSaveBaseline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>{{ tr('schedule.salvarBaseline') }}
         </button>
-        <button type="button" class="tool" :class="{ 'is-on': showBaseline && hasBaseline }" :aria-pressed="showBaseline" title="Mostrar/ocultar a baseline (barra cinza sob cada tarefa)" data-test="toggle-baseline" :disabled="!hasBaseline" @click="showBaseline = !showBaseline">Baseline</button>
-        <button type="button" class="tool" title="Remove a baseline do projeto" data-test="clear-baseline" :disabled="!hasBaseline || s.saving.value" @click="s.clearBaseline()">Limpar</button>
-        <button type="button" class="tool tool--critical" :class="{ 'is-on': showCritical }" :aria-pressed="showCritical" title="Abre o caminho crítico por fase: tarefas sem folga, que atrasam o projeto se atrasarem" data-test="toggle-critical" :disabled="!s.tasks.value.length" @click="criticalOpen = true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" /></svg>Caminho crítico
-        </button>
-        <span class="tool-sep" />
-        <button type="button" class="tool" title="Cadastro de recursos deste projeto" data-test="open-resources" @click="router.push(`/projetos/${projectId}/recursos`)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>Recursos
+        <button type="button" class="tool" :class="{ 'is-on': showBaseline && hasBaseline }" :aria-pressed="showBaseline" :title="tr('schedule.mostrarOcultarABaselineBarra')" data-test="toggle-baseline" :disabled="!hasBaseline" @click="showBaseline = !showBaseline">{{ tr('schedule.baseline') }}</button>
+        <button type="button" class="tool" :title="tr('schedule.removeABaselineDoProjeto')" data-test="clear-baseline" :disabled="!hasBaseline || s.saving.value" @click="s.clearBaseline()">{{ tr('common.limpar') }}</button>
+        <button type="button" class="tool tool--critical" :class="{ 'is-on': showCritical }" :aria-pressed="showCritical" :title="tr('schedule.abreOCaminhoCriticoPor')" data-test="toggle-critical" :disabled="!s.tasks.value.length" @click="criticalOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" /></svg>{{ tr('schedule.caminhoCritico') }}
         </button>
         <span class="tool-sep" />
-        <button type="button" class="tool tool--io" title="Importar e exportar: MS Project (XML), Excel, CSV e iCal" data-test="open-interchange" :disabled="!s.schedule.value" @click="interchangeOpen = true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13" /><path d="m3 13 4 4 4-4" /><path d="M17 20V7" /><path d="m13 11 4-4 4 4" /></svg>Importar / Exportar
+        <button type="button" class="tool" :title="tr('schedule.cadastroDeRecursosDesteProjeto')" data-test="open-resources" @click="router.push(`/projetos/${projectId}/recursos`)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>{{ tr('common.recursos') }}
         </button>
         <span class="tool-sep" />
-        <button type="button" class="tool" data-test="collapse-all" :disabled="!allCollapsible.length" @click="collapseAll(true)">Recolher tudo</button>
-        <button type="button" class="tool" data-test="expand-all" :disabled="!allCollapsible.length" @click="collapseAll(false)">Expandir tudo</button>
+        <button type="button" class="tool tool--io" :title="tr('schedule.importarEExportarMsProject')" data-test="open-interchange" :disabled="!s.schedule.value" @click="interchangeOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v13" /><path d="m3 13 4 4 4-4" /><path d="M17 20V7" /><path d="m13 11 4-4 4 4" /></svg>{{ tr('schedule.importarExportar') }}
+        </button>
+        <span class="tool-sep" />
+        <button type="button" class="tool" data-test="collapse-all" :disabled="!allCollapsible.length" @click="collapseAll(true)">{{ tr('schedule.recolherTudo') }}</button>
+        <button type="button" class="tool" data-test="expand-all" :disabled="!allCollapsible.length" @click="collapseAll(false)">{{ tr('schedule.expandirTudo') }}</button>
         <span class="tool-grow" />
-        <div class="zoom" role="group" aria-label="Modo de exibição">
-          <button type="button" class="zoom-btn" :class="{ 'is-active': mode === 'gantt' }" data-test="mode-gantt" @click="mode = 'gantt'">Gantt</button>
+        <div class="zoom" role="group" :aria-label="tr('schedule.modoDeExibicao')">
+          <button type="button" class="zoom-btn" :class="{ 'is-active': mode === 'gantt' }" data-test="mode-gantt" @click="mode = 'gantt'">{{ tr('schedule.gantt') }}</button>
           <button type="button" class="zoom-btn" :class="{ 'is-active': mode === 'calendar' }" data-test="mode-calendar" @click="mode = 'calendar'">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>Calendário
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>{{ tr('schedule.calendario') }}
           </button>
         </div>
-        <div v-if="mode === 'gantt'" class="zoom" role="group" aria-label="Escala de tempo">
+        <div v-if="mode === 'gantt'" class="zoom" role="group" :aria-label="tr('schedule.escalaDeTempo')">
           <button v-for="z in zooms" :key="z.value" type="button" class="zoom-btn" :class="{ 'is-active': zoom === z.value }" :data-test="`zoom-${z.value}`" @click="setZoom(z.value)">{{ z.label }}</button>
         </div>
-        <button v-if="mode === 'gantt'" type="button" class="tool" data-test="today" @click="goToToday">Hoje</button>
+        <button v-if="mode === 'gantt'" type="button" class="tool" data-test="today" @click="goToToday">{{ tr('common.hoje') }}</button>
       </div>
 
       <p v-if="s.error.value" class="sched-msg sched-msg--erro" role="alert" data-test="error">{{ s.error.value }}</p>
       <p v-if="s.loadError.value" class="sched-msg sched-msg--erro" role="alert" data-test="load-error">{{ s.loadError.value }}</p>
-      <p v-if="s.loading.value" class="sched-status" data-test="loading">Carregando cronograma...</p>
+      <p v-if="s.loading.value" class="sched-status" data-test="loading">{{ tr('schedule.carregandoCronograma') }}</p>
 
       <ScheduleCalendar v-else-if="s.schedule.value && mode === 'calendar'" :tasks="s.tasks.value" :today="today" :selected-id="s.selectedId.value" :is-off="dayRules.isOff" @select="s.selectedId.value = $event" />
 
       <div v-else-if="s.schedule.value" ref="scrollEl" class="sched-scroll" :class="{ 'is-resizing': resizing }">
         <div class="sched-grid">
           <div class="sched-table" :style="{ width: `${tableWidth}px`, '--cols': gridCols }" data-test="task-table">
-            <i class="panel-grip" role="separator" aria-orientation="vertical" aria-label="Redimensionar painel de tarefas" data-test="grip-panel" title="Arraste para ajustar a largura do painel" @pointerdown="startResize($event, -1)" @dblclick="resetWidth(-1)" />
+            <i class="panel-grip" role="separator" aria-orientation="vertical" :aria-label="tr('schedule.redimensionarPainelDeTarefas')" data-test="grip-panel" :title="tr('schedule.arrasteParaAjustarALargura')" @pointerdown="startResize($event, -1)" @dblclick="resetWidth(-1)" />
             <div class="sched-thead">
               <span v-for="(c, i) in COLS" :key="c.key" :class="`c-${c.key}`">
                 {{ c.label }}
-                <i class="col-grip" role="separator" aria-orientation="vertical" :aria-label="`Redimensionar coluna ${c.label}`" :data-test="`grip-${c.key}`" title="Arraste para ajustar (duplo clique restaura)" @pointerdown="startResize($event, i)" @dblclick.stop="resetWidth(i)" />
+                <i class="col-grip" role="separator" aria-orientation="vertical" :aria-label="tr('schedule.redimensionarColunaLabel', { label: c.label })" :data-test="`grip-${c.key}`" :title="tr('schedule.arrasteParaAjustarDuploClique')" @pointerdown="startResize($event, i)" @dblclick.stop="resetWidth(i)" />
               </span>
             </div>
 
             <div
               v-for="t in s.visible.value" :key="`${t.id}-${s.revision.value}`" class="sched-row"
               :class="{ 'is-selected': t.id === s.selectedId.value, 'is-summary': t.isSummary }" :style="{ height: `${ROW_HEIGHT}px` }"
-              data-test="task-row" title="Duplo clique para abrir o cadastro da tarefa" @click="s.selectedId.value = t.id" @dblclick="onRowDblClick($event, t)"
+              data-test="task-row" :title="tr('schedule.duploCliqueParaAbrirO')" @click="s.selectedId.value = t.id" @dblclick="onRowDblClick($event, t)"
             >
               <span class="c-id">{{ t.rowNumber }}</span>
               <span class="c-name" :style="{ paddingLeft: `${t.level * 18 + 6}px` }">
-                <button v-if="t.isSummary" type="button" class="twisty" :title="s.collapsed.value.has(t.id) ? 'Expandir' : 'Recolher'" data-test="twisty" @click.stop="s.toggleCollapse(t)">
+                <button v-if="t.isSummary" type="button" class="twisty" :title="s.collapsed.value.has(t.id) ? tl('Expandir') : tl('Recolher')" data-test="twisty" @click.stop="s.toggleCollapse(t)">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" :style="{ transform: s.collapsed.value.has(t.id) ? 'rotate(0)' : 'rotate(90deg)' }"><path d="M9 18l6-6-6-6" /></svg>
                 </button>
-                <span v-else-if="t.isMilestone" class="diamond" title="Marco" />
+                <span v-else-if="t.isMilestone" class="diamond" :title="tr('schedule.marco')" />
                 <span v-else class="twisty-spacer" />
                 <input class="cell cell--name" data-test="cell-name" :value="t.name" :title="`${t.wbs} — ${t.name}`" @change="commitName(t, $event)" />
-                <button v-if="openImpactsOf(t).length" type="button" class="impact-flag" :style="{ '--sev': flagColor(t) }" :title="`${openImpactsOf(t).length} impacto(s) em aberto — clique para ver`" data-test="impact-flag" @click.stop="openImpactsDialog(t)">
+                <button v-if="openImpactsOf(t).length" type="button" class="impact-flag" :style="{ '--sev': flagColor(t) }" :title="tr('schedule.nImpactoSEmAberto', { n: openImpactsOf(t).length })" data-test="impact-flag" @click.stop="openImpactsDialog(t)">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ openImpactsOf(t).length }}
                 </button>
               </span>
@@ -384,8 +386,8 @@ onMounted(async () => {
             </div>
 
             <div v-if="!s.tasks.value.length" class="sched-empty" data-test="empty">
-              <p>Este projeto ainda não tem tarefas.</p>
-              <button type="button" class="app-btn app-btn--primary" data-test="empty-add" @click="addTask">Adicionar primeira tarefa</button>
+              <p>{{ tr('schedule.esteProjetoAindaNaoTem') }}</p>
+              <button type="button" class="app-btn app-btn--primary" data-test="empty-add" @click="addTask">{{ tr('schedule.adicionarPrimeiraTarefa') }}</button>
             </div>
           </div>
 
@@ -394,35 +396,35 @@ onMounted(async () => {
       </div>
 
       <footer v-if="s.schedule.value" class="sched-foot" data-test="summary">
-        <span><strong>{{ s.tasks.value.length }}</strong> tarefas</span>
-        <span>Início: <strong>{{ formatBR(s.schedule.value.start) || '—' }}</strong></span>
-        <span>Término: <strong>{{ formatBR(s.schedule.value.finish) || '—' }}</strong></span>
-        <span>Concluído: <strong>{{ s.schedule.value.percentComplete }}%</strong></span>
-        <span v-if="showCritical && baselineInfo" class="cost-chip cost-chip--crit" title="Tarefas sem folga no caminho crítico" data-test="critical-count">Críticas: <strong>{{ baselineInfo.criticalTasks }}</strong></span>
-        <span v-if="hasBaseline && showBaseline && baselineInfo" class="cost-chip" :class="(baselineInfo.finishVariance ?? 0) > 0 ? 'is-over' : 'cost-chip--ok'" :title="`${baselineInfo.lateTasks} tarefa(s) com término após a baseline`" data-test="baseline-variance">Término vs baseline: <strong>{{ formatVariance(baselineInfo.finishVariance) }}</strong></span>
-        <span class="cost-chip" :title="costTitle" data-test="cost">Custo estimado: <strong>{{ formatCurrency(cost.totalCost) }}</strong></span>
-        <span v-if="cost.plannedValue > 0" class="cost-chip" :class="{ 'is-over': cost.totalCost > cost.plannedValue }" :title="cost.totalCost > cost.plannedValue ? 'O custo estimado ultrapassa o valor planejado' : 'Valor planejado no cadastro do projeto'" data-test="planned-value">Planejado: <strong>{{ formatCurrency(cost.plannedValue) }}</strong></span>
-        <RouterLink v-if="cost.unregisteredNames.length" :to="`/projetos/${projectId}/recursos`" class="cost-warn" data-test="cost-warn" :title="`Sem cadastro: ${cost.unregisteredNames.join(', ')}`">{{ cost.unregisteredNames.length }} recurso(s) sem cadastro</RouterLink>
-        <span class="sched-hint">Datas calculadas automaticamente em dias úteis (seg–sex). Predecessoras: 2, 3SS+1d, 4FF-2d.</span>
+        <span><strong>{{ s.tasks.value.length }}</strong> {{ tr('common.tarefas') }}</span>
+        <span>{{ tr('schedule.inicio') }} <strong>{{ formatBR(s.schedule.value.start) || '—' }}</strong></span>
+        <span>{{ tr('schedule.termino') }} <strong>{{ formatBR(s.schedule.value.finish) || '—' }}</strong></span>
+        <span>{{ tr('schedule.concluido') }} <strong>{{ s.schedule.value.percentComplete }}%</strong></span>
+        <span v-if="showCritical && baselineInfo" class="cost-chip cost-chip--crit" :title="tr('schedule.tarefasSemFolgaNoCaminho')" data-test="critical-count">{{ tr('schedule.criticas') }} <strong>{{ baselineInfo.criticalTasks }}</strong></span>
+        <span v-if="hasBaseline && showBaseline && baselineInfo" class="cost-chip" :class="(baselineInfo.finishVariance ?? 0) > 0 ? 'is-over' : 'cost-chip--ok'" :title="tr('schedule.latetasksTarefaSComTermino', { lateTasks: baselineInfo.lateTasks })" data-test="baseline-variance">{{ tr('schedule.terminoVsBaseline') }} <strong>{{ formatVariance(baselineInfo.finishVariance) }}</strong></span>
+        <span class="cost-chip" :title="costTitle" data-test="cost">{{ tr('schedule.custoEstimado') }} <strong>{{ formatCurrency(cost.totalCost) }}</strong></span>
+        <span v-if="cost.plannedValue > 0" class="cost-chip" :class="{ 'is-over': cost.totalCost > cost.plannedValue }" :title="cost.totalCost > cost.plannedValue ? tl('O custo estimado ultrapassa o valor planejado') : tl('Valor planejado no cadastro do projeto')" data-test="planned-value">{{ tr('schedule.planejado') }} <strong>{{ formatCurrency(cost.plannedValue) }}</strong></span>
+        <RouterLink v-if="cost.unregisteredNames.length" :to="`/projetos/${projectId}/recursos`" class="cost-warn" data-test="cost-warn" :title="tr('schedule.unregistered', { names: cost.unregisteredNames.join(', ') })">{{ tr('schedule.lengthRecursoSSemCadastro', { length: cost.unregisteredNames.length }) }}</RouterLink>
+        <span class="sched-hint">{{ tr('schedule.datasCalculadasAutomaticamenteEmDias') }}</span>
       </footer>
     </section>
 
     <TaskDetails :d="details" :columns="s.schedule.value?.columns ?? []" :saving="s.saving.value" :resource-options="registered" :quick-create-resource="quickCreateResource" @manage-resources="router.push(`/projetos/${projectId}/recursos`)" />
     <ImpactsDialog :open="impactTaskId !== null" :task="impactTask" :saving="impacts.saving.value" :error="impacts.error.value" @close="impactTaskId = null" @add="impacts.add" @update="impacts.update" @remove="impacts.remove" />
     <ConfirmDialog
-      :open="confirmDelete" :message="`Excluir a tarefa &quot;${s.selected.value?.name}&quot;?`"
-      :detail="s.selected.value?.isSummary ? 'As subtarefas também serão excluídas.' : 'Esta ação não pode ser desfeita.'"
+      :open="confirmDelete" :message="tr('schedule.excluirATarefaQuotName', { name: s.selected.value?.name })"
+      :detail="s.selected.value?.isSummary ? tl('As subtarefas também serão excluídas.') : tl('Esta ação não pode ser desfeita.')"
       @cancel="confirmDelete = false" @confirm="removeSelected"
     />
     <DuplicateDialog
-      :open="duplicateOpen" title="Duplicar tarefa" :error="s.error.value" :busy="s.saving.value"
-      :description="s.selected.value?.isSummary ? 'Copia a tarefa-resumo com todas as subtarefas, logo abaixo da original. O andamento da cópia começa zerado.' : 'Copia a tarefa logo abaixo da original. O andamento da cópia começa zerado.'"
+      :open="duplicateOpen" :title="tr('schedule.duplicarTarefa')" :error="s.error.value" :busy="s.saving.value"
+      :description="s.selected.value?.isSummary ? tl('Copia a tarefa-resumo com todas as subtarefas, logo abaixo da original. O andamento da cópia começa zerado.') : tl('Copia a tarefa logo abaixo da original. O andamento da cópia começa zerado.')"
       @cancel="duplicateOpen = false" @confirm="duplicateSelected"
     />
     <ScheduleInterchangePanel :open="interchangeOpen" :schedule="s.schedule.value" :importer="importer" @close="interchangeOpen = false" @import="runImport" />
     <CriticalPathDialog :open="criticalOpen" :schedule="s.schedule.value" :highlighted="showCritical" @close="criticalOpen = false" @select="showTask" @highlight="showCritical = $event" />
     <ConfirmDialog
-      :open="confirmBaseline" title="Substituir baseline" confirm-label="Substituir" message="Já existe uma baseline salva neste projeto."
+      :open="confirmBaseline" :title="tr('schedule.substituirBaseline')" confirm-label="Substituir" message="Já existe uma baseline salva neste projeto."
       detail="Ela será substituída pelas datas atuais do cronograma." :busy="s.saving.value"
       @cancel="confirmBaseline = false" @confirm="saveBaseline"
     />
@@ -448,9 +450,9 @@ onMounted(async () => {
 .tool:focus-visible { outline: none; box-shadow: var(--ring); }
 .tool:disabled { cursor: not-allowed; opacity: 0.4; }
 .tool.is-on { color: var(--c-primary); background-color: var(--c-primary-50); border-color: var(--c-primary-200, var(--c-border-strong)); }
-.tool--critical.is-on { color: #9b1c17; background-color: #fbe0de; border-color: #f0b3ae; }
+.tool--critical.is-on { color: var(--t-bad-fg); background-color: var(--t-bad-bg); border-color: var(--t-bad-bd); }
 .tool--io:hover:not(:disabled) { color: #2f6bb5; background-color: #e6eefa; }
-.tool--impact:hover:not(:disabled) { color: #9b1c17; background-color: #fbe0de; }
+.tool--impact:hover:not(:disabled) { color: var(--t-bad-fg); background-color: var(--t-bad-bg); }
 .impact-flag { --sev: #e8a013; display: inline-flex; flex: none; align-items: center; gap: 0.2rem; margin-right: 0.3rem; padding: 0.1rem 0.4rem; font: inherit; font-size: 0.66rem; font-weight: 800; color: #fff; cursor: pointer; background: var(--sev); border: none; border-radius: var(--radius-pill); }
 .impact-flag:hover { filter: brightness(0.92); }
 .tool--danger:hover:not(:disabled) { color: var(--c-danger); background-color: var(--c-danger-bg); }
@@ -556,7 +558,7 @@ input[type='date'].cell { padding: 0 0.2rem; font-size: 0.8rem; }
 .cost-chip { cursor: help; }
 .sched-foot > .cost-chip { color: var(--c-primary); }
 .sched-foot > .cost-chip.is-over { color: var(--c-danger); border-color: var(--c-danger-border); background: var(--c-danger-bg); }
-.sched-foot > .cost-chip--crit { color: #9b1c17; }
-.sched-foot > .cost-chip--ok { color: #2f7d4f; }
-.cost-warn { padding: 0.3rem 0.85rem; font-size: var(--fs-xs); font-weight: 700; color: #a8631a; text-decoration: none; background: #fbf0e2; border-radius: var(--radius-pill); }
+.sched-foot > .cost-chip--crit { color: var(--t-bad-fg); }
+.sched-foot > .cost-chip--ok { color: var(--t-ok-fg); }
+.cost-warn { padding: 0.3rem 0.85rem; font-size: var(--fs-xs); font-weight: 700; color: var(--t-warn-fg); text-decoration: none; background: var(--t-warn-bg); border-radius: var(--radius-pill); }
 </style>

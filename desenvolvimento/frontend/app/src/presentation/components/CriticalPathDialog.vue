@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { finishVariance, formatVariance, summarize } from '@/domain/schedules/Baseline'
 import { buildCriticalPhases, overviewOf, type CriticalPhase } from '@/domain/schedules/CriticalPhases'
 import { formatBR } from '@/domain/schedules/dates'
 import type { Schedule, ScheduleTask } from '@/domain/schedules/Schedule'
 import { formatDuration, formatPredecessors } from '@/domain/schedules/ScheduleRules'
+const { tr, trn, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; schedule: Schedule | null; highlighted: boolean }>()
 const emit = defineEmits<{ close: []; select: [taskId: string]; highlight: [on: boolean] }>()
@@ -26,8 +28,8 @@ const allExpanded = computed(() => phases.value.length > 0 && phases.value.every
 const shown = (p: CriticalPhase): ScheduleTask[] => (onlyCritical.value ? p.critical : p.tasks)
 const preds = (t: ScheduleTask) => formatPredecessors(t.predecessors ?? [])
 const openImpacts = (t: ScheduleTask) => (t.impacts ?? []).filter((i) => !i.resolved).length
-const days = (n: number) => `${n} ${n === 1 ? 'dia útil' : 'dias úteis'}`
-const badge = (p: CriticalPhase) => (p.isCritical ? `${p.critical.length} de ${p.tasks.length} críticas` : `Folga de ${days(p.minSlack)}`)
+const days = (n: number) => trn('common.workdays', n)
+const badge = (p: CriticalPhase) => (p.isCritical ? tr('criticalPathDialog.lengthDeLength2Criticas', { length: p.critical.length, length2: p.tasks.length }) : tr('criticalPathDialog.folgaDeN', { n: days(p.minSlack) }))
 
 function onKey(e: KeyboardEvent) { if (e.key === 'Escape') emit('close') }
 watch(() => props.open, (o) => {
@@ -40,40 +42,40 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <Teleport to="body">
     <div v-if="open && schedule" class="cp-backdrop" data-test="critical-dialog" @click.self="emit('close')">
-      <div class="cp" role="dialog" aria-modal="true" aria-label="Caminho crítico por fase">
+      <div class="cp" role="dialog" aria-modal="true" :aria-label="tr('criticalPathDialog.caminhoCriticoPorFase')">
         <header class="cp-head">
           <div class="cp-title">
-            <p class="cp-eyebrow">Caminho crítico</p>
+            <p class="cp-eyebrow">{{ tr('criticalPathDialog.caminhoCritico') }}</p>
             <h2>{{ schedule.projectName }}</h2>
-            <p class="cp-sub">Tarefas sem folga: se uma delas atrasar, o término da fase — e do projeto — atrasa junto.</p>
+            <p class="cp-sub">{{ tr('criticalPathDialog.tarefasSemFolgaSeUma') }}</p>
           </div>
-          <button type="button" class="cp-x" aria-label="Fechar" data-test="critical-close" @click="emit('close')">
+          <button type="button" class="cp-x" :aria-label="tr('common.fechar')" data-test="critical-close" @click="emit('close')">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
           <dl class="cp-kpis">
-            <div class="kpi"><dt>Fases críticas</dt><dd data-test="kpi-phases">{{ overview.criticalPhases }}<small> / {{ overview.phases }}</small></dd></div>
-            <div class="kpi"><dt>Tarefas críticas</dt><dd data-test="kpi-tasks">{{ overview.criticalTasks }}<small> / {{ overview.tasks }}</small></dd></div>
-            <div class="kpi"><dt>Término previsto</dt><dd>{{ formatBR(overview.finish) || '—' }}</dd></div>
+            <div class="kpi"><dt>{{ tr('criticalPathDialog.fasesCriticas') }}</dt><dd data-test="kpi-phases">{{ overview.criticalPhases }}<small> / {{ overview.phases }}</small></dd></div>
+            <div class="kpi"><dt>{{ tr('criticalPathDialog.tarefasCriticas') }}</dt><dd data-test="kpi-tasks">{{ overview.criticalTasks }}<small> / {{ overview.tasks }}</small></dd></div>
+            <div class="kpi"><dt>{{ tr('criticalPathDialog.terminoPrevisto') }}</dt><dd>{{ formatBR(overview.finish) || '—' }}</dd></div>
             <div v-if="baseline" class="kpi" :class="{ 'is-bad': (baseline.finishVariance ?? 0) > 0 }">
-              <dt>Término vs baseline</dt><dd data-test="kpi-variance">{{ formatVariance(baseline.finishVariance) }}</dd>
+              <dt>{{ tr('criticalPathDialog.terminoVsBaseline') }}</dt><dd data-test="kpi-variance">{{ formatVariance(baseline.finishVariance) }}</dd>
             </div>
           </dl>
         </header>
 
         <div class="cp-bar">
-          <div class="seg" role="group" aria-label="Tarefas exibidas ao expandir">
-            <button type="button" class="seg-btn" :class="{ 'is-on': onlyCritical }" data-test="filter-critical" @click="onlyCritical = true">Só críticas</button>
-            <button type="button" class="seg-btn" :class="{ 'is-on': !onlyCritical }" data-test="filter-all" @click="onlyCritical = false">Todas as tarefas</button>
+          <div class="seg" role="group" :aria-label="tr('criticalPathDialog.tarefasExibidasAoExpandir')">
+            <button type="button" class="seg-btn" :class="{ 'is-on': onlyCritical }" data-test="filter-critical" @click="onlyCritical = true">{{ tr('criticalPathDialog.soCriticas') }}</button>
+            <button type="button" class="seg-btn" :class="{ 'is-on': !onlyCritical }" data-test="filter-all" @click="onlyCritical = false">{{ tr('criticalPathDialog.todasAsTarefas') }}</button>
           </div>
-          <button type="button" class="cp-link" data-test="expand-phases" @click="expandAll(!allExpanded)">{{ allExpanded ? 'Recolher todas' : 'Expandir todas' }}</button>
+          <button type="button" class="cp-link" data-test="expand-phases" @click="expandAll(!allExpanded)">{{ allExpanded ? tl('Recolher todas') : tl('Expandir todas') }}</button>
           <span class="cp-grow" />
           <button type="button" class="cp-btn" :class="{ 'is-on': highlighted }" data-test="highlight-gantt" :aria-pressed="highlighted" @click="emit('highlight', !highlighted)">
-            {{ highlighted ? 'Destaque no Gantt ligado' : 'Destacar no Gantt' }}
+            {{ highlighted ? tl('Destaque no Gantt ligado') : tl('Destacar no Gantt') }}
           </button>
         </div>
 
         <div class="cp-body">
-          <p v-if="!phases.length" class="cp-empty" data-test="critical-empty">Adicione tarefas ao cronograma para ver o caminho crítico.</p>
+          <p v-if="!phases.length" class="cp-empty" data-test="critical-empty">{{ tr('criticalPathDialog.adicioneTarefasAoCronogramaPara') }}</p>
           <ol v-else class="flow">
             <template v-for="(p, i) in phases" :key="p.id">
               <li class="block" :class="{ 'is-critical': p.isCritical, 'is-open': expanded.has(p.id) }" data-test="phase">
@@ -87,32 +89,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 </button>
                 <div class="block-meta">
                   <span class="pill" :class="p.isCritical ? 'pill--crit' : 'pill--ok'" data-test="phase-badge">{{ badge(p) }}</span>
-                  <span v-if="p.isCritical" class="pill pill--soft">{{ days(p.criticalDays) }} no caminho</span>
-                  <span v-if="p.lateCritical" class="pill pill--late" title="Críticas com término após a baseline">{{ p.lateCritical }} atrasada(s)</span>
-                  <span v-if="p.atRisk" class="pill pill--risk" title="Críticas com impacto em aberto">{{ p.atRisk }} com impacto</span>
+                  <span v-if="p.isCritical" class="pill pill--soft">{{ tr('criticalPathDialog.nNoCaminho', { n: days(p.criticalDays) }) }}</span>
+                  <span v-if="p.lateCritical" class="pill pill--late" :title="tr('criticalPathDialog.criticasComTerminoAposA')">{{ tr('criticalPathDialog.latecriticalAtrasadaS', { lateCritical: p.lateCritical }) }}</span>
+                  <span v-if="p.atRisk" class="pill pill--risk" :title="tr('criticalPathDialog.criticasComImpactoEmAberto')">{{ tr('criticalPathDialog.atriskComImpacto', { atRisk: p.atRisk }) }}</span>
                 </div>
                 <div class="prog" role="progressbar" :aria-valuenow="p.percentComplete" aria-valuemin="0" aria-valuemax="100">
                   <i :style="{ width: `${p.percentComplete}%` }" /><span>{{ p.percentComplete }}%</span>
                 </div>
 
                 <ol v-if="expanded.has(p.id)" class="steps" data-test="phase-tasks">
-                  <li v-if="!shown(p).length" class="steps-empty">Nenhuma tarefa crítica nesta fase.</li>
+                  <li v-if="!shown(p).length" class="steps-empty">{{ tr('criticalPathDialog.nenhumaTarefaCriticaNestaFase') }}</li>
                   <li v-for="t in shown(p)" :key="t.id" class="step" :class="{ 'is-critical': t.isCritical }" data-test="phase-task">
                     <span class="dot" />
-                    <button type="button" class="step-main" :title="'Ver no cronograma'" @click="emit('select', t.id)">
+                    <button type="button" class="step-main" :title="tl('Ver no cronograma')" @click="emit('select', t.id)">
                       <span class="step-top">
                         <strong>{{ t.name }}</strong>
                         <span class="step-id">#{{ t.rowNumber }}</span>
-                        <span v-if="t.isMilestone" class="tag">Marco</span>
-                        <span v-if="t.isCritical" class="tag tag--crit">Crítica</span>
-                        <span v-else class="tag tag--ok">Folga {{ t.slackDays }} d</span>
-                        <span v-if="openImpacts(t)" class="tag tag--risk">{{ openImpacts(t) }} impacto(s)</span>
+                        <span v-if="t.isMilestone" class="tag">{{ tr('criticalPathDialog.marco') }}</span>
+                        <span v-if="t.isCritical" class="tag tag--crit">{{ tr('criticalPathDialog.critica') }}</span>
+                        <span v-else class="tag tag--ok">{{ tr('criticalPathDialog.folgaSlackdaysD', { slackDays: t.slackDays }) }}</span>
+                        <span v-if="openImpacts(t)" class="tag tag--risk">{{ tr('criticalPathDialog.nImpactoS', { n: openImpacts(t) }) }}</span>
                       </span>
                       <span class="step-info">
                         {{ formatBR(t.start) }} → {{ formatBR(t.finish) }} · {{ formatDuration(t.durationDays) }} · {{ t.percentComplete }}%
                         <template v-if="t.resourceNames"> · {{ t.resourceNames }}</template>
-                        <template v-if="preds(t)"> · depende de {{ preds(t) }}</template>
-                        <template v-if="finishVariance(t)"> · <b :class="{ late: (finishVariance(t) ?? 0) > 0 }">{{ formatVariance(finishVariance(t)) }} vs baseline</b></template>
+                        <template v-if="preds(t)">{{ ' ' + tr('criticalPathDialog.dependeDeN', { n: preds(t) }) }}</template>
+                        <template v-if="finishVariance(t)"> · <b :class="{ late: (finishVariance(t) ?? 0) > 0 }">{{ tr('criticalPathDialog.nVsBaseline', { n: formatVariance(finishVariance(t)) }) }}</b></template>
                       </span>
                     </button>
                   </li>
@@ -152,7 +154,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .seg-btn.is-on { color: #fff; background: var(--c-primary); }
 .cp-link { font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary); cursor: pointer; background: none; border: none; }
 .cp-link:hover { text-decoration: underline; }
-.cp-btn { padding: 0.4rem 0.95rem; font: inherit; font-size: var(--fs-sm); font-weight: 700; color: #9b1c17; cursor: pointer; background: #fff; border: 1px solid #f0b3ae; border-radius: var(--radius-pill); }
+.cp-btn { padding: 0.4rem 0.95rem; font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--t-bad-fg); cursor: pointer; background: var(--c-surface); border: 1px solid var(--t-bad-bd); border-radius: var(--radius-pill); }
 .cp-btn.is-on { color: #fff; background: var(--c-danger-solid); border-color: var(--c-danger-solid); }
 
 .cp-body { padding: 1.25rem 1.5rem 1.5rem; overflow: auto; }
@@ -175,10 +177,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .block-meta { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .pill { padding: 0.15rem 0.6rem; font-size: var(--fs-xs); font-weight: 700; border-radius: var(--radius-pill); }
 .pill--crit { color: #fff; background: var(--c-danger-solid); }
-.pill--ok { color: #2f6b45; background: var(--c-success-bg); }
+.pill--ok { color: var(--t-ok-fg); background: var(--c-success-bg); }
 .pill--soft { color: var(--c-text-muted); background: var(--c-surface-3); }
-.pill--late { color: #9b1c17; background: var(--c-danger-bg); }
-.pill--risk { color: #8a5a00; background: #fbf0e2; }
+.pill--late { color: var(--t-bad-fg); background: var(--c-danger-bg); }
+.pill--risk { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .prog { position: relative; height: 0.9rem; overflow: hidden; background: var(--c-surface-3); border-radius: var(--radius-pill); }
 .prog i { display: block; height: 100%; background: linear-gradient(90deg, #8a52a3, #6e3f75); border-radius: inherit; }
 .prog span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.65rem; font-weight: 800; color: var(--c-ink); mix-blend-mode: normal; }
@@ -197,8 +199,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .step-id { font-size: var(--fs-xs); color: var(--c-text-faint); }
 .tag { padding: 0.05rem 0.5rem; font-size: 0.68rem; font-weight: 800; color: var(--c-text-muted); background: var(--c-surface-3); border-radius: var(--radius-pill); }
 .tag--crit { color: #fff; background: var(--c-danger-solid); }
-.tag--ok { color: #2f6b45; background: var(--c-success-bg); }
-.tag--risk { color: #8a5a00; background: #fbf0e2; }
+.tag--ok { color: var(--t-ok-fg); background: var(--c-success-bg); }
+.tag--risk { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .step-info { font-size: var(--fs-xs); color: var(--c-text-muted); }
 .step-info b { color: var(--c-success); }
 .step-info b.late { color: var(--c-danger); }

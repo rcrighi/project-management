@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
+const { tl } = useI18n()
 defineProps<{ active: boolean }>()
 </script>
 
 <template>
   <span class="status-badge" :class="active ? 'status-badge--ativo' : 'status-badge--inativo'">
-    <span class="status-badge-dot" />{{ active ? 'Ativo' : 'Inativo' }}
+    <span class="status-badge-dot" />{{ active ? tl('Ativo') : tl('Inativo') }}
   </span>
 </template>
 

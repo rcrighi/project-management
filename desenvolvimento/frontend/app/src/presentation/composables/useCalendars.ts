@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { BaseCalendarInput, CalendarEventInput, ProjectCalendar } from '@/domain/calendars/ProjectCalendar'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type CalendarDeps = Pick<Container, 'listCalendars' | 'saveBaseCalendar' | 'deleteCalendar' | 'setResourceCalendar' | 'saveCalendarEvent' | 'deleteCalendarEvent'>
 
@@ -17,7 +18,7 @@ export function useCalendars(deps: CalendarDeps, projectId: string) {
     try {
       calendars.value = await deps.listCalendars.execute(projectId)
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar os calendários.')
+      error.value = message(e, tl('Não foi possível carregar os calendários.'))
     } finally {
       loading.value = false
     }
@@ -47,25 +48,25 @@ export function useCalendars(deps: CalendarDeps, projectId: string) {
   }
 
   const saveBase = (id: string | null, input: BaseCalendarInput) =>
-    run('Não foi possível salvar o calendário.', () => deps.saveBaseCalendar.execute(projectId, id, input), true)
+    run(tl('Não foi possível salvar o calendário.'), () => deps.saveBaseCalendar.execute(projectId, id, input), true)
 
   const remove = (id: string) =>
-    run('Não foi possível excluir o calendário.', async () => { await deps.deleteCalendar.execute(projectId, id) }, true)
+    run(tl('Não foi possível excluir o calendário.'), async () => { await deps.deleteCalendar.execute(projectId, id) }, true)
 
   /** Vincula a pessoa a um calendário base, criando o calendário individual dela se ainda não existe. */
   async function follow(resourceId: string, baseCalendarId: string | null) {
-    const calendar = await run('Não foi possível salvar o calendário da pessoa.', () => deps.setResourceCalendar.execute(projectId, resourceId, baseCalendarId), true)
+    const calendar = await run(tl('Não foi possível salvar o calendário da pessoa.'), () => deps.setResourceCalendar.execute(projectId, resourceId, baseCalendarId), true)
     return calendar
   }
 
   async function saveEvent(calendarId: string, eventId: string | null, input: CalendarEventInput) {
-    const calendar = await run('Não foi possível salvar o evento.', () => deps.saveCalendarEvent.execute(projectId, calendarId, eventId, input))
+    const calendar = await run(tl('Não foi possível salvar o evento.'), () => deps.saveCalendarEvent.execute(projectId, calendarId, eventId, input))
     if (calendar) upsert(calendar)
     return calendar
   }
 
   async function removeEvent(calendarId: string, eventId: string) {
-    const calendar = await run('Não foi possível excluir o evento.', () => deps.deleteCalendarEvent.execute(projectId, calendarId, eventId))
+    const calendar = await run(tl('Não foi possível excluir o evento.'), () => deps.deleteCalendarEvent.execute(projectId, calendarId, eventId))
     if (calendar) upsert(calendar)
     return calendar
   }

@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { todayISO } from '@/domain/schedules/dates'
 import type { ProjectInsights } from '@/application/insights/GetProjectInsights'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 export function useProjectInsights(deps: Pick<Container, 'getProjectInsights'>, projectId: string) {
   const insights = ref<ProjectInsights | null>(null)
@@ -16,7 +17,7 @@ export function useProjectInsights(deps: Pick<Container, 'getProjectInsights'>, 
       insights.value = await deps.getProjectInsights.execute(projectId, todayISO())
       updatedAt.value = new Date()
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Não foi possível carregar o dashboard.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível carregar o dashboard.')
     } finally {
       loading.value = false
     }

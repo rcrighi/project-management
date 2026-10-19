@@ -1,4 +1,5 @@
 import { DomainError } from '../shared/DomainError'
+import { L } from '../shared/Localization'
 
 export const HOURS_PER_DAY = 8
 export const MAX_HOURLY_RATE = 1_000_000
@@ -84,13 +85,13 @@ export const hasFinancialData = (c: ProjectCost) => c.plannedValue > 0 || c.retu
 /** Valida e normaliza os dados do recurso antes de enviá-los à API. */
 export function validateResource(input: ResourceInput): ResourceInput {
   const name = (input.name ?? '').trim()
-  if (!name) throw new DomainError('O nome do recurso é obrigatório.')
-  if (name.length > 100) throw new DomainError('O nome deve ter no máximo 100 caracteres.')
-  if (/[,;]/.test(name)) throw new DomainError('O nome não pode conter vírgula ou ponto e vírgula.')
+  if (!name) throw new DomainError(L('O nome do recurso é obrigatório.'))
+  if (name.length > 100) throw new DomainError(L('O nome deve ter no máximo 100 caracteres.'))
+  if (/[,;]/.test(name)) throw new DomainError(L('O nome não pode conter vírgula ou ponto e vírgula.'))
   const role = (input.role ?? '').trim()
-  if (role.length > 100) throw new DomainError('A função deve ter no máximo 100 caracteres.')
+  if (role.length > 100) throw new DomainError(L('A função deve ter no máximo 100 caracteres.'))
   const rate = Number(input.hourlyRate)
-  if (!Number.isFinite(rate) || rate < 0 || rate > MAX_HOURLY_RATE) throw new DomainError('Informe um valor por hora entre 0 e 1.000.000.')
+  if (!Number.isFinite(rate) || rate < 0 || rate > MAX_HOURLY_RATE) throw new DomainError(L('Informe um valor por hora entre 0 e 1.000.000.'))
   return { name, role, hourlyRate: Math.round(rate * 100) / 100 }
 }
 

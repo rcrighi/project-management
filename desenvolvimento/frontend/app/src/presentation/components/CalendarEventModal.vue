@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, reactive, watch } from 'vue'
 import { EVENT_TYPES, eventTypeInfo, type CalendarEvent, type CalendarEventInput, type CalendarEventType, type CalendarKind } from '@/domain/calendars/ProjectCalendar'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; kind: CalendarKind; owner: string; event: CalendarEvent | null; date: string; error?: string; saving?: boolean }>()
 const emit = defineEmits<{ close: []; save: [input: CalendarEventInput] }>()
@@ -26,32 +28,32 @@ const submit = () => emit('save', { type: form.type, title: form.title.trim() ||
   <Teleport to="body">
     <div v-if="open" class="ev-backdrop" data-test="event-modal" @click.self="emit('close')">
       <form class="ev" novalidate @submit.prevent="submit">
-        <button type="button" class="ev-x" aria-label="Fechar" @click="emit('close')">
+        <button type="button" class="ev-x" :aria-label="tr('common.fechar')" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="ev-hero">
-          <span class="ev-title">{{ event ? 'Editar' : 'Novo' }} {{ kind === 'Individual' ? 'evento' : 'feriado' }}</span>
-          <p class="ev-subtitle">{{ kind === 'Individual' ? `Calendário de ${owner}` : `Calendário base · ${owner}` }}</p>
+          <span class="ev-title">{{ event ? tl('Editar') : tl('Novo') }} {{ kind === 'Individual' ? 'evento' : 'feriado' }}</span>
+          <p class="ev-subtitle">{{ kind === 'Individual' ? tr('calendarEventModal.calendarioDeOwner', { owner }) : tr('calendarEventModal.calendarioBaseOwner', { owner }) }}</p>
         </div>
         <div class="ev-body">
-          <FormField label="Tipo">
+          <FormField :label="tr('common.tipo')">
             <div class="ev-types" role="radiogroup">
               <button v-for="t in types" :key="t.type" type="button" role="radio" :aria-checked="form.type === t.type" class="ev-type" :class="[`ev-type--${t.type}`, { 'is-on': form.type === t.type }]" :data-test="`event-type-${t.type}`" @click="form.type = t.type">{{ t.label }}</button>
             </div>
             <p class="ev-hint">{{ eventTypeInfo(form.type).hint }}</p>
           </FormField>
-          <FormField label="Título" required>
+          <FormField :label="tr('calendarEventModal.titulo')" required>
             <input v-model="form.title" class="app-field-input" type="text" maxlength="100" :placeholder="eventTypeInfo(form.type).label" data-test="event-title" />
           </FormField>
           <div class="ev-dates">
-            <FormField label="De" required><input v-model="form.start" class="app-field-input" type="date" data-test="event-start" /></FormField>
-            <FormField label="Até" required><input v-model="form.end" class="app-field-input" type="date" :min="form.start" data-test="event-end" /></FormField>
+            <FormField :label="tr('calendarEventModal.de')" required><input v-model="form.start" class="app-field-input" type="date" data-test="event-start" /></FormField>
+            <FormField :label="tr('calendarEventModal.ate')" required><input v-model="form.end" class="app-field-input" type="date" :min="form.start" data-test="event-end" /></FormField>
           </div>
           <p v-if="error" class="ev-erro" role="alert" data-test="event-error">{{ error }}</p>
         </div>
         <div class="ev-footer">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="event-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="event-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </div>
       </form>
     </div>

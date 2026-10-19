@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import type { CommentInput, TaskComment } from '@/domain/comments/Comment'
 import type { MentionableUser } from '@/domain/mentions/Mention'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type CommentDeps = Pick<Container, 'listTaskComments' | 'addTaskComment' | 'updateTaskComment' | 'deleteTaskComment' | 'listMentionableUsers'>
 
@@ -26,7 +27,7 @@ export function useTaskComments(deps: CommentDeps, projectId: string) {
       const list = await deps.listTaskComments.execute(projectId, taskId)
       if (current === taskId) comments.value = list
     } catch (e) {
-      if (current === taskId) error.value = e instanceof Error ? e.message : 'Não foi possível carregar os comentários.'
+      if (current === taskId) error.value = e instanceof Error ? e.message : tl('Não foi possível carregar os comentários.')
     } finally {
       loading.value = false
     }
@@ -59,8 +60,8 @@ export function useTaskComments(deps: CommentDeps, projectId: string) {
 
   return {
     comments, mentionUsers, loading, saving, error, load,
-    add: (taskId: string, input: CommentInput) => run(() => deps.addTaskComment.execute(projectId, taskId, input), 'Não foi possível registrar o comentário.'),
-    update: (id: string, input: CommentInput) => run(() => deps.updateTaskComment.execute(projectId, id, input), 'Não foi possível atualizar o comentário.'),
-    remove: (id: string) => run(() => deps.deleteTaskComment.execute(projectId, id), 'Não foi possível excluir o comentário.'),
+    add: (taskId: string, input: CommentInput) => run(() => deps.addTaskComment.execute(projectId, taskId, input), tl('Não foi possível registrar o comentário.')),
+    update: (id: string, input: CommentInput) => run(() => deps.updateTaskComment.execute(projectId, id, input), tl('Não foi possível atualizar o comentário.')),
+    remove: (id: string) => run(() => deps.deleteTaskComment.execute(projectId, id), tl('Não foi possível excluir o comentário.')),
   }
 }

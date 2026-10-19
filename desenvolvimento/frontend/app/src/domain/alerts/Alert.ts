@@ -1,3 +1,4 @@
+import { L, LF, LP } from '../shared/Localization'
 /**
  * Atrasada: já passou do término. A vencer: termina hoje ou dentro da janela de aviso. Parado: projeto sem atividade há N dias.
  * Sem acompanhamento: atividade em execução sem atualização (andamento, anotação ou impedimento) há N dias úteis.
@@ -27,7 +28,7 @@ export interface Alerts {
   staleDays: number
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const plural = LP
 
 /** Título do alerta: a tarefa ou, para projeto parado, o próprio projeto. */
 export function alertTitle(a: DeadlineAlert): string {
@@ -37,10 +38,10 @@ export function alertTitle(a: DeadlineAlert): string {
 /** Frase curta com o motivo do alerta ("Atrasada há 2 dias", "Vence hoje", "Sem atualização há 7 dias"). */
 export function alertReason(a: DeadlineAlert): string {
   switch (a.kind) {
-    case 'TaskOverdue': return `Atrasada há ${plural(a.days, 'dia', 'dias')}`
-    case 'TaskDueSoon': return a.days === 0 ? 'Vence hoje' : a.days === 1 ? 'Vence amanhã' : `Vence em ${a.days} dias`
-    case 'ProjectStale': return `Sem atualização há ${plural(a.days, 'dia', 'dias')}`
-    case 'TaskNoUpdate': return `Sem acompanhamento há ${plural(a.days, 'dia útil', 'dias úteis')}`
+    case 'TaskOverdue': return LF('Atrasada há {n}', { n: plural(a.days, 'dia', 'dias') })
+    case 'TaskDueSoon': return a.days === 0 ? L('Vence hoje') : a.days === 1 ? L('Vence amanhã') : LF('Vence em {days} dias', { days: a.days })
+    case 'ProjectStale': return LF('Sem atualização há {n}', { n: plural(a.days, 'dia', 'dias') })
+    case 'TaskNoUpdate': return LF('Sem acompanhamento há {n}', { n: plural(a.days, 'dia útil', 'dias úteis') })
   }
 }
 

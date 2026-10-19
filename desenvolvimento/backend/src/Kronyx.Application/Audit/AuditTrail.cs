@@ -34,7 +34,7 @@ public static class AuditTrail
 
     // ---- impactos ----
     private static FieldChange[] Fields(TaskImpact i) => [
-        new("impact.category", null, i.Category.ToString()), new("impact.severity", null, i.Severity.ToString()),
+        new("impact.category", null, i.Category.ToString()), new("impact.reason", null, i.Reason ?? string.Empty), new("impact.severity", null, i.Severity.ToString()),
         new("impact.description", null, i.Description), new("impact.delayDays", null, i.DelayDays.ToString())];
 
     public static TaskAuditEntry ImpactAdded(TaskImpact i, string taskName, string user, DateTime now)
@@ -48,6 +48,7 @@ public static class AuditTrail
         var changes = new List<FieldChange>();
         void Add(string field, string x, string y) { if (x != y) changes.Add(new(field, x, y)); }
         Add("impact.category", before.Category.ToString(), after.Category.ToString());
+        Add("impact.reason", before.Reason ?? string.Empty, after.Reason ?? string.Empty);
         Add("impact.severity", before.Severity.ToString(), after.Severity.ToString());
         Add("impact.description", before.Description, after.Description);
         Add("impact.delayDays", before.DelayDays.ToString(), after.DelayDays.ToString());
@@ -62,7 +63,7 @@ public static class AuditTrail
 
     public static TaskImpact Copy(TaskImpact i)
     {
-        var copy = TaskImpact.Create(i.ProjectId, i.TaskId, i.Category, i.Severity, i.Description, i.DelayDays, i.CreatedBy);
+        var copy = TaskImpact.Create(i.ProjectId, i.TaskId, i.Category, i.Severity, i.Description, i.DelayDays, i.CreatedBy, i.Reason);
         copy.SetResolved(i.Resolved, DateTime.UtcNow);
         return copy;
     }

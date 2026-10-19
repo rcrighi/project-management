@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
+const { tr } = useI18n()
 defineProps<{
   label: string
   value: number
@@ -16,7 +18,7 @@ defineProps<{
     <span v-if="loading" class="stat-card-value stat-card-value--skeleton" />
     <span v-else-if="error" class="stat-card-value stat-card-value--muted" :title="error">—</span>
     <span v-else class="stat-card-value" data-test="value">{{ value }}</span>
-    <span v-if="error" class="stat-card-hint stat-card-hint--error">Serviço indisponível</span>
+    <span v-if="error" class="stat-card-hint stat-card-hint--error">{{ tr('statCard.servicoIndisponivel') }}</span>
     <span v-else-if="hint" class="stat-card-hint">{{ hint }}</span>
   </div>
 </template>

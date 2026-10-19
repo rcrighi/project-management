@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { HEALTH_LABELS, type AssigneeLoad, type ProjectHealth, type TaskHealth, type TaskInsight } from '@/domain/insights/ProjectAnalytics'
 import { formatBR, todayISO } from '@/domain/schedules/dates'
 import { initials } from '@/domain/boards/Board'
-import { IMPACT_CATEGORY_LABELS, IMPACT_SEVERITY_COLORS, IMPACT_SEVERITY_LABELS, openImpacts, type TaskImpact } from '@/domain/impacts/Impact'
+import { IMPACT_CATEGORY_LABELS, impactReasonLabel, IMPACT_SEVERITY_COLORS, IMPACT_SEVERITY_LABELS, openImpacts, type TaskImpact } from '@/domain/impacts/Impact'
 import { profitOutlook } from '@/domain/resources/CostAnalysis'
 import { EMPTY_COST, formatCurrency, hasFinancialData, type ProjectCost } from '@/domain/resources/Resource'
 import { container } from '@/infrastructure/di/container'
@@ -16,6 +17,7 @@ import RadialGauge from '../components/RadialGauge.vue'
 import { useImpactActions } from '../composables/useImpactActions'
 import { useProjectInsights } from '../composables/useProjectInsights'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, trn, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -34,7 +36,7 @@ async function loadCost() {
 }
 const showFinance = computed(() => hasFinancialData(cost.value))
 const outlook = computed(() => profitOutlook(cost.value))
-const OUTLOOK_LABELS = { profit: 'Lucro previsto', loss: 'Prejuízo previsto', breakeven: 'Resultado neutro' } as const
+const OUTLOOK_LABELS = { profit: tl('Lucro previsto'), loss: tl('Prejuízo previsto'), breakeven: tl('Resultado neutro') } as const
 const outlookValue = computed(() => {
   const o = outlook.value
   if (!o || o.kind === 'breakeven') return ''
@@ -43,9 +45,9 @@ const outlookValue = computed(() => {
 const outlookTitle = computed(() => {
   const o = outlook.value
   if (!o) return ''
-  const roi = o.roiPercent !== null ? ` · ROI ${o.roiPercent.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : ''
-  const over = o.overBudget > 0 ? ` · orçamento estourado em ${formatCurrency(o.overBudget)}` : ''
-  return `Valor de retorno (${formatCurrency(cost.value.returnValue)}) − custo estimado pelo cronograma (${formatCurrency(cost.value.totalCost)})${roi}${over}`
+  const roi = o.roiPercent !== null ? ` · ROI ${o.roiPercent.toLocaleString(locale.value, { maximumFractionDigits: 1 })}%` : ''
+  const over = o.overBudget > 0 ? tr('projectDashboard.orcamentoEstouradoEmN', { n: formatCurrency(o.overBudget) }) : ''
+  return tr('projectDashboard.valorDeRetornoNCusto', { n: formatCurrency(cost.value.returnValue), n2: formatCurrency(cost.value.totalCost), roi, over })
 })
 
 // ---- impactos (motivo de atraso) ----
@@ -61,11 +63,11 @@ const HEALTH_COLORS: Record<ProjectHealth, string> = {
   healthy: '#2e9e6b', attention: '#e8a013', risk: '#e05a2b', late: '#c9302c', done: '#6e3f75', empty: '#8d8782',
 }
 const BUCKETS: { key: TaskHealth; label: string; color: string; hint: string }[] = [
-  { key: 'done', label: 'Concluídas', color: '#6e3f75', hint: '100% concluídas' },
-  { key: 'onTrack', label: 'No prazo', color: '#2e9e6b', hint: 'Em andamento dentro do ritmo planejado' },
-  { key: 'notStarted', label: 'A iniciar', color: '#b8b2ab', hint: 'Ainda não chegou a data de início' },
-  { key: 'risk', label: 'Em risco', color: '#e8a013', hint: 'Podem atrasar: ritmo baixo, prazo próximo ou predecessora atrasada' },
-  { key: 'overdue', label: 'Atrasadas', color: '#c9302c', hint: 'O prazo venceu e não estão concluídas' },
+  { key: 'done', label: tl('Concluídas'), color: '#6e3f75', hint: tl('100% concluídas') },
+  { key: 'onTrack', label: tl('No prazo'), color: '#2e9e6b', hint: tl('Em andamento dentro do ritmo planejado') },
+  { key: 'notStarted', label: 'A iniciar', color: '#b8b2ab', hint: tl('Ainda não chegou a data de início') },
+  { key: 'risk', label: tl('Em risco'), color: '#e8a013', hint: tl('Podem atrasar: ritmo baixo, prazo próximo ou predecessora atrasada') },
+  { key: 'overdue', label: tl('Atrasadas'), color: '#c9302c', hint: tl('O prazo venceu e não estão concluídas') },
 ]
 const bucketColor = (h: TaskHealth) => BUCKETS.find((b) => b.key === h)!.color
 
@@ -75,23 +77,23 @@ const donut = computed<DonutSegment[]>(() => (a.value ? BUCKETS.map((b) => ({ ke
 const gapText = computed(() => {
   if (!a.value) return ''
   const pts = Math.round(Math.abs(a.value.gap))
-  if (pts === 0) return 'Exatamente no plano'
-  return a.value.gap > 0 ? `${pts} pts abaixo do plano` : `${pts} pts acima do plano`
+  if (pts === 0) return tl('Exatamente no plano')
+  return a.value.gap > 0 ? tr('projectDashboard.ptsPtsAbaixoDoPlano', { pts }) : tr('projectDashboard.ptsPtsAcimaDoPlano', { pts })
 })
 
 const forecastChip = computed(() => {
   const f = a.value?.forecast
   if (!f || !f.finish) return null
-  if (f.delayWorkdays > 0) return { text: `+${f.delayWorkdays} dias úteis de atraso`, tone: 'bad' }
-  if (f.delayWorkdays < 0) return { text: `${Math.abs(f.delayWorkdays)} dias úteis antes do prazo`, tone: 'good' }
-  return { text: 'No prazo', tone: 'good' }
+  if (f.delayWorkdays > 0) return { text: tr('projectDashboard.delayworkdaysDiasUteisDeAtraso', { delayWorkdays: f.delayWorkdays }), tone: 'bad' }
+  if (f.delayWorkdays < 0) return { text: tr('projectDashboard.nDiasUteisAntesDo', { n: Math.abs(f.delayWorkdays) }), tone: 'good' }
+  return { text: tl('No prazo'), tone: 'good' }
 })
 
 const deadlineText = computed(() => {
   if (!a.value || a.value.daysToFinish === null) return '—'
-  if (a.value.health === 'done') return 'Projeto entregue'
-  if (a.value.daysToFinish < 0) return `Venceu há ${Math.abs(a.value.daysToFinish)} dias`
-  return `${a.value.workdaysToFinish} dias úteis`
+  if (a.value.health === 'done') return tl('Projeto entregue')
+  if (a.value.daysToFinish < 0) return tr('projectDashboard.venceuHaNDias', { n: Math.abs(a.value.daysToFinish) })
+  return tr('projectDashboard.workdaystofinishDiasUteis', { workdaysToFinish: a.value.workdaysToFinish })
 })
 
 const maxAssignee = computed(() => Math.max(1, ...(a.value?.byAssignee ?? []).map((r) => r.total)))
@@ -102,7 +104,7 @@ const segments = (row: AssigneeLoad) => BUCKETS.map((b) => ({ ...b, count: row[b
 
 const dueLabel = (i: TaskInsight) => formatBR(i.task.finish).slice(0, 5)
 const goTo = (view: 'board' | 'cronograma') => router.push(`/projetos/${projectId}/${view}`)
-const time = computed(() => (updatedAt.value ? updatedAt.value.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''))
+const time = computed(() => (updatedAt.value ? updatedAt.value.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) : ''))
 
 const reload = () => { void loadCost(); return load() }
 onMounted(reload)
@@ -112,38 +114,38 @@ onMounted(reload)
   <AppShell active-nav="projetos">
     <section class="dash" data-test="project-dashboard">
       <header class="head">
-        <button type="button" class="back" data-test="back" aria-label="Voltar para Projetos" title="Voltar para Projetos" @click="router.push('/projetos')">
+        <button type="button" class="back" data-test="back" :aria-label="tr('common.voltarParaProjetos')" :title="tr('common.voltarParaProjetos')" @click="router.push('/projetos')">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
         </button>
         <div class="title">
-          <p class="eyebrow">Dashboard do projeto</p>
+          <p class="eyebrow">{{ tr('projectDashboard.dashboardDoProjeto') }}</p>
           <h1 data-test="project-name">{{ projectName }}</h1>
         </div>
-        <span v-if="time" class="stamp" data-test="stamp">Atualizado às {{ time }}</span>
-        <button type="button" class="refresh" data-test="refresh" :disabled="loading" title="Atualizar" aria-label="Atualizar dashboard" @click="reload">
+        <span v-if="time" class="stamp" data-test="stamp">{{ tr('projectDashboard.atualizadoAsTime', { time }) }}</span>
+        <button type="button" class="refresh" data-test="refresh" :disabled="loading" :title="tr('projectDashboard.atualizar')" :aria-label="tr('projectDashboard.atualizarDashboard')" @click="reload">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="{ spin: loading }"><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /><path d="M3 21v-5h5" /></svg>
         </button>
-        <nav class="views" aria-label="Visualização">
-          <button type="button" class="views-btn" data-test="to-board" @click="goTo('board')">Board</button>
-          <button type="button" class="views-btn" data-test="to-schedule" @click="goTo('cronograma')">Cronograma</button>
-          <button type="button" class="views-btn is-active" aria-current="page">Dashboard</button>
+        <nav class="views" :aria-label="tr('common.visualizacao')">
+          <button type="button" class="views-btn" data-test="to-board" @click="goTo('board')">{{ tr('common.board') }}</button>
+          <button type="button" class="views-btn" data-test="to-schedule" @click="goTo('cronograma')">{{ tr('common.cronograma') }}</button>
+          <button type="button" class="views-btn is-active" aria-current="page">{{ tr('common.dashboard') }}</button>
         </nav>
       </header>
 
       <p v-if="error" class="msg" role="alert" data-test="error">{{ error }}</p>
-      <p v-if="loading && !insights" class="status" data-test="loading">Analisando o projeto...</p>
+      <p v-if="loading && !insights" class="status" data-test="loading">{{ tr('projectDashboard.analisandoOProjeto') }}</p>
 
       <div v-else-if="a && !a.hasTasks" class="empty" data-test="empty">
         <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>
-        <h2>Sem dados para analisar</h2>
-        <p>O dashboard é calculado a partir das tarefas do cronograma. Cadastre as tarefas para acompanhar o andamento, os riscos e os atrasos.</p>
-        <button type="button" class="app-btn app-btn--primary" data-test="empty-schedule" @click="goTo('cronograma')">Abrir o cronograma</button>
+        <h2>{{ tr('projectDashboard.semDadosParaAnalisar') }}</h2>
+        <p>{{ tr('projectDashboard.oDashboardECalculadoA') }}</p>
+        <button type="button" class="app-btn app-btn--primary" data-test="empty-schedule" @click="goTo('cronograma')">{{ tr('projectDashboard.abrirOCronograma') }}</button>
       </div>
 
       <template v-else-if="a">
         <!-- Resumo executivo -->
         <section class="hero" :class="[`hero--${a.health}`, { 'hero--loss': outlook?.kind === 'loss' }]" :style="{ '--hc': color }" data-test="hero">
-          <RadialGauge :value="a.actualPercent" :planned="a.plannedPercent" :color="color" label="concluído" />
+          <RadialGauge :value="a.actualPercent" :planned="a.plannedPercent" :color="color" :label="tr('projectDashboard.concluido')" />
           <div class="hero-main">
             <div class="badges">
               <span class="badge" data-test="health-badge"><i class="pulse" />{{ HEALTH_LABELS[a.health] }}</span>
@@ -154,28 +156,28 @@ onMounted(reload)
             </div>
             <p class="hero-msg" data-test="health-message">{{ a.message }}</p>
             <ul class="pills">
-              <li title="Percentual esperado para hoje, segundo o cronograma">Planejado <b data-test="planned">{{ Math.round(a.plannedPercent) }}%</b></li>
-              <li>Real <b data-test="actual">{{ Math.round(a.actualPercent) }}%</b></li>
+              <li :title="tr('projectDashboard.percentualEsperadoParaHojeSegundo')">{{ tr('common.planejado') }} <b data-test="planned">{{ Math.round(a.plannedPercent) }}%</b></li>
+              <li>{{ tr('projectDashboard.real') }} <b data-test="actual">{{ Math.round(a.actualPercent) }}%</b></li>
               <li data-test="gap">{{ gapText }}</li>
-              <li v-if="a.spi !== null" title="Índice de desempenho de prazo: real ÷ planejado. Abaixo de 1 = atrás do plano">IDP <b data-test="spi">{{ a.spi.toFixed(2) }}</b></li>
+              <li v-if="a.spi !== null" :title="tr('projectDashboard.indiceDeDesempenhoDePrazo')">IDP <b data-test="spi">{{ a.spi.toFixed(2) }}</b></li>
             </ul>
           </div>
           <dl class="hero-stats">
-            <div><dt>Término planejado</dt><dd data-test="planned-finish">{{ formatBR(a.finish) }}</dd></div>
+            <div><dt>{{ tr('projectDashboard.terminoPlanejado') }}</dt><dd data-test="planned-finish">{{ formatBR(a.finish) }}</dd></div>
             <div>
-              <dt>Previsão no ritmo atual</dt>
+              <dt>{{ tr('projectDashboard.previsaoNoRitmoAtual') }}</dt>
               <dd data-test="forecast">{{ a.forecast.finish ? formatBR(a.forecast.finish) : '—' }}
                 <small v-if="forecastChip" class="chip" :class="`chip--${forecastChip.tone}`">{{ forecastChip.text }}</small>
               </dd>
             </div>
-            <div><dt>Prazo restante</dt><dd data-test="deadline">{{ deadlineText }}</dd></div>
+            <div><dt>{{ tr('projectDashboard.prazoRestante') }}</dt><dd data-test="deadline">{{ deadlineText }}</dd></div>
           </dl>
         </section>
 
         <!-- Situação das tarefas -->
         <FinancialAnalysis v-if="showFinance && insights" :cost="cost" :tasks="insights.schedule.tasks" :today="todayISO()" @manage-expenses="router.push(`/projetos/${projectId}/custos`)" />
 
-        <section class="kpis" aria-label="Situação das tarefas">
+        <section class="kpis" :aria-label="tr('projectDashboard.situacaoDasTarefas')">
           <article v-for="b in BUCKETS" :key="b.key" class="kpi" :style="{ '--kc': b.color }" :title="b.hint" :data-test="`kpi-${b.key}`">
             <span class="kpi-dot" />
             <strong>{{ a.counts[b.key] }}</strong>
@@ -186,11 +188,11 @@ onMounted(reload)
         <!-- Evolução + distribuição -->
         <div class="grid grid--2-1">
           <section class="card">
-            <header class="card-head"><div><h2>Evolução do projeto</h2><p>Progresso real acumulado em relação ao planejado</p></div></header>
+            <header class="card-head"><div><h2>{{ tr('projectDashboard.evolucaoDoProjeto') }}</h2><p>{{ tr('projectDashboard.progressoRealAcumuladoEmRelacao') }}</p></div></header>
             <EvolutionChart :planned="a.plannedCurve" :actual="a.actualSeries" :today="a.today" :forecast-finish="a.forecast.finish" :actual-color="color" />
           </section>
           <section class="card">
-            <header class="card-head"><div><h2>Distribuição das atividades</h2><p>Por situação em relação ao prazo</p></div></header>
+            <header class="card-head"><div><h2>{{ tr('projectDashboard.distribuicaoDasAtividades') }}</h2><p>{{ tr('projectDashboard.porSituacaoEmRelacaoAo') }}</p></div></header>
             <div class="donut-box">
               <DonutChart :segments="donut" center-label="tarefas" />
               <ul class="donut-legend">
@@ -204,31 +206,31 @@ onMounted(reload)
         <div class="grid grid--1-1">
           <section class="card card--danger" data-test="overdue-card">
             <header class="card-head">
-              <div><h2>Tarefas atrasadas</h2><p>Prazo vencido e ainda não concluídas</p></div>
+              <div><h2>{{ tr('projectDashboard.tarefasAtrasadas') }}</h2><p>{{ tr('projectDashboard.prazoVencidoEAindaNao') }}</p></div>
               <span class="count count--danger" data-test="overdue-count">{{ a.overdue.length }}</span>
             </header>
-            <p v-if="!a.overdue.length" class="ok" data-test="overdue-none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>Nenhuma tarefa atrasada.</p>
+            <p v-if="!a.overdue.length" class="ok" data-test="overdue-none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>{{ tr('projectDashboard.nenhumaTarefaAtrasada') }}</p>
             <ul v-else class="tasks">
               <li v-for="i in a.overdue" :key="i.task.id" class="task task--overdue" data-test="overdue-row">
                 <div class="task-main">
                   <span class="task-id">#{{ i.task.rowNumber }}</span>
                   <strong>{{ i.task.name }}</strong>
-                  <span class="late-chip">{{ i.daysLate }} {{ i.daysLate === 1 ? 'dia' : 'dias' }} de atraso</span>
+                  <span class="late-chip">{{ trn('projectDashboard.daysLate', i.daysLate) }}</span>
                 </div>
                 <p class="task-meta">
                   <span v-if="i.parentName">{{ i.parentName }}</span>
-                  <span>{{ i.assignees.length ? i.assignees.join(', ') : 'Sem responsável' }}</span>
-                  <span>Prazo {{ formatBR(i.task.finish) }}</span>
-                  <span>{{ i.task.percentComplete }}% concluído</span>
+                  <span>{{ i.assignees.length ? i.assignees.join(', ') : tl('Sem responsável') }}</span>
+                  <span>{{ tr('projectDashboard.prazoN', { n: formatBR(i.task.finish) }) }}</span>
+                  <span>{{ tr('projectDashboard.percentcompleteConcluido', { percentComplete: i.task.percentComplete }) }}</span>
                 </p>
                 <ul v-if="openOf(i.impacts).length" class="why" data-test="row-impacts">
                   <li v-for="m in openOf(i.impacts)" :key="m.id" :style="{ '--sev': IMPACT_SEVERITY_COLORS[m.severity] }" :title="`Severidade ${IMPACT_SEVERITY_LABELS[m.severity]}`">
-                    <b>{{ IMPACT_CATEGORY_LABELS[m.category] }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
+                    <b>{{ impactReasonLabel(m) }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
                   </li>
                 </ul>
-                <p v-else-if="!i.impacts.length" class="why-none" data-test="no-reason">Sem motivo registrado para este atraso.</p>
+                <p v-else-if="!i.impacts.length" class="why-none" data-test="no-reason">{{ tr('projectDashboard.semMotivoRegistradoParaEste') }}</p>
                 <button type="button" class="why-btn" data-test="row-add-impact" @click="openImpactsDialog(i.task.id)">
-                  {{ i.impacts.length ? 'Gerenciar impactos' : 'Registrar impacto' }}
+                  {{ i.impacts.length ? tl('Gerenciar impactos') : tl('Registrar impacto') }}
                 </button>
               </li>
             </ul>
@@ -236,30 +238,30 @@ onMounted(reload)
 
           <section class="card card--warn" data-test="risk-card">
             <header class="card-head">
-              <div><h2>Tarefas em risco de atraso</h2><p>Ainda dentro do prazo, mas com sinais de que podem atrasar</p></div>
+              <div><h2>{{ tr('projectDashboard.tarefasEmRiscoDeAtraso') }}</h2><p>{{ tr('projectDashboard.aindaDentroDoPrazoMas') }}</p></div>
               <span class="count count--warn" data-test="risk-count">{{ a.atRisk.length }}</span>
             </header>
-            <p v-if="!a.atRisk.length" class="ok" data-test="risk-none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>Nenhuma tarefa em risco.</p>
+            <p v-if="!a.atRisk.length" class="ok" data-test="risk-none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>{{ tr('projectDashboard.nenhumaTarefaEmRisco') }}</p>
             <ul v-else class="tasks">
               <li v-for="i in a.atRisk" :key="i.task.id" class="task task--risk" data-test="risk-row">
                 <div class="task-main">
                   <span class="task-id">#{{ i.task.rowNumber }}</span>
                   <strong>{{ i.task.name }}</strong>
-                  <span class="risk-chip">Prazo {{ dueLabel(i) }}</span>
+                  <span class="risk-chip">{{ tr('projectDashboard.prazoN', { n: dueLabel(i) }) }}</span>
                 </div>
                 <ul class="reasons"><li v-for="r in i.reasons" :key="r">{{ r }}</li></ul>
                 <p class="task-meta">
                   <span v-if="i.parentName">{{ i.parentName }}</span>
-                  <span>{{ i.assignees.length ? i.assignees.join(', ') : 'Sem responsável' }}</span>
-                  <span>{{ i.task.percentComplete }}% concluído</span>
+                  <span>{{ i.assignees.length ? i.assignees.join(', ') : tl('Sem responsável') }}</span>
+                  <span>{{ tr('projectDashboard.percentcompleteConcluido', { percentComplete: i.task.percentComplete }) }}</span>
                 </p>
                 <ul v-if="openOf(i.impacts).length" class="why" data-test="row-impacts">
                   <li v-for="m in openOf(i.impacts)" :key="m.id" :style="{ '--sev': IMPACT_SEVERITY_COLORS[m.severity] }" :title="`Severidade ${IMPACT_SEVERITY_LABELS[m.severity]}`">
-                    <b>{{ IMPACT_CATEGORY_LABELS[m.category] }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
+                    <b>{{ impactReasonLabel(m) }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
                   </li>
                 </ul>
                 <button type="button" class="why-btn" data-test="row-add-impact" @click="openImpactsDialog(i.task.id)">
-                  {{ i.impacts.length ? 'Gerenciar impactos' : 'Registrar impacto' }}
+                  {{ i.impacts.length ? tl('Gerenciar impactos') : tl('Registrar impacto') }}
                 </button>
               </li>
             </ul>
@@ -269,10 +271,10 @@ onMounted(reload)
         <!-- Distribuição por pessoa e por fase -->
         <div class="grid grid--1-1">
           <section class="card">
-            <header class="card-head"><div><h2>Carga por responsável</h2><p>Quantidade de tarefas e situação de cada pessoa</p></div></header>
+            <header class="card-head"><div><h2>{{ tr('projectDashboard.cargaPorResponsavel') }}</h2><p>{{ tr('projectDashboard.quantidadeDeTarefasESituacao') }}</p></div></header>
             <ul class="bars" data-test="assignees">
               <li v-for="r in a.byAssignee" :key="r.name" class="bar-row" data-test="assignee-row">
-                <span class="who"><span class="avatar" :class="{ 'avatar--none': r.name === 'Sem responsável' }">{{ r.name === 'Sem responsável' ? '?' : initials(r.name) }}</span>{{ r.name }}</span>
+                <span class="who"><span class="avatar" :class="{ 'avatar--none': r.name === tl('Sem responsável') }">{{ r.name === tl('Sem responsável') ? '?' : initials(r.name) }}</span>{{ r.name }}</span>
                 <span class="stack" :style="{ width: pct(r.total, maxAssignee) }">
                   <i v-for="s in segments(r)" :key="s.key" :style="{ flexGrow: s.count, background: s.color }" :title="`${s.label}: ${s.count}`" />
                 </span>
@@ -285,7 +287,7 @@ onMounted(reload)
           </section>
 
           <section class="card">
-            <header class="card-head"><div><h2>Progresso por fase</h2><p>Real × planejado em cada fase do cronograma</p></div></header>
+            <header class="card-head"><div><h2>{{ tr('projectDashboard.progressoPorFase') }}</h2><p>{{ tr('projectDashboard.realPlanejadoEmCadaFase') }}</p></div></header>
             <ul class="phases" data-test="phases">
               <li v-for="p in a.byPhase" :key="p.id" class="phase" data-test="phase-row">
                 <div class="phase-top">
@@ -297,9 +299,9 @@ onMounted(reload)
                   <span class="plan" :style="{ left: `${p.planned}%` }" />
                 </div>
                 <p class="phase-meta">
-                  Planejado {{ p.planned }}% · {{ p.total }} {{ p.total === 1 ? 'tarefa' : 'tarefas' }}
+                  {{ trn('projectDashboard.plannedTasks', p.total, { planned: p.planned }) }}
                   <span v-if="p.overdue" class="tag tag--bad">{{ p.overdue }} {{ p.overdue === 1 ? 'atrasada' : 'atrasadas' }}</span>
-                  <span v-if="p.risk" class="tag tag--warn">{{ p.risk }} em risco</span>
+                  <span v-if="p.risk" class="tag tag--warn">{{ tr('projectDashboard.riskEmRisco', { risk: p.risk }) }}</span>
                 </p>
               </li>
             </ul>
@@ -310,14 +312,14 @@ onMounted(reload)
         <div class="grid grid--2-1">
           <section class="card" data-test="reasons-card">
             <header class="card-head">
-              <div><h2>Motivos de atraso</h2><p>Impactos registrados nas atividades, por categoria</p></div>
-              <span class="count count--danger" data-test="impacts-open-count" title="Impactos em aberto">{{ a.impactSummary.open }}</span>
+              <div><h2>{{ tr('projectDashboard.motivosDeAtraso') }}</h2><p>{{ tr('projectDashboard.impactosRegistradosNasAtividadesPor') }}</p></div>
+              <span class="count count--danger" data-test="impacts-open-count" :title="tr('projectDashboard.impactosEmAberto')">{{ a.impactSummary.open }}</span>
             </header>
             <ul class="reason-stats">
-              <li><b data-test="impacts-open">{{ a.impactSummary.open }}</b> em aberto</li>
-              <li><b data-test="impacts-days">{{ a.impactSummary.delayDays }}</b> dias de atraso declarados</li>
-              <li><b data-test="impacts-resolved">{{ a.impactSummary.resolved }}</b> resolvidos</li>
-              <li :class="{ 'is-bad': a.impactSummary.unexplainedOverdue.length }"><b data-test="impacts-unexplained">{{ a.impactSummary.unexplainedOverdue.length }}</b> atrasadas sem motivo</li>
+              <li><b data-test="impacts-open">{{ a.impactSummary.open }}</b> {{ tr('projectDashboard.emAberto') }}</li>
+              <li><b data-test="impacts-days">{{ a.impactSummary.delayDays }}</b> {{ tr('projectDashboard.diasDeAtrasoDeclarados') }}</li>
+              <li><b data-test="impacts-resolved">{{ a.impactSummary.resolved }}</b> {{ tr('projectDashboard.resolvidos') }}</li>
+              <li :class="{ 'is-bad': a.impactSummary.unexplainedOverdue.length }"><b data-test="impacts-unexplained">{{ a.impactSummary.unexplainedOverdue.length }}</b> {{ tr('projectDashboard.atrasadasSemMotivo') }}</li>
             </ul>
             <ul v-if="a.impactSummary.byCategory.length" class="bars" data-test="reasons">
               <li v-for="c in a.impactSummary.byCategory" :key="c.category" class="bar-row bar-row--wide" data-test="reason-row">
@@ -327,12 +329,12 @@ onMounted(reload)
               </li>
             </ul>
             <p v-else class="ok ok--muted" data-test="reasons-none">
-              Nenhum impacto em aberto. Registre o motivo dos atrasos nas atividades para entender o que está travando o projeto.
+              {{ tr('projectDashboard.nenhumImpactoEmAbertoRegistre') }}
             </p>
           </section>
 
           <section class="card">
-            <header class="card-head"><div><h2>Fluxo do board</h2><p>Quantas atividades há em cada coluna</p></div></header>
+            <header class="card-head"><div><h2>{{ tr('projectDashboard.fluxoDoBoard') }}</h2><p>{{ tr('projectDashboard.quantasAtividadesHaEmCada') }}</p></div></header>
             <ul class="bars" data-test="columns">
               <li v-for="c in a.byColumn" :key="c.column.id" class="bar-row" data-test="column-row">
                 <span class="who"><i class="cdot" :style="{ background: c.column.color }" />{{ c.column.name }}</span>
@@ -344,14 +346,14 @@ onMounted(reload)
         </div>
 
         <section class="card">
-          <header class="card-head"><div><h2>Próximas entregas</h2><p>Tarefas que vencem nos próximos 14 dias</p></div></header>
-          <p v-if="!a.upcoming.length" class="ok ok--muted" data-test="upcoming-none">Nenhuma entrega prevista para os próximos 14 dias.</p>
+          <header class="card-head"><div><h2>{{ tr('projectDashboard.proximasEntregas') }}</h2><p>{{ tr('projectDashboard.tarefasQueVencemNosProximos') }}</p></div></header>
+          <p v-if="!a.upcoming.length" class="ok ok--muted" data-test="upcoming-none">{{ tr('projectDashboard.nenhumaEntregaPrevistaParaOs') }}</p>
           <ul v-else class="upcoming" data-test="upcoming">
             <li v-for="i in a.upcoming" :key="i.task.id" data-test="upcoming-row">
               <span class="date-badge"><b>{{ dueLabel(i) }}</b></span>
               <div class="up-main">
                 <strong>{{ i.task.isMilestone ? '◆ ' : '' }}{{ i.task.name }}</strong>
-                <span>{{ i.assignees.length ? i.assignees.join(', ') : 'Sem responsável' }} · {{ i.task.percentComplete }}%</span>
+                <span>{{ i.assignees.length ? i.assignees.join(', ') : tl('Sem responsável') }} · {{ i.task.percentComplete }}%</span>
               </div>
               <i class="status-dot" :style="{ background: bucketColor(i.health) }" :title="BUCKETS.find((b) => b.key === i.health)?.label" />
             </li>
@@ -382,7 +384,7 @@ onMounted(reload)
 .refresh:disabled { cursor: wait; opacity: 0.6; }
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.views { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: #ebe6de; border-radius: var(--radius-pill); }
+.views { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: var(--t-track); border-radius: var(--radius-pill); }
 .views-btn { padding: 0.4rem 0.95rem; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); cursor: pointer; background: none; border: none; border-radius: var(--radius-pill); }
 .views-btn:hover:not(.is-active) { color: var(--c-ink); background: #ffffff80; }
 .views-btn.is-active { color: var(--c-primary); cursor: default; background: var(--c-surface); box-shadow: var(--shadow-sm); }
@@ -440,9 +442,9 @@ onMounted(reload)
 .card-head h2 { margin: 0; font-size: 1.02rem; font-weight: 800; letter-spacing: -0.01em; color: var(--c-ink); }
 .card-head p { margin: 0.1rem 0 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
 .count { display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 2rem; height: 2rem; padding: 0 0.6rem; font-size: 1rem; font-weight: 800; border-radius: var(--radius-pill); }
-.count--danger { color: #9b1c17; background: #fbe0de; }
-.count--warn { color: #8a5a00; background: #fdefc9; }
-.ok { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.8rem 1rem; font-size: var(--fs-sm); font-weight: 600; color: #1d7a50; background: #e8f6ef; border-radius: var(--radius-md); }
+.count--danger { color: var(--t-bad-fg); background: var(--t-bad-bg); }
+.count--warn { color: var(--t-warn-fg); background: var(--t-warn-bg); }
+.ok { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.8rem 1rem; font-size: var(--fs-sm); font-weight: 600; color: var(--t-ok-fg); background: var(--t-ok-bg); border-radius: var(--radius-md); }
 .ok--muted { color: var(--c-text-muted); background: var(--c-surface-2); }
 
 /* rosca */
@@ -463,20 +465,20 @@ onMounted(reload)
 .why { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .why li { --sev: #888; padding: 0.35rem 0.6rem; font-size: var(--fs-xs); line-height: 1.4; color: var(--c-text); background: #ffffffb0; border-left: 3px solid var(--sev); border-radius: 8px; }
 .why b { display: block; margin-bottom: 0.05rem; font-size: 0.68rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--c-text-muted); }
-.why em { margin-left: 0.4rem; font-style: normal; font-weight: 800; color: #9b1c17; }
-.why-none { margin: 0.5rem 0 0; padding: 0.35rem 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: #8a5a00; background: #fdefc9; border-radius: 8px; }
+.why em { margin-left: 0.4rem; font-style: normal; font-weight: 800; color: var(--t-bad-fg); }
+.why-none { margin: 0.5rem 0 0; padding: 0.35rem 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: var(--t-warn-fg); background: var(--t-warn-bg); border-radius: 8px; }
 .why-btn { margin: 0.5rem 0 0; padding: 0; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: var(--c-primary); text-decoration: underline; cursor: pointer; background: none; border: none; }
 .reason-stats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .reason-stats li { display: flex; align-items: baseline; gap: 0.35rem; padding: 0.35rem 0.8rem; font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-muted); background: var(--c-surface-2); border-radius: var(--radius-pill); }
 .reason-stats b { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-ink); }
-.reason-stats .is-bad { color: #9b1c17; background: #fbe0de; }
-.reason-stats .is-bad b { color: #9b1c17; }
+.reason-stats .is-bad { color: var(--t-bad-fg); background: var(--t-bad-bg); }
+.reason-stats .is-bad b { color: var(--t-bad-fg); }
 .bar-row.bar-row--wide { grid-template-columns: 15rem minmax(0, 1fr) 6.5rem; }
 .n--wide { white-space: nowrap; }
 .n--wide small { font-size: 0.7rem; font-weight: 600; color: var(--c-text-muted); }
 .late-chip, .risk-chip { margin-left: auto; padding: 0.1rem 0.6rem; font-size: 0.68rem; font-weight: 700; border-radius: var(--radius-pill); }
 .late-chip { color: #fff; background: #c9302c; }
-.risk-chip { color: #8a5a00; background: #fdefc9; }
+.risk-chip { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .reasons { display: flex; flex-direction: column; gap: 0.15rem; margin: 0.4rem 0 0; padding: 0 0 0 1.1rem; font-size: var(--fs-xs); color: #6a4a00; }
 .task-meta { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin: 0.4rem 0 0; font-size: 0.72rem; color: var(--c-text-muted); }
 
@@ -506,8 +508,8 @@ onMounted(reload)
 .plan { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; background: #151515; border-radius: 2px; }
 .phase-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin: 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
 .tag { padding: 0.05rem 0.5rem; font-weight: 700; border-radius: var(--radius-pill); }
-.tag--bad { color: #9b1c17; background: #fbe0de; }
-.tag--warn { color: #8a5a00; background: #fdefc9; }
+.tag--bad { color: var(--t-bad-fg); background: var(--t-bad-bg); }
+.tag--warn { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 
 /* próximas entregas */
 .upcoming { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 0.5rem; max-height: 19rem; margin: 0; padding: 0 0.2rem 0 0; overflow-y: auto; list-style: none; }

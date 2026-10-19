@@ -253,6 +253,7 @@ describe('ScheduleView', () => {
   async function open(scheduleBody: Schedule | null, status = 200) {
     const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
       if (url.includes('/public')) return json({ appName: 'Project Management', loginType: 'Single', backgroundImageUrl: null, ssoProviders: [] })
+      if (url.endsWith('/checklist')) return json([])
       if (init?.method === 'PUT') return json(scheduleBody)
       return status === 200 ? json(scheduleBody) : json({ detail: 'Projeto não encontrado.' }, status)
     })

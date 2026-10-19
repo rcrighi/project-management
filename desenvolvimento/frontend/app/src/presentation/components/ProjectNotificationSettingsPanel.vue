@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -9,6 +10,7 @@ import { ALL_CATEGORIES, CATEGORIES } from '@/domain/projectNotifications/Projec
 import { container } from '@/infrastructure/di/container'
 import { useProjectNotificationSettings } from '../composables/useProjectNotificationSettings'
 import ToggleSwitch from './ToggleSwitch.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ projectId: string }>()
 const emit = defineEmits<{ loaded: [projectName: string] }>()
@@ -31,7 +33,7 @@ function clamp(v: number, l: { min: number; max: number }) { return Number.isFin
 const trackDays = computed(() => s.draft.value.taskUpdateDays ?? defaults.value.track)
 function setTrack(v: number | null) { s.draft.value = { ...s.draft.value, taskUpdateDays: v === null ? null : clamp(v, TASK_UPDATE_LIMITS) }; s.notice.value = ''; s.sendResult.value = null }
 const shortDate = (iso: string) => formatBR(iso).slice(0, 5)
-const sendBlockedReason = computed(() => s.dirty.value ? 'Salve a configuração para enviar o lembrete.' : !s.preview.value?.items.length ? 'Nenhuma atividade está sem atualização agora.' : '')
+const sendBlockedReason = computed(() => s.dirty.value ? tl('Salve a configuração para enviar o lembrete.') : !s.preview.value?.items.length ? tl('Nenhuma atividade está sem atualização agora.') : '')
 function setEmail(on: boolean) { s.draft.value = { ...s.draft.value, emailEnabled: on }; s.notice.value = '' }
 const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as HTMLInputElement).value))
 </script>
@@ -49,44 +51,44 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
         </span>
         <div class="ps-hero-main">
           <span class="ps-state" data-test="ps-state"><i />{{ STATE_LABELS[state] }}</span>
-          <h4>{{ !s.draft.value.emailEnabled ? 'Os e-mails deste projeto estão pausados' : `${activeCount} de ${ALL_CATEGORIES.length} tipos de alteração geram aviso` }}</h4>
-          <p>Alertas de prazo: tarefas a vencer em {{ daysLabel(soonDays) }} · projeto parado após {{ daysLabel(staleDays) }} sem atualização<template v-if="s.draft.value.taskUpdateDays !== null"> · atividades sem acompanhamento após {{ workdaysLabel(trackDays) }}</template>.</p>
+          <h4>{{ !s.draft.value.emailEnabled ? tl('Os e-mails deste projeto estão pausados') : tr('projectNotificationSettingsPanel.activecountDeLengthTiposDe', { activeCount, length: ALL_CATEGORIES.length }) }}</h4>
+          <p>{{ tr('projectNotificationSettingsPanel.alertasDePrazoTarefasA', { n: daysLabel(soonDays), n2: daysLabel(staleDays) }) }}<template v-if="s.draft.value.taskUpdateDays !== null">{{ ' ' + tr('projectNotificationSettingsPanel.atividadesSemAcompanhamentoAposN', { n: workdaysLabel(trackDays) }) }}</template>.</p>
         </div>
         <button type="button" class="ps-link-btn" data-test="ps-groups" @click="router.push(`/projetos/${projectId}/notificacoes`)">
-          Grupos de signatários
+          {{ tr('projectNotificationSettingsPanel.gruposDeSignatarios') }}
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </button>
       </section>
 
       <p v-if="s.systemEmailEnabled.value === false" class="ps-warn" role="status" data-test="ps-system-off">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>
-        <span>O envio de e-mail do sistema está desativado, então nenhum aviso sai, seja qual for esta configuração.
-          <button type="button" class="ps-inline-link" @click="router.push('/configuracoes')">Configurar o e-mail do sistema</button></span>
+        <span>{{ tr('projectNotificationSettingsPanel.oEnvioDeEMail') }}
+          <button type="button" class="ps-inline-link" @click="router.push('/configuracoes')">{{ tr('projectNotificationSettingsPanel.configurarOEMailDo') }}</button></span>
       </p>
 
       <!-- 1. Envio -->
       <section class="ps-card" data-test="ps-card-email">
         <header class="ps-card-head">
           <span class="ps-num">1</span>
-          <div><h5>Envio de e-mails do projeto</h5><p>Liga ou pausa os avisos por e-mail dos grupos de signatários deste projeto.</p></div>
+          <div><h5>{{ tr('projectNotificationSettingsPanel.envioDeEMailsDo') }}</h5><p>{{ tr('projectNotificationSettingsPanel.ligaOuPausaOsAvisos') }}</p></div>
         </header>
         <div class="ps-switch" :class="{ on: s.draft.value.emailEnabled }">
-          <ToggleSwitch :model-value="s.draft.value.emailEnabled" :label="s.draft.value.emailEnabled ? 'Notificações por e-mail ativas' : 'Notificações por e-mail pausadas'" data-test="ps-email" @update:model-value="setEmail" />
-          <small>{{ s.draft.value.emailEnabled ? 'Os grupos recebem os tipos de alteração escolhidos abaixo.' : 'Nenhum grupo recebe e-mail deste projeto até você reativar.' }}</small>
+          <ToggleSwitch :model-value="s.draft.value.emailEnabled" :label="s.draft.value.emailEnabled ? tl('Notificações por e-mail ativas') : tl('Notificações por e-mail pausadas')" data-test="ps-email" @update:model-value="setEmail" />
+          <small>{{ s.draft.value.emailEnabled ? tl('Os grupos recebem os tipos de alteração escolhidos abaixo.') : tl('Nenhum grupo recebe e-mail deste projeto até você reativar.') }}</small>
         </div>
-        <p class="ps-fine"><b>Menções</b> em comentários e o <b>e-mail de teste</b> dos grupos continuam sendo enviados mesmo com o projeto pausado.</p>
+        <p class="ps-fine"><b>{{ tr('projectNotificationSettingsPanel.mencoes') }}</b> {{ tr('projectNotificationSettingsPanel.emComentariosEO') }} <b>{{ tr('projectNotificationSettingsPanel.eMailDeTeste') }}</b> {{ tr('projectNotificationSettingsPanel.dosGruposContinuamSendoEnviados') }}</p>
       </section>
 
       <!-- 2. Tipos -->
       <section class="ps-card" :class="{ 'is-muted': !s.draft.value.emailEnabled }" data-test="ps-card-categories">
         <header class="ps-card-head">
           <span class="ps-num">2</span>
-          <div><h5>Tipos de alteração que geram aviso</h5><p>Desmarque o que não precisa ser comunicado. Vale para todos os grupos do projeto, além do que cada grupo assinou.</p></div>
+          <div><h5>{{ tr('projectNotificationSettingsPanel.tiposDeAlteracaoQueGeram') }}</h5><p>{{ tr('projectNotificationSettingsPanel.desmarqueOQueNaoPrecisa') }}</p></div>
           <span class="ps-count" data-test="ps-count">{{ activeCount }}/{{ ALL_CATEGORIES.length }}</span>
         </header>
         <div class="ps-bulk">
-          <button type="button" class="ps-chip-btn" data-test="ps-all" :disabled="activeCount === ALL_CATEGORIES.length" @click="s.setAllCategories(true)">Selecionar todos</button>
-          <button type="button" class="ps-chip-btn" data-test="ps-none" :disabled="activeCount === 0" @click="s.setAllCategories(false)">Limpar</button>
+          <button type="button" class="ps-chip-btn" data-test="ps-all" :disabled="activeCount === ALL_CATEGORIES.length" @click="s.setAllCategories(true)">{{ tr('projectNotificationSettingsPanel.selecionarTodos') }}</button>
+          <button type="button" class="ps-chip-btn" data-test="ps-none" :disabled="activeCount === 0" @click="s.setAllCategories(false)">{{ tr('common.limpar') }}</button>
         </div>
         <ul class="ps-tiles">
           <li v-for="c in CATEGORIES" :key="c.id">
@@ -103,102 +105,102 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
       <section class="ps-card" data-test="ps-card-alerts">
         <header class="ps-card-head">
           <span class="ps-num">3</span>
-          <div><h5>Alertas de prazo</h5><p>Quando o sino de alertas e a página de atualizações avisam sobre este projeto.</p></div>
+          <div><h5>{{ tr('projectNotificationSettingsPanel.alertasDePrazo') }}</h5><p>{{ tr('projectNotificationSettingsPanel.quandoOSinoDeAlertas') }}</p></div>
         </header>
         <div class="ps-limits">
           <article class="ps-limit" data-test="ps-limit-soon">
-            <h6>Tarefas a vencer</h6>
-            <p>Avisar quando faltarem até <b>{{ daysLabel(soonDays) }}</b> para o prazo de uma tarefa.</p>
-            <div class="ps-mode" role="radiogroup" aria-label="Antecedência dos alertas">
-              <button type="button" role="radio" :aria-checked="s.draft.value.dueSoonDays === null" :class="{ on: s.draft.value.dueSoonDays === null }" data-test="ps-soon-default" @click="setSoon(null)">Padrão ({{ defaults.soon }})</button>
-              <button type="button" role="radio" :aria-checked="s.draft.value.dueSoonDays !== null" :class="{ on: s.draft.value.dueSoonDays !== null }" data-test="ps-soon-custom" @click="setSoon(s.draft.value.dueSoonDays ?? defaults.soon)">Personalizado</button>
+            <h6>{{ tr('projectNotificationSettingsPanel.tarefasAVencer') }}</h6>
+            <p>{{ tr('projectNotificationSettingsPanel.avisarQuandoFaltaremAte') }} <b>{{ daysLabel(soonDays) }}</b> {{ tr('projectNotificationSettingsPanel.paraOPrazoDeUma') }}</p>
+            <div class="ps-mode" role="radiogroup" :aria-label="tr('projectNotificationSettingsPanel.antecedenciaDosAlertas')">
+              <button type="button" role="radio" :aria-checked="s.draft.value.dueSoonDays === null" :class="{ on: s.draft.value.dueSoonDays === null }" data-test="ps-soon-default" @click="setSoon(null)">{{ tr('projectNotificationSettingsPanel.padraoSoon', { soon: defaults.soon }) }}</button>
+              <button type="button" role="radio" :aria-checked="s.draft.value.dueSoonDays !== null" :class="{ on: s.draft.value.dueSoonDays !== null }" data-test="ps-soon-custom" @click="setSoon(s.draft.value.dueSoonDays ?? defaults.soon)">{{ tr('projectNotificationSettingsPanel.personalizado') }}</button>
             </div>
             <div v-if="s.draft.value.dueSoonDays !== null" class="ps-stepper" data-test="ps-soon-stepper">
-              <button type="button" aria-label="Diminuir" data-test="ps-soon-dec" :disabled="soonDays <= DUE_SOON_LIMITS.min" @click="setSoon(soonDays - 1)">−</button>
-              <input type="number" :min="DUE_SOON_LIMITS.min" :max="DUE_SOON_LIMITS.max" :value="soonDays" aria-label="Dias de antecedência" data-test="ps-soon-input" @change="onNumber($event, setSoon)" />
-              <button type="button" aria-label="Aumentar" data-test="ps-soon-inc" :disabled="soonDays >= DUE_SOON_LIMITS.max" @click="setSoon(soonDays + 1)">+</button>
-              <span>dias · de {{ DUE_SOON_LIMITS.min }} a {{ DUE_SOON_LIMITS.max }}</span>
+              <button type="button" :aria-label="tr('projectNotificationSettingsPanel.diminuir')" data-test="ps-soon-dec" :disabled="soonDays <= DUE_SOON_LIMITS.min" @click="setSoon(soonDays - 1)">−</button>
+              <input type="number" :min="DUE_SOON_LIMITS.min" :max="DUE_SOON_LIMITS.max" :value="soonDays" :aria-label="tr('projectNotificationSettingsPanel.diasDeAntecedencia')" data-test="ps-soon-input" @change="onNumber($event, setSoon)" />
+              <button type="button" :aria-label="tr('projectNotificationSettingsPanel.aumentar')" data-test="ps-soon-inc" :disabled="soonDays >= DUE_SOON_LIMITS.max" @click="setSoon(soonDays + 1)">+</button>
+              <span>{{ tr('projectNotificationSettingsPanel.diasDeMinAMax', { min: DUE_SOON_LIMITS.min, max: DUE_SOON_LIMITS.max }) }}</span>
             </div>
           </article>
 
           <article class="ps-limit" data-test="ps-limit-stale">
-            <h6>Projeto parado</h6>
-            <p>Avisar quando o projeto ficar <b>{{ daysLabel(staleDays) }}</b> sem nenhuma atualização.</p>
-            <div class="ps-mode" role="radiogroup" aria-label="Dias sem atualização">
-              <button type="button" role="radio" :aria-checked="s.draft.value.staleDays === null" :class="{ on: s.draft.value.staleDays === null }" data-test="ps-stale-default" @click="setStale(null)">Padrão ({{ defaults.stale }})</button>
-              <button type="button" role="radio" :aria-checked="s.draft.value.staleDays !== null" :class="{ on: s.draft.value.staleDays !== null }" data-test="ps-stale-custom" @click="setStale(s.draft.value.staleDays ?? defaults.stale)">Personalizado</button>
+            <h6>{{ tr('projectNotificationSettingsPanel.projetoParado') }}</h6>
+            <p>{{ tr('projectNotificationSettingsPanel.avisarQuandoOProjetoFicar') }} <b>{{ daysLabel(staleDays) }}</b> {{ tr('projectNotificationSettingsPanel.semNenhumaAtualizacao') }}</p>
+            <div class="ps-mode" role="radiogroup" :aria-label="tr('projectNotificationSettingsPanel.diasSemAtualizacao')">
+              <button type="button" role="radio" :aria-checked="s.draft.value.staleDays === null" :class="{ on: s.draft.value.staleDays === null }" data-test="ps-stale-default" @click="setStale(null)">{{ tr('projectNotificationSettingsPanel.padraoStale', { stale: defaults.stale }) }}</button>
+              <button type="button" role="radio" :aria-checked="s.draft.value.staleDays !== null" :class="{ on: s.draft.value.staleDays !== null }" data-test="ps-stale-custom" @click="setStale(s.draft.value.staleDays ?? defaults.stale)">{{ tr('projectNotificationSettingsPanel.personalizado') }}</button>
             </div>
             <div v-if="s.draft.value.staleDays !== null" class="ps-stepper" data-test="ps-stale-stepper">
-              <button type="button" aria-label="Diminuir" data-test="ps-stale-dec" :disabled="staleDays <= STALE_LIMITS.min" @click="setStale(staleDays - 1)">−</button>
-              <input type="number" :min="STALE_LIMITS.min" :max="STALE_LIMITS.max" :value="staleDays" aria-label="Dias sem atualização" data-test="ps-stale-input" @change="onNumber($event, setStale)" />
-              <button type="button" aria-label="Aumentar" data-test="ps-stale-inc" :disabled="staleDays >= STALE_LIMITS.max" @click="setStale(staleDays + 1)">+</button>
-              <span>dias · de {{ STALE_LIMITS.min }} a {{ STALE_LIMITS.max }}</span>
+              <button type="button" :aria-label="tr('projectNotificationSettingsPanel.diminuir')" data-test="ps-stale-dec" :disabled="staleDays <= STALE_LIMITS.min" @click="setStale(staleDays - 1)">−</button>
+              <input type="number" :min="STALE_LIMITS.min" :max="STALE_LIMITS.max" :value="staleDays" :aria-label="tr('projectNotificationSettingsPanel.diasSemAtualizacao')" data-test="ps-stale-input" @change="onNumber($event, setStale)" />
+              <button type="button" :aria-label="tr('projectNotificationSettingsPanel.aumentar')" data-test="ps-stale-inc" :disabled="staleDays >= STALE_LIMITS.max" @click="setStale(staleDays + 1)">+</button>
+              <span>{{ tr('projectNotificationSettingsPanel.diasDeMinAMax', { min: STALE_LIMITS.min, max: STALE_LIMITS.max }) }}</span>
             </div>
           </article>
 
           <article class="ps-limit ps-limit--wide" :class="{ on: s.draft.value.taskUpdateDays !== null }" data-test="ps-limit-track">
             <header class="ps-track-head">
               <div>
-                <h6>Tarefa sem atualização</h6>
-                <p v-if="s.draft.value.taskUpdateDays !== null">Avisar quando uma atividade em execução ficar <b>{{ workdaysLabel(trackDays) }}</b> sem atualização de acompanhamento, contando a partir da data prevista de execução.</p>
-                <p v-else>Acompanhe se as atividades estão sendo atualizadas: avise quando uma atividade que já deveria estar em execução ficar sem registro de andamento.</p>
+                <h6>{{ tr('projectNotificationSettingsPanel.tarefaSemAtualizacao') }}</h6>
+                <p v-if="s.draft.value.taskUpdateDays !== null">{{ tr('projectNotificationSettingsPanel.avisarQuandoUmaAtividadeEm') }} <b>{{ workdaysLabel(trackDays) }}</b> {{ tr('projectNotificationSettingsPanel.semAtualizacaoDeAcompanhamentoContan') }}</p>
+                <p v-else>{{ tr('projectNotificationSettingsPanel.acompanheSeAsAtividadesEstao') }}</p>
               </div>
-              <ToggleSwitch :model-value="s.draft.value.taskUpdateDays !== null" :label="s.draft.value.taskUpdateDays !== null ? 'Ligado' : 'Desligado'" data-test="ps-track-toggle" @update:model-value="setTrack($event ? defaults.track : null)" />
+              <ToggleSwitch :model-value="s.draft.value.taskUpdateDays !== null" :label="s.draft.value.taskUpdateDays !== null ? tl('Ligado') : tl('Desligado')" data-test="ps-track-toggle" @update:model-value="setTrack($event ? defaults.track : null)" />
             </header>
 
             <template v-if="s.draft.value.taskUpdateDays !== null">
               <div class="ps-stepper" data-test="ps-track-stepper">
-                <button type="button" aria-label="Diminuir" data-test="ps-track-dec" :disabled="trackDays <= TASK_UPDATE_LIMITS.min" @click="setTrack(trackDays - 1)">−</button>
-                <input type="number" :min="TASK_UPDATE_LIMITS.min" :max="TASK_UPDATE_LIMITS.max" :value="trackDays" aria-label="Dias úteis sem atualização da atividade" data-test="ps-track-input" @change="onNumber($event, setTrack)" />
-                <button type="button" aria-label="Aumentar" data-test="ps-track-inc" :disabled="trackDays >= TASK_UPDATE_LIMITS.max" @click="setTrack(trackDays + 1)">+</button>
-                <span>dias úteis · de {{ TASK_UPDATE_LIMITS.min }} a {{ TASK_UPDATE_LIMITS.max }} · sábados e domingos não contam</span>
+                <button type="button" :aria-label="tr('projectNotificationSettingsPanel.diminuir')" data-test="ps-track-dec" :disabled="trackDays <= TASK_UPDATE_LIMITS.min" @click="setTrack(trackDays - 1)">−</button>
+                <input type="number" :min="TASK_UPDATE_LIMITS.min" :max="TASK_UPDATE_LIMITS.max" :value="trackDays" :aria-label="tr('projectNotificationSettingsPanel.diasUteisSemAtualizacaoDa')" data-test="ps-track-input" @change="onNumber($event, setTrack)" />
+                <button type="button" :aria-label="tr('projectNotificationSettingsPanel.aumentar')" data-test="ps-track-inc" :disabled="trackDays >= TASK_UPDATE_LIMITS.max" @click="setTrack(trackDays + 1)">+</button>
+                <span>{{ tr('projectNotificationSettingsPanel.diasUteisDeMinA', { min: TASK_UPDATE_LIMITS.min, max: TASK_UPDATE_LIMITS.max }) }}</span>
               </div>
 
               <div class="ps-rule" data-test="ps-track-rule">
-                <p><b>Como funciona.</b> Uma atividade prevista para começar ontem precisa, hoje, de uma atualização. Se não houve evolução, ela precisa de pelo menos uma anotação com o motivo ou de um impedimento cadastrado.</p>
-                <ul class="ps-counts" aria-label="O que conta como atualização">
-                  <li><i style="--cc: #2e9e6b" />Evolução do andamento (% concluído ou estado)</li>
-                  <li><i style="--cc: #3f5fae" />Anotação (diário da tarefa ou campo de anotações)</li>
-                  <li><i style="--cc: #e05a2b" />Impedimento registrado ou alterado (impacto)</li>
+                <p><b>{{ tr('projectNotificationSettingsPanel.comoFunciona') }}</b> {{ tr('projectNotificationSettingsPanel.umaAtividadePrevistaParaComecar') }}</p>
+                <ul class="ps-counts" :aria-label="tr('projectNotificationSettingsPanel.oQueContaComoAtualizacao')">
+                  <li><i style="--cc: #2e9e6b" />{{ tr('projectNotificationSettingsPanel.evolucaoDoAndamentoConcluidoOu') }}</li>
+                  <li><i style="--cc: #3f5fae" />{{ tr('projectNotificationSettingsPanel.anotacaoDiarioDaTarefaOu') }}</li>
+                  <li><i style="--cc: #e05a2b" />{{ tr('projectNotificationSettingsPanel.impedimentoRegistradoOuAlteradoImpac') }}</li>
                 </ul>
               </div>
 
               <div class="ps-preview" data-test="ps-track-preview">
                 <header>
-                  <h6>Atividades sem atualização agora</h6>
-                  <span v-if="s.preview.value" class="ps-count-pill" :class="{ ok: !s.preview.value.items.length }" data-test="ps-preview-count">{{ s.preview.value.items.length }} de {{ s.preview.value.inExecution }} em execução</span>
+                  <h6>{{ tr('projectNotificationSettingsPanel.atividadesSemAtualizacaoAgora') }}</h6>
+                  <span v-if="s.preview.value" class="ps-count-pill" :class="{ ok: !s.preview.value.items.length }" data-test="ps-preview-count">{{ tr('projectNotificationSettingsPanel.lengthDeInexecutionEmExecucao', { length: s.preview.value.items.length, inExecution: s.preview.value.inExecution }) }}</span>
                 </header>
                 <p v-if="s.previewError.value" class="ps-erro" role="alert" data-test="ps-preview-error">{{ s.previewError.value }}</p>
                 <div v-else-if="!s.preview.value" class="ps-mini-skeleton" aria-busy="true" data-test="ps-preview-loading"><i /><i /></div>
                 <p v-else-if="s.preview.value && !s.preview.value.items.length" class="ps-all-ok" data-test="ps-preview-empty">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
-                  {{ s.preview.value.inExecution ? 'Todas as atividades em execução estão acompanhadas.' : 'Nenhuma atividade em execução no momento.' }}
+                  {{ s.preview.value.inExecution ? tl('Todas as atividades em execução estão acompanhadas.') : tl('Nenhuma atividade em execução no momento.') }}
                 </p>
                 <ul v-else-if="s.preview.value" class="ps-pending" :class="{ loading: s.previewLoading.value }" data-test="ps-preview-list">
                   <li v-for="i in s.preview.value.items.slice(0, 8)" :key="i.taskId" data-test="ps-preview-item">
-                    <span class="ps-idle"><b>{{ i.idleWorkdays }}</b><small>{{ i.idleWorkdays === 1 ? 'dia útil' : 'dias úteis' }}</small></span>
+                    <span class="ps-idle"><b>{{ i.idleWorkdays }}</b><small>{{ i.idleWorkdays === 1 ? tl('dia útil') : tl('dias úteis') }}</small></span>
                     <span class="ps-pending-main">
                       <b>#{{ i.rowNumber }} {{ i.name }}</b>
                       <small>
-                        <template v-if="i.resources">{{ i.resources }} · </template>previsto desde {{ shortDate(i.start) }} ·
-                        {{ i.lastUpdate ? `última atualização em ${shortDate(i.lastUpdate)}` : 'nunca atualizada' }} · {{ i.percentComplete }}%
+                        <template v-if="i.resources">{{ i.resources }} · </template>{{ tr('projectNotificationSettings.plannedSince', { date: shortDate(i.start) }) }} ·
+                        {{ i.lastUpdate ? tr('projectNotificationSettings.lastUpdateOn', { date: shortDate(i.lastUpdate) }) : tr('projectNotificationSettings.neverUpdated') }} · {{ i.percentComplete }}%
                       </small>
                     </span>
                   </li>
-                  <li v-if="s.preview.value.items.length > 8" class="ps-more">… e mais {{ s.preview.value.items.length - 8 }} atividade(s)</li>
+                  <li v-if="s.preview.value.items.length > 8" class="ps-more">{{ tr('projectNotificationSettingsPanel.eMaisNAtividadeS', { n: s.preview.value.items.length - 8 }) }}</li>
                 </ul>
               </div>
 
               <div class="ps-send">
-                <p>O lembrete é enviado <b>uma vez por dia útil, pela manhã</b>, aos grupos que recebem o tipo <b>Tarefas</b>, e as atividades também aparecem no sino de alertas.</p>
+                <p>{{ tr('projectNotificationSettingsPanel.oLembreteEEnviado') }} <b>{{ tr('projectNotificationSettingsPanel.umaVezPorDiaUtil') }}</b>{{ tr('projectNotificationSettingsPanel.aosGruposQueRecebemO') }} <b>{{ tr('common.tarefas2') }}</b>{{ tr('projectNotificationSettingsPanel.eAsAtividadesTambemAparecem') }}</p>
                 <div class="ps-send-actions">
-                  <button type="button" class="app-btn app-btn--outline" data-test="ps-send" :disabled="s.sending.value || !!sendBlockedReason" :title="sendBlockedReason" @click="s.sendReminder">{{ s.sending.value ? 'Enviando...' : 'Enviar lembrete agora' }}</button>
+                  <button type="button" class="app-btn app-btn--outline" data-test="ps-send" :disabled="s.sending.value || !!sendBlockedReason" :title="sendBlockedReason" @click="s.sendReminder">{{ s.sending.value ? tl('Enviando...') : tl('Enviar lembrete agora') }}</button>
                   <small v-if="sendBlockedReason" class="ps-fine" data-test="ps-send-blocked">{{ sendBlockedReason }}</small>
                 </div>
                 <p v-if="s.sendError.value" class="ps-erro" role="alert" data-test="ps-send-error">{{ s.sendError.value }}</p>
                 <p v-else-if="s.sendResult.value" class="ps-send-result" :class="{ bad: s.sendResult.value.skipped || s.sendResult.value.failed > 0 }" role="status" data-test="ps-send-result">
-                  <template v-if="s.sendResult.value.skipped">Não enviado: {{ s.sendResult.value.skipReason }}</template>
-                  <template v-else>✓ Lembrete enviado para {{ s.sendResult.value.delivered }} de {{ s.sendResult.value.recipients }} destinatário(s) com {{ s.sendResult.value.tasks }} atividade(s).<template v-if="s.sendResult.value.failed"> {{ s.sendResult.value.failed }} falharam.</template></template>
+                  <template v-if="s.sendResult.value.skipped">{{ tr('projectNotificationSettingsPanel.naoEnviadoSkipreason', { skipReason: s.sendResult.value.skipReason }) }}</template>
+                  <template v-else>{{ tr('projectNotificationSettingsPanel.lembreteEnviadoParaDeliveredDe', { delivered: s.sendResult.value.delivered, recipients: s.sendResult.value.recipients, tasks: s.sendResult.value.tasks }) }}<template v-if="s.sendResult.value.failed">{{ ' ' + tr('projectNotificationSettingsPanel.failedFalharam', { failed: s.sendResult.value.failed }) }}</template></template>
                 </p>
               </div>
             </template>
@@ -208,12 +210,12 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
 
       <!-- Barra de salvar -->
       <div class="ps-bar" :class="{ dirty: s.dirty.value }" data-test="ps-bar" role="status">
-        <span v-if="s.dirty.value" class="ps-bar-msg"><i />Alterações não salvas</span>
+        <span v-if="s.dirty.value" class="ps-bar-msg"><i />{{ tr('projectNotificationSettingsPanel.alteracoesNaoSalvas') }}</span>
         <span v-else-if="s.notice.value" class="ps-bar-msg ok" data-test="ps-notice">✓ {{ s.notice.value }}</span>
-        <span v-else class="ps-bar-msg muted">{{ saved.isDefault ? 'Usando a configuração padrão.' : 'Tudo salvo.' }}</span>
+        <span v-else class="ps-bar-msg muted">{{ saved.isDefault ? tl('Usando a configuração padrão.') : tl('Tudo salvo.') }}</span>
         <span class="ps-bar-actions">
-          <button type="button" class="app-btn app-btn--outline" data-test="ps-discard" :disabled="!s.dirty.value || s.saving.value" @click="s.discard">Descartar</button>
-          <button type="button" class="app-btn app-btn--primary" data-test="ps-save" :disabled="!s.dirty.value || s.saving.value" @click="s.save">{{ s.saving.value ? 'Salvando...' : 'Salvar configuração' }}</button>
+          <button type="button" class="app-btn app-btn--outline" data-test="ps-discard" :disabled="!s.dirty.value || s.saving.value" @click="s.discard">{{ tr('projectNotificationSettingsPanel.descartar') }}</button>
+          <button type="button" class="app-btn app-btn--primary" data-test="ps-save" :disabled="!s.dirty.value || s.saving.value" @click="s.save">{{ s.saving.value ? tl('Salvando...') : tl('Salvar configuração') }}</button>
         </span>
       </div>
     </template>
@@ -239,7 +241,7 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
 .ps-link-btn { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.45rem 1rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: #fff; cursor: pointer; background: #ffffff1f; border: 1px solid #ffffff40; border-radius: var(--radius-pill); transition: background var(--dur-1) var(--ease); }
 .ps-link-btn:hover { background: #ffffff38; }
 
-.ps-warn { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0; padding: 0.7rem 1rem; font-size: var(--fs-sm); color: #7a5200; background: #fdf3d6; border: 1px solid #f0d9b3; border-radius: var(--radius-md); }
+.ps-warn { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0; padding: 0.7rem 1rem; font-size: var(--fs-sm); color: var(--t-warn-fg); background: var(--t-warn-bg); border: 1px solid var(--t-warn-bd); border-radius: var(--radius-md); }
 .ps-warn svg { flex: none; margin-top: 0.15rem; }
 .ps-inline-link { padding: 0; font: inherit; font-weight: 700; color: var(--c-primary); text-decoration: underline; cursor: pointer; background: none; border: 0; }
 
@@ -294,14 +296,14 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
 .ps-counts i { width: 0.6rem; height: 0.6rem; background: var(--cc); border-radius: 3px; }
 .ps-preview { display: flex; flex-direction: column; gap: 0.5rem; }
 .ps-preview > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.ps-count-pill { padding: 0.15rem 0.7rem; font-size: var(--fs-xs); font-weight: 800; color: #8a5a00; background: #fdefc9; border-radius: var(--radius-pill); }
-.ps-count-pill.ok { color: #1d7a50; background: #e8f6ef; }
-.ps-all-ok { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.7rem 1rem; font-size: var(--fs-sm); font-weight: 600; color: #1d7a50; background: #e8f6ef; border-radius: 12px; }
+.ps-count-pill { padding: 0.15rem 0.7rem; font-size: var(--fs-xs); font-weight: 800; color: var(--t-warn-fg); background: var(--t-warn-bg); border-radius: var(--radius-pill); }
+.ps-count-pill.ok { color: var(--t-ok-fg); background: var(--t-ok-bg); }
+.ps-all-ok { display: flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.7rem 1rem; font-size: var(--fs-sm); font-weight: 600; color: var(--t-ok-fg); background: var(--t-ok-bg); border-radius: 12px; }
 .ps-pending { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; transition: opacity var(--dur-1) var(--ease); }
 .ps-pending.loading { opacity: 0.55; }
 .ps-pending li { display: flex; align-items: center; gap: 0.8rem; padding: 0.55rem 0.8rem; background: var(--c-surface); border: 1px solid color-mix(in srgb, #e8a013 40%, var(--c-border)); border-left: 4px solid #e8a013; border-radius: 12px; }
 .ps-pending li.ps-more { justify-content: center; font-size: var(--fs-xs); color: var(--c-text-muted); background: none; border: 1px dashed var(--c-border-strong); }
-.ps-idle { display: flex; flex: none; flex-direction: column; align-items: center; width: 3.6rem; line-height: 1.1; color: #8a5a00; }
+.ps-idle { display: flex; flex: none; flex-direction: column; align-items: center; width: 3.6rem; line-height: 1.1; color: var(--t-warn-fg); }
 .ps-idle b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .ps-idle small { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .ps-pending-main { display: flex; flex-direction: column; min-width: 0; font-size: var(--fs-sm); }
@@ -312,8 +314,8 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
 .ps-send { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.7rem; border-top: 1px solid var(--c-border); }
 .ps-send > p { margin: 0; font-size: var(--fs-xs); color: var(--c-text-muted); }
 .ps-send-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.ps-send-result { margin: 0; padding: 0.55rem 0.9rem; font-size: var(--fs-sm); font-weight: 600; color: #1d7a50; background: #e8f6ef; border-radius: 12px; }
-.ps-send-result.bad { color: #7a5200; background: #fdf3d6; }
+.ps-send-result { margin: 0; padding: 0.55rem 0.9rem; font-size: var(--fs-sm); font-weight: 600; color: var(--t-ok-fg); background: var(--t-ok-bg); border-radius: 12px; }
+.ps-send-result.bad { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .ps-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .ps-stepper button { display: inline-flex; align-items: center; justify-content: center; width: 2.1rem; height: 2.1rem; font: inherit; font-size: 1.1rem; font-weight: 700; color: var(--c-primary); cursor: pointer; background: var(--c-surface); border: 1px solid var(--c-primary-200); border-radius: 10px; }
 .ps-stepper button:hover:not(:disabled) { color: #fff; background: var(--c-primary); }
@@ -324,9 +326,9 @@ const onNumber = (e: Event, set: (v: number) => void) => set(Number((e.target as
 
 .ps-bar { position: sticky; bottom: 0.75rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; padding: 0.7rem 1rem; background: color-mix(in srgb, var(--c-surface) 92%, transparent); backdrop-filter: blur(10px); border: 1px solid var(--c-border); border-radius: 16px; box-shadow: 0 12px 28px -18px #15151570; transition: border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
 .ps-bar.dirty { border-color: #e8a013; box-shadow: 0 12px 28px -14px #e8a01399; }
-.ps-bar-msg { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--fs-sm); font-weight: 700; color: #8a5a00; }
+.ps-bar-msg { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--fs-sm); font-weight: 700; color: var(--t-warn-fg); }
 .ps-bar-msg i { width: 0.55rem; height: 0.55rem; background: #e8a013; border-radius: 50%; animation: ps-pulse 1.6s ease-out infinite; }
-.ps-bar-msg.ok { color: #1d7a50; }
+.ps-bar-msg.ok { color: var(--t-ok-fg); }
 .ps-bar-msg.muted { font-weight: 500; color: var(--c-text-faint); }
 .ps-bar-actions { display: inline-flex; gap: 0.5rem; }
 @keyframes ps-pulse { 0% { box-shadow: 0 0 0 0 #e8a01399; } 100% { box-shadow: 0 0 0 0.5rem #e8a01300; } }

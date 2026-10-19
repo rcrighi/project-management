@@ -1,7 +1,6 @@
 import type { DependencyType, ScheduleTask } from './Schedule'
 import {
-  WEEKDAY_INITIALS, MONTHS_SHORT, addDays, dayOfWeek, daysInMonth, diffDays, isWeekend, mondayOf, monthLabel, monthStart,
-} from './dates'
+  MONTHS_SHORT, addDays, dayOfWeek, daysInMonth, diffDays, isWeekend, mondayOf, monthLabel, monthStart, weekdayInitial } from './dates'
 
 /** Regras de dias não trabalhados do projeto; por padrão sábado e domingo. */
 export interface DayOffRules { isOff: (iso: string) => boolean; isHoliday?: (iso: string) => boolean }
@@ -70,7 +69,7 @@ export function buildTimeline(tasks: ScheduleTask[], zoom: Zoom, today: string, 
       else top.push({ label, x: i * pixelsPerDay, width: pixelsPerDay })
 
       if (zoom === 'day') {
-        bottom.push({ label: `${WEEKDAY_INITIALS[dayOfWeek(iso)]} ${Number(iso.slice(8, 10))}`, x: i * pixelsPerDay, width: pixelsPerDay, weekend: rules.isOff(iso) })
+        bottom.push({ label: `${weekdayInitial(dayOfWeek(iso))} ${Number(iso.slice(8, 10))}`, x: i * pixelsPerDay, width: pixelsPerDay, weekend: rules.isOff(iso) })
         if (rules.isOff(iso)) weekends.push({ x: i * pixelsPerDay, width: pixelsPerDay, holiday: rules.isHoliday?.(iso) ?? false })
       } else if (dayOfWeek(iso) === 1) {
         bottom.push({ label: `${iso.slice(8, 10)}/${iso.slice(5, 7)}`, x: i * pixelsPerDay, width: 7 * pixelsPerDay })

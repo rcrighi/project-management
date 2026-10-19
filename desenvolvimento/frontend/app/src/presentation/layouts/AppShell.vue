@@ -4,11 +4,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { container } from '@/infrastructure/di/container'
 import simbolo from '../assets/simbolo.png'
 import DeadlineAlertsBell from '../components/DeadlineAlertsBell.vue'
+import PreferencesMenu from '../components/PreferencesMenu.vue'
 import UserNotificationsBell from '../components/UserNotificationsBell.vue'
+import { useI18n } from '../i18n'
 import { useAppIdentity } from '../composables/useAppIdentity'
 import { useSidebar } from '../composables/useSidebar'
 
 defineProps<{ activeNav?: string }>()
+const { tr } = useI18n()
 const router = useRouter()
 const route = useRoute()
 /** Em telas estreitas o menu é uma gaveta sobre o conteúdo. */
@@ -30,10 +33,10 @@ onMounted(async () => {
 const stroke = { fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' } as const
 // Itens do menu lateral; apenas "inicio" tem tela implementada por enquanto.
 const items = [
-  { key: 'inicio', title: 'Início', to: '/home', paths: ['M3 11l9-7 9 7', 'M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9'] },
-  { key: 'projetos', title: 'Projetos', to: '/projetos', paths: ['M10 10.5 8 13l2 2.5', 'm14 10.5 2 2.5-2 2.5', 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'] },
-  { key: 'ia', title: 'IA', to: '/ia', paths: ['M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z', 'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z', 'M5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z'] },
-  { key: 'usuarios', title: 'Usuários', paths: ['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M2.5 20a6.5 6.5 0 0 1 13 0', 'M16 4.3a3.5 3.5 0 0 1 0 6.4', 'M18 14.2a6.5 6.5 0 0 1 3.5 5.8'] },
+  { key: 'inicio', title: 'nav.home', to: '/home', paths: ['M3 11l9-7 9 7', 'M5 10v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9'] },
+  { key: 'projetos', title: 'nav.projects', to: '/projetos', paths: ['M10 10.5 8 13l2 2.5', 'm14 10.5 2 2.5-2 2.5', 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'] },
+  { key: 'ia', title: 'nav.ai', to: '/ia', paths: ['M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z', 'M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z', 'M5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z'] },
+  { key: 'usuarios', title: 'nav.users', paths: ['M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M2.5 20a6.5 6.5 0 0 1 13 0', 'M16 4.3a3.5 3.5 0 0 1 0 6.4', 'M18 14.2a6.5 6.5 0 0 1 3.5 5.8'] },
 ]
 
 function logout() {
@@ -45,7 +48,7 @@ function logout() {
 <template>
   <div class="app-shell">
     <header class="app-header">
-      <button class="header-icon-btn header-menu-btn" type="button" aria-label="Abrir menu" :aria-expanded="mobileOpen" data-test="mobile-menu" @click="mobileOpen = !mobileOpen">
+      <button class="header-icon-btn header-menu-btn" type="button" :aria-label="tr('shell.openMenu')" :aria-expanded="mobileOpen" data-test="mobile-menu" @click="mobileOpen = !mobileOpen">
         <svg width="22" height="22" viewBox="0 0 24 24" v-bind="stroke"><path d="M4 6h16" /><path d="M4 12h16" /><path d="M4 18h16" /></svg>
       </button>
       <div class="kronyx-brand">
@@ -55,44 +58,42 @@ function logout() {
       <div class="header-actions">
         <DeadlineAlertsBell />
         <UserNotificationsBell />
-        <button class="header-icon-btn" title="Sair" data-test="logout" @click="logout">
+        <button class="header-icon-btn" :title="tr('shell.logout')" data-test="logout" @click="logout">
           <svg width="18" height="18" viewBox="0 0 24 24" v-bind="stroke"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></svg>
         </button>
-        <button class="header-icon-btn" title="Idioma">
-          <svg width="18" height="18" viewBox="0 0 24 24" v-bind="stroke"><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a15 15 0 0 1 0 18" /><path d="M12 3a15 15 0 0 0 0 18" /></svg>
-        </button>
-        <span class="header-version">Versão: 2027</span>
+        <PreferencesMenu />
+        <span class="header-version">{{ tr('shell.version', { v: '2027' }) }}</span>
       </div>
     </header>
 
     <div class="app-shell-body">
       <div v-if="mobileOpen" class="sidebar-backdrop" @click="mobileOpen = false" />
       <aside class="app-sidebar" :class="{ 'is-expanded': wide, 'is-mobile-open': mobileOpen }" data-test="sidebar">
-        <button class="sidebar-collapse-btn" :title="expanded ? 'Recolher menu' : 'Expandir menu'" :aria-label="expanded ? 'Recolher menu' : 'Expandir menu'" :aria-expanded="expanded" data-test="sidebar-toggle" @click="toggleSidebar">
+        <button class="sidebar-collapse-btn" :title="expanded ? tr('shell.collapse') : tr('shell.expand')" :aria-label="expanded ? tr('shell.collapse') : tr('shell.expand')" :aria-expanded="expanded" data-test="sidebar-toggle" @click="toggleSidebar">
           <svg width="20" height="20" viewBox="0 0 24 24" v-bind="stroke" :class="{ 'is-flipped': !expanded }"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="M14 10l-2 2 2 2" /></svg>
         </button>
         <nav class="sidebar-nav">
           <template v-for="item in items" :key="item.key">
-            <RouterLink v-if="item.to" :to="item.to" class="sidebar-nav-btn" :class="{ 'is-active': activeNav === item.key }" :title="item.title" :data-test="`nav-${item.key}`">
+            <RouterLink v-if="item.to" :to="item.to" class="sidebar-nav-btn" :class="{ 'is-active': activeNav === item.key }" :title="tr(item.title)" :data-test="`nav-${item.key}`">
               <svg width="22" height="22" viewBox="0 0 24 24" v-bind="stroke"><path v-for="d in item.paths" :key="d" :d="d" /></svg>
-              <span v-if="wide" class="sidebar-nav-label">{{ item.title }}</span>
+              <span v-if="wide" class="sidebar-nav-label">{{ tr(item.title) }}</span>
             </RouterLink>
-            <button v-else class="sidebar-nav-btn" :title="item.title" :data-test="`nav-${item.key}`">
+            <button v-else class="sidebar-nav-btn" :title="tr(item.title)" :data-test="`nav-${item.key}`">
               <svg width="22" height="22" viewBox="0 0 24 24" v-bind="stroke"><path v-for="d in item.paths" :key="d" :d="d" /></svg>
-              <span v-if="wide" class="sidebar-nav-label">{{ item.title }}</span>
+              <span v-if="wide" class="sidebar-nav-label">{{ tr(item.title) }}</span>
             </button>
           </template>
         </nav>
-        <RouterLink to="/configuracoes" class="sidebar-nav-btn" :class="{ 'is-active': activeNav === 'configuracoes' }" title="Configurações" data-test="nav-configuracoes">
+        <RouterLink to="/configuracoes" class="sidebar-nav-btn" :class="{ 'is-active': activeNav === 'configuracoes' }" :title="tr('nav.settings')" data-test="nav-configuracoes">
           <svg width="22" height="22" viewBox="0 0 24 24" v-bind="stroke"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.4 7.4 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.76.66 1.64 1.17 2.6 1.5l.5 2.6h4l.5-2.6a7.4 7.4 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4z" /></svg>
-          <span v-if="wide" class="sidebar-nav-label">Configurações</span>
+          <span v-if="wide" class="sidebar-nav-label">{{ tr('nav.settings') }}</span>
         </RouterLink>
       </aside>
       <main class="app-shell-content"><slot /></main>
     </div>
 
     <footer class="app-footer">
-      <span>Copyright © 2026 <span class="text-brand">Kronyx</span>. Todos os direitos reservados.</span>
+      <span>{{ tr('shell.copyright') }}</span>
       <span class="app-footer-logo">Automate &nbsp;|&nbsp; Augment &nbsp;|&nbsp; Accelerate</span>
     </footer>
   </div>

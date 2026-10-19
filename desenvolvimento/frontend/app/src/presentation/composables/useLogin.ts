@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { translate } from '../i18n'
 import type { Container } from '@/infrastructure/di/container'
 
 type LoginDeps = Pick<Container, 'login' | 'endpointSettings'>
@@ -16,7 +17,7 @@ export function useLogin(deps: LoginDeps) {
       await deps.login.execute(login, password)
       return true
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Erro inesperado.'
+      error.value = e instanceof Error ? e.message : translate('login.unexpected')
       return false
     } finally {
       loading.value = false
@@ -26,7 +27,7 @@ export function useLogin(deps: LoginDeps) {
   function restoreEndpoint() {
     deps.endpointSettings.restoreDefault()
     error.value = null
-    info.value = 'Endpoint padrão restaurado.'
+    info.value = translate('login.endpointRestored')
   }
 
   return { loading, error, info, submit, restoreEndpoint }

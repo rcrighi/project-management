@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { formatBR } from '@/domain/schedules/dates'
 import {
@@ -8,6 +9,7 @@ import {
 import type { Schedule } from '@/domain/schedules/Schedule'
 import { formatDuration } from '@/domain/schedules/ScheduleRules'
 import type { ImportMode, useScheduleImport } from '../composables/useScheduleImport'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; schedule: Schedule | null; importer: ReturnType<typeof useScheduleImport> }>()
 const emit = defineEmits<{ close: []; import: [result: ImportResult, mode: ImportMode] }>()
@@ -19,10 +21,10 @@ const exportError = ref('')
 const taskCount = computed(() => props.schedule?.tasks.length ?? 0)
 
 const FORMATS: { id: ExportFormat; title: string; text: string; exts: string; tone: string; glyph: string }[] = [
-  { id: 'msproject', title: 'MS Project', text: 'XML do Project com hierarquia, predecessoras (FS, SS, FF, SF), defasagens, recursos e % concluído. Abre no MS Project, ProjectLibre e similares.', exts: '.xml', tone: 'var(--tone-green)', glyph: 'P' },
-  { id: 'xlsx', title: 'Excel', text: 'Planilha formatada com todas as colunas do cronograma, pronta para filtros, tabelas dinâmicas e gráficos.', exts: '.xlsx', tone: 'var(--tone-blue)', glyph: 'X' },
-  { id: 'csv', title: 'CSV', text: 'Texto separado por ponto e vírgula, com acentuação correta no Excel em português. Ideal para integrar com outros sistemas.', exts: '.csv', tone: 'var(--tone-amber)', glyph: 'C' },
-  { id: 'ics', title: 'iCalendar', text: 'Um evento de dia inteiro por tarefa, para ver o cronograma no Google Agenda, Outlook ou Apple Calendar.', exts: '.ics', tone: 'var(--tone-rose)', glyph: 'i' },
+  { id: 'msproject', title: 'MS Project', text: tl('XML do Project com hierarquia, predecessoras (FS, SS, FF, SF), defasagens, recursos e % concluído. Abre no MS Project, ProjectLibre e similares.'), exts: '.xml', tone: 'var(--tone-green)', glyph: 'P' },
+  { id: 'xlsx', title: 'Excel', text: tl('Planilha formatada com todas as colunas do cronograma, pronta para filtros, tabelas dinâmicas e gráficos.'), exts: '.xlsx', tone: 'var(--tone-blue)', glyph: 'X' },
+  { id: 'csv', title: 'CSV', text: tl('Texto separado por ponto e vírgula, com acentuação correta no Excel em português. Ideal para integrar com outros sistemas.'), exts: '.csv', tone: 'var(--tone-amber)', glyph: 'C' },
+  { id: 'ics', title: 'iCalendar', text: tl('Um evento de dia inteiro por tarefa, para ver o cronograma no Google Agenda, Outlook ou Apple Calendar.'), exts: '.ics', tone: 'var(--tone-rose)', glyph: 'i' },
 ]
 
 function download(name: string, mime: string, data: string | Uint8Array) {
@@ -44,7 +46,7 @@ function exportAs(format: ExportFormat) {
     download(file.filename, file.mime, file.data)
     exported.value = format
   } catch (e) {
-    exportError.value = e instanceof Error ? e.message : 'Não foi possível gerar o arquivo.'
+    exportError.value = e instanceof Error ? e.message : tl('Não foi possível gerar o arquivo.')
   }
 }
 
@@ -66,10 +68,10 @@ async function pick(file: File | undefined) {
   props.importer.reset()
   try {
     detectFormat(file.name)
-    if (file.size > 15 * 1024 * 1024) throw new Error('O arquivo é grande demais (limite de 15 MB).')
+    if (file.size > 15 * 1024 * 1024) throw new Error(tl('O arquivo é grande demais (limite de 15 MB).'))
     result.value = await parseImport(file.name, new Uint8Array(await file.arrayBuffer()))
   } catch (e) {
-    parseError.value = e instanceof Error ? e.message : 'Não foi possível ler o arquivo.'
+    parseError.value = e instanceof Error ? e.message : tl('Não foi possível ler o arquivo.')
   } finally {
     parsing.value = false
   }
@@ -117,22 +119,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <Teleport to="body">
     <div v-if="open" class="ix-backdrop" data-test="interchange-panel" @click.self="requestClose">
-      <div class="ix" role="dialog" aria-modal="true" aria-label="Importar e exportar cronograma">
+      <div class="ix" role="dialog" aria-modal="true" :aria-label="tr('scheduleInterchangePanel.importarEExportarCronograma')">
         <header class="ix-head">
           <div>
-            <p class="ix-eyebrow">Intercâmbio de dados</p>
-            <h2>Importar e exportar</h2>
-            <p class="ix-sub">Traga cronogramas de outras ferramentas ou leve o seu para onde precisar.</p>
+            <p class="ix-eyebrow">{{ tr('scheduleInterchangePanel.intercambioDeDados') }}</p>
+            <h2>{{ tr('scheduleInterchangePanel.importarEExportar') }}</h2>
+            <p class="ix-sub">{{ tr('scheduleInterchangePanel.tragaCronogramasDeOutrasFerramentas') }}</p>
           </div>
-          <button type="button" class="ix-x" aria-label="Fechar" data-test="interchange-close" :disabled="importer.running.value" @click="requestClose">
+          <button type="button" class="ix-x" :aria-label="tr('common.fechar')" data-test="interchange-close" :disabled="importer.running.value" @click="requestClose">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
           <div class="ix-tabs" role="tablist">
             <button type="button" role="tab" class="ix-tab" :class="{ 'is-on': tab === 'export' }" :aria-selected="tab === 'export'" data-test="tab-export" @click="tab = 'export'">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="m7 8 5-5 5 5" /><path d="M5 21h14" /></svg>Exportar
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /><path d="m7 8 5-5 5 5" /><path d="M5 21h14" /></svg>{{ tr('scheduleInterchangePanel.exportar') }}
             </button>
             <button type="button" role="tab" class="ix-tab" :class="{ 'is-on': tab === 'import' }" :aria-selected="tab === 'import'" data-test="tab-import" @click="tab = 'import'">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>Importar
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>{{ tr('scheduleInterchangePanel.importar') }}
             </button>
           </div>
         </header>
@@ -142,7 +144,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <p class="ix-strip">
             <strong>{{ taskCount }}</strong> {{ taskCount === 1 ? 'tarefa' : 'tarefas' }}
             <template v-if="schedule?.start"> · {{ formatBR(schedule.start) }} a {{ formatBR(schedule.finish) }}</template>
-            · escolha o formato do arquivo
+            {{ tr('scheduleInterchangePanel.escolhaOFormatoDoArquivo') }}
           </p>
           <div class="ix-grid">
             <article v-for="f in FORMATS" :key="f.id" class="fmt" :class="{ 'is-done': exported === f.id }" :style="{ '--tone': f.tone }">
@@ -153,14 +155,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               </div>
               <button type="button" class="fmt-btn" :data-test="`export-${f.id}`" :disabled="!taskCount" @click="exportAs(f.id)">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 21h14" /></svg>
-                {{ exported === f.id ? 'Baixado — baixar de novo' : 'Baixar' }}
+                {{ exported === f.id ? tl('Baixado — baixar de novo') : tl('Baixar') }}
               </button>
             </article>
           </div>
           <p v-if="exportError" class="ix-alert ix-alert--bad" role="alert">{{ exportError }}</p>
-          <p v-else-if="exported" class="ix-alert ix-alert--ok" role="status" data-test="export-done">Arquivo {{ FORMAT_LABELS[exported] }} gerado. Confira a pasta de downloads.</p>
-          <p v-if="!taskCount" class="ix-note">Adicione tarefas ao cronograma para poder exportar.</p>
-          <p class="ix-note">O formato binário <strong>.mpp</strong> é proprietário: exportamos o <strong>XML do Project</strong>, que o MS Project abre direto (Arquivo → Abrir) e pode salvar como .mpp.</p>
+          <p v-else-if="exported" class="ix-alert ix-alert--ok" role="status" data-test="export-done">{{ tr('scheduleInterchangePanel.arquivoNGeradoConfiraA', { n: FORMAT_LABELS[exported] }) }}</p>
+          <p v-if="!taskCount" class="ix-note">{{ tr('scheduleInterchangePanel.adicioneTarefasAoCronogramaPara') }}</p>
+          <p class="ix-note">{{ tr('scheduleInterchangePanel.oFormatoBinario') }} <strong>{{ tr('scheduleInterchangePanel.mpp') }}</strong> {{ tr('scheduleInterchangePanel.eProprietarioExportamosO') }} <strong>{{ tr('scheduleInterchangePanel.xmlDoProject') }}</strong>{{ tr('scheduleInterchangePanel.queOMsProjectAbre') }}</p>
         </section>
 
         <!-- IMPORTAR -->
@@ -168,39 +170,39 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <!-- concluída -->
           <div v-if="importer.finished.value" class="done" data-test="import-done">
             <span class="done-ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>
-            <h3>Importação concluída</h3>
-            <p><strong>{{ result?.tasks.length }}</strong> tarefas foram {{ mode === 'replace' ? 'importadas no lugar do cronograma anterior' : 'adicionadas ao final do cronograma' }}.</p>
+            <h3>{{ tr('scheduleInterchangePanel.importacaoConcluida') }}</h3>
+            <p><strong>{{ result?.tasks.length }}</strong> {{ mode === 'replace' ? tr('scheduleInterchange.importedReplace') : tr('scheduleInterchange.importedAppend') }}</p>
             <ul v-if="importer.warnings.value.length" class="ix-warns" data-test="import-run-warnings">
               <li v-for="(w, i) in importer.warnings.value" :key="i">{{ w }}</li>
             </ul>
-            <div class="ix-actions"><button type="button" class="ix-btn ix-btn--primary" data-test="import-close" @click="emit('close')">Ver cronograma</button></div>
+            <div class="ix-actions"><button type="button" class="ix-btn ix-btn--primary" data-test="import-close" @click="emit('close')">{{ tr('scheduleInterchangePanel.verCronograma') }}</button></div>
           </div>
 
           <!-- em andamento -->
           <div v-else-if="importer.running.value" class="run" data-test="import-running">
-            <h3>Importando…</h3>
-            <p class="run-stage">{{ importer.stage.value || 'Preparando' }}</p>
+            <h3>{{ tr('scheduleInterchangePanel.importando') }}</h3>
+            <p class="run-stage">{{ importer.stage.value || tl('Preparando') }}</p>
             <div class="bar" role="progressbar" :aria-valuenow="progress" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${progress}%` }" /></div>
             <p class="run-pct">{{ progress }}%</p>
-            <button type="button" class="ix-btn" data-test="import-cancel" @click="importer.cancel()">Cancelar</button>
+            <button type="button" class="ix-btn" data-test="import-cancel" @click="importer.cancel()">{{ tr('common.cancelar') }}</button>
           </div>
 
           <template v-else>
-            <p v-if="importer.error.value" class="ix-alert ix-alert--bad" role="alert" data-test="import-error">{{ importer.error.value }} As tarefas já criadas permanecem no cronograma.</p>
+            <p v-if="importer.error.value" class="ix-alert ix-alert--bad" role="alert" data-test="import-error">{{ tr('scheduleInterchangePanel.valueAsTarefasJaCriadas', { value: importer.error.value }) }}</p>
 
             <!-- escolher arquivo -->
             <div v-if="!result" class="drop" :class="{ 'is-over': dragging, 'is-busy': parsing }" data-test="dropzone"
               @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent="onDrop"
             >
               <span class="drop-ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M12 17v-6" /><path d="m9.5 13.5 2.5-2.5 2.5 2.5" /></svg></span>
-              <h3>{{ parsing ? 'Lendo o arquivo…' : 'Arraste o arquivo aqui' }}</h3>
-              <p>ou</p>
-              <button type="button" class="ix-btn ix-btn--primary" data-test="pick-file" :disabled="parsing" @click="fileInput?.click()">Escolher arquivo</button>
+              <h3>{{ parsing ? 'Lendo o arquivo…' : tl('Arraste o arquivo aqui') }}</h3>
+              <p>{{ tr('scheduleInterchangePanel.ou') }}</p>
+              <button type="button" class="ix-btn ix-btn--primary" data-test="pick-file" :disabled="parsing" @click="fileInput?.click()">{{ tr('scheduleInterchangePanel.escolherArquivo') }}</button>
               <input ref="fileInput" type="file" class="sr" :accept="IMPORT_ACCEPT" data-test="file-input" @change="onFile">
-              <ul class="chips" aria-label="Formatos aceitos">
-                <li>MS Project <code>.xml</code></li><li>Excel <code>.xlsx</code></li><li>CSV <code>.csv</code></li><li>iCalendar <code>.ics</code></li>
+              <ul class="chips" :aria-label="tr('scheduleInterchangePanel.formatosAceitos')">
+                <li>{{ tr('scheduleInterchangePanel.msProject') }} <code>{{ tr('scheduleInterchangePanel.xml') }}</code></li><li>{{ tr('scheduleInterchangePanel.excel') }} <code>{{ tr('scheduleInterchangePanel.xlsx') }}</code></li><li>CSV <code>{{ tr('scheduleInterchangePanel.csv') }}</code></li><li>{{ tr('scheduleInterchangePanel.icalendar') }} <code>{{ tr('scheduleInterchangePanel.ics') }}</code></li>
               </ul>
-              <button type="button" class="ix-link" data-test="download-template" @click="downloadTemplate">Baixar modelo CSV</button>
+              <button type="button" class="ix-link" data-test="download-template" @click="downloadTemplate">{{ tr('scheduleInterchangePanel.baixarModeloCsv') }}</button>
             </div>
             <p v-if="parseError" class="ix-alert ix-alert--bad" role="alert" data-test="parse-error">{{ parseError }}</p>
 
@@ -209,31 +211,31 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <div class="file">
                 <span class="file-name" :title="fileName">{{ fileName }}</span>
                 <span class="file-fmt">{{ FORMAT_LABELS[result.format] }}</span>
-                <button type="button" class="ix-link" data-test="change-file" @click="clearFile">Trocar arquivo</button>
+                <button type="button" class="ix-link" data-test="change-file" @click="clearFile">{{ tr('scheduleInterchangePanel.trocarArquivo') }}</button>
               </div>
               <dl class="kpis">
-                <div><dt>Tarefas</dt><dd data-test="kpi-total">{{ summary.total }}</dd></div>
-                <div><dt>Fases</dt><dd>{{ summary.phases }}</dd></div>
-                <div><dt>Marcos</dt><dd>{{ summary.milestones }}</dd></div>
-                <div><dt>Com predecessoras</dt><dd>{{ summary.withDependencies }}</dd></div>
+                <div><dt>{{ tr('common.tarefas2') }}</dt><dd data-test="kpi-total">{{ summary.total }}</dd></div>
+                <div><dt>{{ tr('scheduleInterchangePanel.fases') }}</dt><dd>{{ summary.phases }}</dd></div>
+                <div><dt>{{ tr('scheduleInterchangePanel.marcos') }}</dt><dd>{{ summary.milestones }}</dd></div>
+                <div><dt>{{ tr('scheduleInterchangePanel.comPredecessoras') }}</dt><dd>{{ summary.withDependencies }}</dd></div>
               </dl>
               <ul v-if="result.warnings.length" class="ix-warns" data-test="parse-warnings">
                 <li v-for="(w, i) in result.warnings.slice(0, 6)" :key="i">{{ w }}</li>
-                <li v-if="result.warnings.length > 6">… e mais {{ result.warnings.length - 6 }} aviso(s).</li>
+                <li v-if="result.warnings.length > 6">{{ tr('scheduleInterchangePanel.eMaisNAvisoS', { n: result.warnings.length - 6 }) }}</li>
               </ul>
 
-              <div class="modes" role="radiogroup" aria-label="Como importar">
+              <div class="modes" role="radiogroup" :aria-label="tr('scheduleInterchangePanel.comoImportar')">
                 <label class="mode" :class="{ 'is-on': mode === 'append' }">
-                  <input v-model="mode" type="radio" value="append" data-test="mode-append"><strong>Adicionar ao final</strong><span>Mantém as tarefas atuais e acrescenta as do arquivo.</span>
+                  <input v-model="mode" type="radio" value="append" data-test="mode-append"><strong>{{ tr('scheduleInterchangePanel.adicionarAoFinal') }}</strong><span>{{ tr('scheduleInterchangePanel.mantemAsTarefasAtuaisE') }}</span>
                 </label>
                 <label class="mode mode--warn" :class="{ 'is-on': mode === 'replace' }">
-                  <input v-model="mode" type="radio" value="replace" data-test="mode-replace"><strong>Substituir o cronograma</strong><span>Remove as tarefas atuais ({{ taskCount }}) antes de importar.</span>
+                  <input v-model="mode" type="radio" value="replace" data-test="mode-replace"><strong>{{ tr('scheduleInterchangePanel.substituirOCronograma') }}</strong><span>{{ tr('scheduleInterchangePanel.removeAsTarefasAtuaisTaskcount', { taskCount }) }}</span>
                 </label>
               </div>
 
               <div class="prev">
                 <table data-test="preview">
-                  <thead><tr><th>#</th><th>Tarefa</th><th>Duração</th><th>Início</th><th>Predec.</th><th>Recursos</th></tr></thead>
+                  <thead><tr><th>#</th><th>{{ tr('scheduleInterchangePanel.tarefa') }}</th><th>{{ tr('common.duracao') }}</th><th>{{ tr('scheduleInterchangePanel.inicio') }}</th><th>{{ tr('scheduleInterchangePanel.predec') }}</th><th>{{ tr('common.recursos') }}</th></tr></thead>
                   <tbody>
                     <tr v-for="(t, i) in previewRows" :key="i" :class="{ 'is-phase': summary.isSummary(i) }">
                       <td>{{ i + 1 }}</td>
@@ -245,17 +247,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                     </tr>
                   </tbody>
                 </table>
-                <p v-if="result.tasks.length > previewRows.length" class="prev-more">Mostrando as primeiras {{ previewRows.length }} de {{ result.tasks.length }} tarefas.</p>
+                <p v-if="result.tasks.length > previewRows.length" class="prev-more">{{ tr('scheduleInterchangePanel.mostrandoAsPrimeirasLengthDe', { length: previewRows.length, length2: result.tasks.length }) }}</p>
               </div>
-              <p class="ix-note">Tarefas sem data de início começam hoje; datas de fases e términos são recalculados pelo Kronyx em dias úteis. Arquivos grandes levam alguns instantes.</p>
+              <p class="ix-note">{{ tr('scheduleInterchangePanel.tarefasSemDataDeInicio') }}</p>
 
               <div class="ix-actions">
                 <template v-if="confirmReplace">
-                  <span class="ix-confirm">Isto apagará as {{ taskCount }} tarefas atuais. Confirmar?</span>
-                  <button type="button" class="ix-btn" data-test="replace-cancel" @click="confirmReplace = false">Voltar</button>
-                  <button type="button" class="ix-btn ix-btn--danger" data-test="replace-confirm" @click="start">Substituir e importar</button>
+                  <span class="ix-confirm">{{ tr('scheduleInterchangePanel.istoApagaraAsTaskcountTarefas', { taskCount }) }}</span>
+                  <button type="button" class="ix-btn" data-test="replace-cancel" @click="confirmReplace = false">{{ tr('scheduleInterchangePanel.voltar') }}</button>
+                  <button type="button" class="ix-btn ix-btn--danger" data-test="replace-confirm" @click="start">{{ tr('scheduleInterchangePanel.substituirEImportar') }}</button>
                 </template>
-                <button v-else type="button" class="ix-btn ix-btn--primary" data-test="import-start" @click="start">Importar {{ summary.total }} tarefas</button>
+                <button v-else type="button" class="ix-btn ix-btn--primary" data-test="import-start" @click="start">{{ tr('scheduleInterchangePanel.importarTotalTarefas', { total: summary.total }) }}</button>
               </div>
             </template>
           </template>
@@ -298,8 +300,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .ix-note { margin: 0.9rem 0 0; font-size: var(--fs-xs); line-height: 1.5; color: var(--c-text-faint); }
 .ix-alert { margin: 0.9rem 0 0; padding: 0.55rem 0.9rem; font-size: var(--fs-sm); font-weight: 600; border-radius: var(--radius-sm); }
 .ix-alert--bad { color: var(--c-danger); background: var(--c-danger-bg); border: 1px solid var(--c-danger-border); }
-.ix-alert--ok { color: #2f7d4f; background: #e6f4ea; border: 1px solid #b7dfc4; }
-.ix-warns { margin: 0.75rem 0 0; padding: 0.6rem 0.9rem 0.6rem 1.6rem; font-size: var(--fs-xs); color: #8a5a12; background: #fbf0e2; border: 1px solid #f0d9b5; border-radius: var(--radius-sm); }
+.ix-alert--ok { color: var(--t-ok-fg); background: #e6f4ea; border: 1px solid #b7dfc4; }
+.ix-warns { margin: 0.75rem 0 0; padding: 0.6rem 0.9rem 0.6rem 1.6rem; font-size: var(--fs-xs); color: var(--t-warn-fg); background: var(--t-warn-bg); border: 1px solid #f0d9b5; border-radius: var(--radius-sm); }
 
 .ix-btn { padding: 0.55rem 1.1rem; font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--c-text); cursor: pointer; background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--radius-pill); transition: all var(--dur-1) var(--ease); }
 .ix-btn:hover:not(:disabled) { border-color: var(--c-primary); color: var(--c-primary); }

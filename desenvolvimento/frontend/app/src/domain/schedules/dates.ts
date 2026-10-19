@@ -1,7 +1,10 @@
+import { LF, localized } from '../shared/Localization'
 const DAY = 86_400_000
-const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-export const MONTHS_SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-export const WEEKDAY_INITIALS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const MONTHS = localized(['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'])
+export const MONTHS_SHORT = localized(['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'])
+const WEEKDAY_ABBR = localized(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'])
+/** Inicial do dia da semana (0 = domingo) no idioma ativo. */
+export const weekdayInitial = (dayOfWeek: number): string => WEEKDAY_ABBR[dayOfWeek][0]
 
 /** Datas do cronograma são "AAAA-MM-DD" tratadas em UTC, para não sofrerem com fuso/horário de verão. */
 export const parseISO = (iso: string): number => {
@@ -22,7 +25,7 @@ export const daysInMonth = (iso: string): number => {
 }
 export const monthLabel = (iso: string): string => {
   const name = MONTHS[Number(iso.slice(5, 7)) - 1]
-  return `${name[0].toUpperCase()}${name.slice(1)} de ${iso.slice(0, 4)}`
+  return LF('{month} de {year}', { month: `${name[0].toUpperCase()}${name.slice(1)}`, year: iso.slice(0, 4) })
 }
 export const formatBR = (iso: string | null): string => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '')
 

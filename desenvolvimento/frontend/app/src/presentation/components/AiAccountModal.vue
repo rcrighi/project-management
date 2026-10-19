@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { AI_PROVIDERS, providerInfo, type AiAccount, type AiAccountInput, type AiAuthMode, type AiProvider } from '@/domain/ai/AiAccount'
 import ToggleSwitch from './ToggleSwitch.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; account: AiAccount | null; saving?: boolean; error?: string }>()
 const emit = defineEmits<{ close: []; save: [input: AiAccountInput]; delete: [] }>()
@@ -52,15 +54,15 @@ function submit() {
         <header class="aim-hero">
           <span class="aim-orb" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg></span>
           <div>
-            <h2>{{ isEdit ? 'Editar conta de IA' : 'Nova conta de IA' }}</h2>
-            <p>Conecte um provedor na nuvem ou uma IA que roda na sua infraestrutura.</p>
+            <h2>{{ isEdit ? tl('Editar conta de IA') : tl('Nova conta de IA') }}</h2>
+            <p>{{ tr('aiAccountModal.conecteUmProvedorNaNuvem') }}</p>
           </div>
-          <button type="button" class="aim-x" aria-label="Fechar" data-test="ai-close" @click="emit('close')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
+          <button type="button" class="aim-x" :aria-label="tr('common.fechar')" data-test="ai-close" @click="emit('close')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
         </header>
 
         <div class="aim-body">
           <fieldset class="aim-group">
-            <legend>Na nuvem</legend>
+            <legend>{{ tr('aiAccountModal.naNuvem') }}</legend>
             <div class="aim-tiles">
               <button v-for="p in cloud" :key="p.id" type="button" class="aim-tile" :class="{ on: provider === p.id }" :style="{ '--pc': p.color }" :data-test="`ai-provider-${p.id}`" :aria-pressed="provider === p.id" @click="provider = p.id">
                 <i>{{ p.label[0] }}</i><span>{{ p.label }}</span>
@@ -68,7 +70,7 @@ function submit() {
             </div>
           </fieldset>
           <fieldset class="aim-group">
-            <legend>IA local <small>roda no seu servidor</small></legend>
+            <legend>{{ tr('aiAccountModal.iaLocal') }} <small>{{ tr('aiAccountModal.rodaNoSeuServidor') }}</small></legend>
             <div class="aim-tiles">
               <button v-for="p in local" :key="p.id" type="button" class="aim-tile" :class="{ on: provider === p.id }" :style="{ '--pc': p.color }" :data-test="`ai-provider-${p.id}`" :aria-pressed="provider === p.id" @click="provider = p.id">
                 <i>{{ p.label[0] }}</i><span>{{ p.label }}</span>
@@ -77,56 +79,56 @@ function submit() {
           </fieldset>
           <p class="aim-desc">{{ info.description }}</p>
 
-          <div v-if="info.cli" class="aim-auth" role="radiogroup" aria-label="Forma de autenticação">
+          <div v-if="info.cli" class="aim-auth" role="radiogroup" :aria-label="tr('aiAccountModal.formaDeAutenticacao')">
             <button type="button" role="radio" :aria-checked="authMode === 'ApiKey'" class="aim-auth-btn" :class="{ on: authMode === 'ApiKey' }" data-test="auth-apikey" @click="authMode = 'ApiKey'">
-              <b>Chave de API</b><small>Cobrança por uso, direto na API do provedor</small>
+              <b>{{ tr('aiAccountModal.chaveDeApi') }}</b><small>{{ tr('aiAccountModal.cobrancaPorUsoDiretoNa') }}</small>
             </button>
             <button type="button" role="radio" :aria-checked="authMode === 'Subscription'" class="aim-auth-btn" :class="{ on: authMode === 'Subscription' }" data-test="auth-subscription" @click="authMode = 'Subscription'">
-              <b>Assinatura (CLI)</b><small>{{ info.cli.product }} — sem chave de API</small>
+              <b>{{ tr('aiAccountModal.assinaturaCli') }}</b><small>{{ tr('aiAccountModal.productSemChaveDeApi', { product: info.cli.product }) }}</small>
             </button>
           </div>
 
-          <label class="aim-field"><span>Nome da conta</span><input v-model="name" data-test="ai-name" class="aim-input" type="text" :placeholder="`ex.: ${info.label} — produção`" maxlength="100" /></label>
+          <label class="aim-field"><span>{{ tr('aiAccountModal.nomeDaConta') }}</span><input v-model="name" data-test="ai-name" class="aim-input" type="text" :placeholder="tr('aiAccountModal.exLabelProducao', { label: info.label })" maxlength="100" /></label>
 
           <div v-if="subscription && info.cli" class="aim-sub" data-test="subscription-help">
-            <p>O Kronyx usará o CLI oficial <code>{{ info.cli.command }}</code>, executado no servidor da API com a <b>sua assinatura</b> — nenhuma chave de API ou token é guardado.</p>
-            <ol><li v-for="step in info.cli.setup" :key="step">{{ step }}</li><li>Use o botão <b>Testar</b> da conta para confirmar.</li></ol>
-            <p class="aim-sub-note">O CLI roda dentro do contêiner da API e o login fica em um volume persistente. O uso conta no limite da sua assinatura e segue os termos do provedor.</p>
+            <p>{{ tr('aiAccountModal.oKronyxUsaraOCli') }} <code>{{ info.cli.command }}</code>{{ tr('aiAccountModal.executadoNoServidorDaApi') }} <b>{{ tr('aiAccountModal.suaAssinatura') }}</b> {{ tr('aiAccountModal.nenhumaChaveDeApiOu') }}</p>
+            <ol><li v-for="step in info.cli.setup" :key="step">{{ step }}</li><li>{{ tr('aiAccountModal.useOBotao') }} <b>{{ tr('aiAccountModal.testar') }}</b> {{ tr('aiAccountModal.daContaParaConfirmar') }}</li></ol>
+            <p class="aim-sub-note">{{ tr('aiAccountModal.oCliRodaDentroDo') }}</p>
           </div>
 
           <label v-if="!subscription && (info.needsKey || !info.local)" class="aim-field">
-            <span>Chave de API <em v-if="keepsKey">(deixe em branco para manter {{ account?.apiKeyHint }})</em></span>
+            <span>{{ tr('aiAccountModal.chaveDeApi') }} <em v-if="keepsKey">{{ tr('aiAccountModal.deixeEmBrancoParaManter', { apiKeyHint: account?.apiKeyHint }) }}</em></span>
             <span class="aim-key">
-              <input v-model="apiKey" data-test="ai-key" class="aim-input" :type="showKey ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" :placeholder="keepsKey ? '••••••••••••' : 'cole a chave aqui'" />
-              <button type="button" class="aim-eye" :aria-label="showKey ? 'Ocultar chave' : 'Mostrar chave'" @click="showKey = !showKey">
+              <input v-model="apiKey" data-test="ai-key" class="aim-input" :type="showKey ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" :placeholder="keepsKey ? '••••••••••••' : tl('cole a chave aqui')" />
+              <button type="button" class="aim-eye" :aria-label="showKey ? tl('Ocultar chave') : tl('Mostrar chave')" @click="showKey = !showKey">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path v-if="!showKey" d="M4 4l16 16" /></svg>
               </button>
             </span>
-            <small class="aim-note">A chave é guardada cifrada e nunca é exibida de novo.</small>
+            <small class="aim-note">{{ tr('aiAccountModal.aChaveEGuardadaCifrada') }}</small>
           </label>
           <label v-else-if="!subscription" class="aim-field">
-            <span>Chave de API <em>(opcional)</em></span>
-            <input v-model="apiKey" data-test="ai-key" class="aim-input" type="password" autocomplete="new-password" :placeholder="keepsKey ? '••••••••••••' : 'só se o servidor exigir'" />
+            <span>{{ tr('aiAccountModal.chaveDeApi') }} <em>{{ tr('common.opcional') }}</em></span>
+            <input v-model="apiKey" data-test="ai-key" class="aim-input" type="password" autocomplete="new-password" :placeholder="keepsKey ? '••••••••••••' : tl('só se o servidor exigir')" />
           </label>
 
           <div class="aim-row">
-            <label class="aim-field"><span>Modelo padrão <em>(opcional)</em></span><input v-model="model" data-test="ai-model" class="aim-input" type="text" :placeholder="info.modelPlaceholder" maxlength="100" /></label>
-            <label v-if="!subscription" class="aim-field aim-grow"><span>{{ info.local ? 'Endereço do servidor' : info.needsUrl ? 'Endpoint' : 'Endpoint personalizado' }} <em v-if="!info.needsUrl">(opcional)</em></span><input v-model="baseUrl" data-test="ai-url" class="aim-input" type="url" :placeholder="info.urlPlaceholder" /></label>
+            <label class="aim-field"><span>{{ tr('aiAccountModal.modeloPadrao') }} <em>{{ tr('common.opcional') }}</em></span><input v-model="model" data-test="ai-model" class="aim-input" type="text" :placeholder="info.modelPlaceholder" maxlength="100" /></label>
+            <label v-if="!subscription" class="aim-field aim-grow"><span>{{ info.local ? tl('Endereço do servidor') : info.needsUrl ? 'Endpoint' : tl('Endpoint personalizado') }} <em v-if="!info.needsUrl">{{ tr('common.opcional') }}</em></span><input v-model="baseUrl" data-test="ai-url" class="aim-input" type="url" :placeholder="info.urlPlaceholder" /></label>
           </div>
-          <p v-if="info.local && !subscription" class="aim-tip">Se a API do Kronyx roda em Docker, <b>localhost</b> aponta para o contêiner. Para alcançar uma IA na sua máquina use <b>http://host.docker.internal:{{ provider === 'LmStudio' ? '1234' : provider === 'Ollama' ? '11434' : 'porta' }}</b>.</p>
+          <p v-if="info.local && !subscription" class="aim-tip">{{ tr('aiAccountModal.seAApiDoKronyx') }} <b>{{ tr('aiAccountModal.localhost') }}</b> {{ tr('aiAccountModal.apontaParaOConteinerPara') }} <b>http://host.docker.internal:{{ provider === 'LmStudio' ? '1234' : provider === 'Ollama' ? '11434' : tr('aiAccountModal.port') }}</b>.</p>
 
           <div class="aim-toggles">
-            <ToggleSwitch v-model="active" label="Conta ativa" />
-            <ToggleSwitch v-model="isDefault" label="Usar como conta padrão" :disabled="!active" />
+            <ToggleSwitch v-model="active" :label="tr('aiAccountModal.contaAtiva')" />
+            <ToggleSwitch v-model="isDefault" :label="tr('aiAccountModal.usarComoContaPadrao')" :disabled="!active" />
           </div>
           <p v-if="error" class="aim-erro" role="alert" data-test="ai-error">{{ error }}</p>
         </div>
 
         <footer class="aim-foot">
-          <button v-if="isEdit" type="button" class="aim-del" data-test="ai-delete" @click="emit('delete')">Excluir conta</button>
+          <button v-if="isEdit" type="button" class="aim-del" data-test="ai-delete" @click="emit('delete')">{{ tr('aiAccountModal.excluirConta') }}</button>
           <span class="aim-grow" />
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn aim-save" data-test="ai-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn aim-save" data-test="ai-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </footer>
       </form>
     </div>

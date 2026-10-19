@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import type { AiAccount, AiModels } from '@/domain/ai/AiAccount'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 const KEY = 'kronyx.ai.selection'
 
@@ -42,7 +43,7 @@ export function useAiAssistant(deps: Pick<Container, 'listAiAccounts' | 'listAiM
       // Mantém a escolha anterior se ainda existir; senão usa a conta padrão (ou a primeira ativa).
       if (!active.value.some((a) => a.id === accountId.value)) accountId.value = (active.value.find((a) => a.isDefault) ?? active.value[0])?.id ?? null
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Não foi possível carregar as contas de IA.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível carregar as contas de IA.')
     } finally {
       loading.value = false
     }
@@ -61,7 +62,7 @@ export function useAiAssistant(deps: Pick<Container, 'listAiAccounts' | 'listAiM
       const want = remembered.value[current.id]
       model.value = want && (info.models.includes(want) || want.length > 0) ? want : (info.defaultModel ?? info.models[0] ?? '')
     } catch (e) {
-      if (account.value?.id === current.id) modelsInfo.value = { models: current.model ? [current.model] : [], defaultModel: current.model, source: 'fallback', message: e instanceof Error ? e.message : 'Não foi possível listar os modelos.' }
+      if (account.value?.id === current.id) modelsInfo.value = { models: current.model ? [current.model] : [], defaultModel: current.model, source: 'fallback', message: e instanceof Error ? e.message : tl('Não foi possível listar os modelos.') }
       model.value = current.model ?? ''
     } finally {
       if (account.value?.id === current.id) modelsLoading.value = false

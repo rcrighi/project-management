@@ -24,7 +24,7 @@ public class ImpactService(IImpactRepository impacts, IScheduleRepository schedu
         if (schedule.IsSummary(schedule.Tasks.First(t => t.Id == taskId)))
             throw new DomainException("Impactos são registrados nas atividades, não nas tarefas-resumo.");
 
-        var impact = TaskImpact.Create(projectId, taskId, request.Category, request.Severity, request.Description, request.DelayDays, author);
+        var impact = TaskImpact.Create(projectId, taskId, request.Category, request.Severity, request.Description, request.DelayDays, author, request.Reason);
         await impacts.AddAsync(impact, ct);
         await audit.AddRangeAsync([AuditTrail.ImpactAdded(impact, schedule.Tasks.First(t => t.Id == taskId).Name, author, Now())], ct);
         await impacts.SaveChangesAsync(ct);
@@ -38,7 +38,7 @@ public class ImpactService(IImpactRepository impacts, IScheduleRepository schedu
     {
         var impact = await FindAsync(projectId, impactId, ct);
         var before = AuditTrail.Copy(impact);
-        impact.Edit(request.Category, request.Severity, request.Description, request.DelayDays);
+        impact.Edit(request.Category, request.Severity, request.Description, request.DelayDays, request.Reason);
         impact.SetResolved(request.Resolved, Now());
         var name = await TaskNameAsync(projectId, impact.TaskId, ct);
         var edited = AuditTrail.ImpactEdited(before, impact, name, user.Login, Now());
@@ -61,6 +61,46 @@ public class ImpactService(IImpactRepository impacts, IScheduleRepository schedu
         notifier.Publish(NotificationEvents.Of(projectId, NotificationCategory.Impacts, $"Impacto removido: {removedName}", user.Login,
             $"Tarefa \"{removedName}\": impacto de {impact.Category} removido — {NotificationEvents.Clip(impact.Description)}"));
         return await scheduleService.GetAsync(projectId, ct);
+    }
+
+    public async Task<IReadOnlyList<ImpactReasonResponse>> ListReasonsAsync(Guid projectId, CancellationToken ct = default)
+        => (await impacts.ListReasonsAsync(projectId, ct)).Select(r => new ImpactReasonResponse(r.Id, r.Name)).ToList();
+
+    public async Task<IReadOnlyList<ImpactReasonResponse>> AddReasonAsync(Guid projectId, ImpactReasonRequest request, CancellationToken ct = default)
+    {
+        var reason = ImpactReason.Create(projectId, request.Name);
+        var existing = await impacts.ListReasonsAsync(projectId, ct);
+        if (existing.Any(r => string.Equals(r.Name, reason.Name, StringComparison.OrdinalIgnoreCase)))
+            throw new ConflictException("Este motivo já está cadastrado.");
+        await impacts.AddReasonAsync(reason, ct);
+        await impacts.SaveChangesAsync(ct);
+        return await ListReasonsAsync(projectId, ct);
+    }
+
+    /// <summary>Renomeia o motivo e atualiza os impactos do projeto que o usam.</summary>
+    public async Task<IReadOnlyList<ImpactReasonResponse>> UpdateReasonAsync(Guid projectId, Guid reasonId, ImpactReasonRequest request, CancellationToken ct = default)
+    {
+        var reason = await impacts.GetReasonAsync(projectId, reasonId, ct) ?? throw new NotFoundException("Motivo não encontrado.");
+        var oldName = reason.Name;
+        reason.Rename(request.Name);
+        if (!string.Equals(oldName, reason.Name, StringComparison.Ordinal))
+        {
+            var all = await impacts.ListReasonsAsync(projectId, ct);
+            if (all.Any(r => r.Id != reasonId && string.Equals(r.Name, reason.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new ConflictException("Este motivo já está cadastrado.");
+            foreach (var i in (await impacts.ListByProjectAsync(projectId, ct)).Where(i => i.Reason == oldName)) i.RenameReason(reason.Name);
+        }
+        await impacts.SaveChangesAsync(ct);
+        return await ListReasonsAsync(projectId, ct);
+    }
+
+    /// <summary>Remove o motivo do catálogo; impactos já registrados com ele mantêm o texto.</summary>
+    public async Task<IReadOnlyList<ImpactReasonResponse>> DeleteReasonAsync(Guid projectId, Guid reasonId, CancellationToken ct = default)
+    {
+        var reason = await impacts.GetReasonAsync(projectId, reasonId, ct) ?? throw new NotFoundException("Motivo não encontrado.");
+        impacts.RemoveReason(reason);
+        await impacts.SaveChangesAsync(ct);
+        return await ListReasonsAsync(projectId, ct);
     }
 
     private DateTime Now() => clock.GetUtcNow().UtcDateTime;

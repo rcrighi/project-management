@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { formatCurrency, joinResourceNames, splitResourceNames, type Resource } from '@/domain/resources/Resource'
+const { tr, trn, tl } = useI18n()
 
 const props = defineProps<{ modelValue: string; options: Resource[]; disabled?: boolean; quickCreate?: (name: string) => Promise<Resource> }>()
 const emit = defineEmits<{ commit: [value: string]; manage: [] }>()
@@ -73,19 +75,19 @@ async function addNames(text: string) {
   creating.value = true
   try {
     for (const name of splitResourceNames(text)) {
-      if (name.length > 100) { problem.value = 'O nome deve ter no máximo 100 caracteres.'; continue }
+      if (name.length > 100) { problem.value = tl('O nome deve ter no máximo 100 caracteres.'); continue }
       const known = findOption(name)
       let label = known?.name ?? typed.value.find((n) => key(n) === key(name))
       if (!label) {
         if (props.quickCreate) {
           try { label = (await props.quickCreate(name)).name; created.push(label) }
-          catch (e) { problem.value = e instanceof Error ? e.message : 'Não foi possível cadastrar o recurso.'; continue }
+          catch (e) { problem.value = e instanceof Error ? e.message : tl('Não foi possível cadastrar o recurso.'); continue }
         } else { typed.value.push(name); label = name }
       }
       if (!isOn(label)) selected.value = [...selected.value, label]
     }
   } finally { creating.value = false }
-  if (created.length) notice.value = `${created.join(', ')} cadastrado${created.length > 1 ? 's' : ''} com valor/hora R$ 0,00. Ajuste em "Gerenciar recursos".`
+  if (created.length) notice.value = trn('resourcePicker.registered', created.length, { names: created.join(', ') })
   query.value = ''
 }
 
@@ -115,21 +117,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="rp">
-    <button ref="btn" type="button" class="rp-btn" :class="{ 'is-empty': !modelValue }" :disabled="disabled" :title="modelValue || 'Vincular recursos do projeto'" data-test="resource-picker" @click.stop="show">
-      <span class="rp-text">{{ modelValue || 'Vincular...' }}</span>
+    <button ref="btn" type="button" class="rp-btn" :class="{ 'is-empty': !modelValue }" :disabled="disabled" :title="modelValue || tl('Vincular recursos do projeto')" data-test="resource-picker" @click.stop="show">
+      <span class="rp-text">{{ modelValue || tl('Vincular...') }}</span>
     </button>
     <Teleport to="body">
       <div v-if="open" class="rp-backdrop" @click="close" />
-      <div v-if="open" class="rp-pop" :style="{ left: `${pos.left}px`, top: `${pos.top}px`, width: `${pos.width}px` }" role="dialog" aria-label="Selecionar recursos" data-test="resource-popover">
+      <div v-if="open" class="rp-pop" :style="{ left: `${pos.left}px`, top: `${pos.top}px`, width: `${pos.width}px` }" role="dialog" :aria-label="tr('resourcePicker.selecionarRecursos')" data-test="resource-popover">
         <header class="rp-head">
-          <span class="rp-title">Recursos da tarefa</span>
-          <span class="rp-count" data-test="resource-count">{{ selected.length }} selecionado{{ selected.length === 1 ? '' : 's' }}</span>
+          <span class="rp-title">{{ tr('resourcePicker.recursosDaTarefa') }}</span>
+          <span class="rp-count" data-test="resource-count">{{ tr('resourcePicker.lengthSelecionadoN', { length: selected.length, n: selected.length === 1 ? '' : 's' }) }}</span>
         </header>
 
         <div class="rp-search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input ref="search" v-model="query" class="rp-input" type="text" maxlength="100" placeholder="Buscar ou digitar um novo recurso" aria-label="Buscar recurso" data-test="resource-new" @keydown.enter.prevent="onEnter" />
-          <button v-if="query" type="button" class="rp-clear" aria-label="Limpar busca" @click="query = ''; search?.focus()">
+          <input ref="search" v-model="query" class="rp-input" type="text" maxlength="100" :placeholder="tr('resourcePicker.buscarOuDigitarUmNovo')" :aria-label="tr('resourcePicker.buscarRecurso')" data-test="resource-new" @keydown.enter.prevent="onEnter" />
+          <button v-if="query" type="button" class="rp-clear" :aria-label="tr('resourcePicker.limparBusca')" @click="query = ''; search?.focus()">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
         </div>
@@ -141,7 +143,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div class="rp-list">
           <button v-if="canCreate" type="button" class="rp-create" :disabled="creating" data-test="resource-new-add" @click="addNames(query)">
             <span class="rp-plus">+</span>
-            <span class="rp-create-text">Cadastrar e vincular <strong>“{{ query.trim() }}”</strong><small>{{ creating ? 'Cadastrando...' : 'Cadastro rápido — pressione Enter' }}</small></span>
+            <span class="rp-create-text">{{ tr('resourcePicker.cadastrarEVincular') }} <strong>“{{ query.trim() }}”</strong><small>{{ creating ? tl('Cadastrando...') : tl('Cadastro rápido — pressione Enter') }}</small></span>
           </button>
           <p v-if="problem" class="rp-msg rp-msg--erro" role="alert" data-test="resource-problem">{{ problem }}</p>
           <p v-if="notice" class="rp-msg rp-msg--ok" role="status" data-test="resource-notice">{{ notice }}</p>
@@ -149,28 +151,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <label v-for="o in matches" :key="o.id" class="rp-item" :class="{ 'is-on': isOn(o.name) }" data-test="resource-option">
             <input class="rp-check" type="checkbox" :checked="isOn(o.name)" @change="toggle(o.name)" />
             <span class="rp-avatar" :style="avatarStyle(o.name)" aria-hidden="true">{{ initials(o.name) }}</span>
-            <span class="rp-info"><span class="rp-name">{{ o.name }}</span><small class="rp-role">{{ o.role || 'Sem função' }}</small></span>
-            <span class="rp-rate" :class="{ 'is-zero': !o.hourlyRate }">{{ o.hourlyRate ? `${formatCurrency(o.hourlyRate)}/h` : 'sem valor' }}</span>
+            <span class="rp-info"><span class="rp-name">{{ o.name }}</span><small class="rp-role">{{ o.role || tl('Sem função') }}</small></span>
+            <span class="rp-rate" :class="{ 'is-zero': !o.hourlyRate }">{{ o.hourlyRate ? `${formatCurrency(o.hourlyRate)}/h` : tl('sem valor') }}</span>
             <span class="rp-tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7" /></svg></span>
           </label>
 
           <label v-for="n in matchedPending" :key="`n-${n}`" class="rp-item rp-item--new" :class="{ 'is-on': isOn(n) }" data-test="resource-orphan">
             <input class="rp-check" type="checkbox" :checked="isOn(n)" @change="toggle(n)" />
             <span class="rp-avatar" :style="avatarStyle(n)" aria-hidden="true">{{ initials(n) }}</span>
-            <span class="rp-info"><span class="rp-name">{{ n }}</span><small class="rp-role">Novo recurso</small></span>
-            <span class="rp-rate is-new">será cadastrado</span>
+            <span class="rp-info"><span class="rp-name">{{ n }}</span><small class="rp-role">{{ tr('resourcePicker.novoRecurso') }}</small></span>
+            <span class="rp-rate is-new">{{ tr('resourcePicker.seraCadastrado') }}</span>
             <span class="rp-tick" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7" /></svg></span>
           </label>
 
-          <p v-if="!options.length && !pending.length && !query" class="rp-empty">Nenhum recurso cadastrado neste projeto.<br /><small>Digite um nome acima para cadastrar o primeiro.</small></p>
-          <p v-else-if="q && !matches.length && !matchedPending.length && !canCreate" class="rp-empty">Nenhum recurso encontrado.</p>
+          <p v-if="!options.length && !pending.length && !query" class="rp-empty">{{ tr('resourcePicker.nenhumRecursoCadastradoNesteProjeto') }}<br /><small>{{ tr('resourcePicker.digiteUmNomeAcimaPara') }}</small></p>
+          <p v-else-if="q && !matches.length && !matchedPending.length && !canCreate" class="rp-empty">{{ tr('resourcePicker.nenhumRecursoEncontrado') }}</p>
         </div>
 
         <footer class="rp-foot">
-          <button type="button" class="rp-link" data-test="manage-resources" @click="emit('manage')">Gerenciar recursos</button>
+          <button type="button" class="rp-link" data-test="manage-resources" @click="emit('manage')">{{ tr('resourcePicker.gerenciarRecursos') }}</button>
           <span class="rp-grow" />
-          <button v-if="selected.length" type="button" class="rp-link rp-link--muted" data-test="resource-clear" @click="selected = []">Limpar</button>
-          <button type="button" class="rp-done" data-test="resource-done" @click="close">Concluir</button>
+          <button v-if="selected.length" type="button" class="rp-link rp-link--muted" data-test="resource-clear" @click="selected = []">{{ tr('common.limpar') }}</button>
+          <button type="button" class="rp-done" data-test="resource-done" @click="close">{{ tr('common.concluir') }}</button>
         </footer>
       </div>
     </Teleport>
@@ -203,7 +205,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .rp-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; max-height: 4.4rem; padding: 0 0.75rem 0.5rem; overflow-y: auto; }
 .rp-chip { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; font: inherit; font-size: 0.72rem; font-weight: 700; color: var(--c-primary-600); cursor: pointer; background: var(--c-primary-50); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); }
-.rp-chip:hover { color: #9b1c17; background: #fbe0de; border-color: #f0b6b2; }
+.rp-chip:hover { color: var(--t-bad-fg); background: var(--t-bad-bg); border-color: var(--t-bad-bd); }
 
 .rp-list { display: flex; flex: 1; flex-direction: column; gap: 2px; min-height: 4rem; padding: 0.25rem 0.5rem; overflow-y: auto; }
 .rp-item { position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.55rem; cursor: pointer; border: 1px solid transparent; border-radius: 12px; transition: background-color 0.12s, border-color 0.12s; }
@@ -216,7 +218,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .rp-name { overflow: hidden; font-size: var(--fs-sm); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: var(--c-ink); }
 .rp-role { overflow: hidden; font-size: 0.72rem; text-overflow: ellipsis; white-space: nowrap; color: var(--c-text-muted); }
 .rp-rate { flex: none; padding: 0.15rem 0.5rem; font-size: 0.68rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-text-muted); background: var(--c-surface-3); border-radius: var(--radius-pill); }
-.rp-rate.is-zero { color: #a8631a; background: #fbf0e2; }
+.rp-rate.is-zero { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .rp-rate.is-new { color: var(--c-primary-600); background: var(--c-primary-50); }
 .rp-tick { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.3rem; height: 1.3rem; color: transparent; border: 1.5px solid var(--c-border-strong); border-radius: 50%; transition: all 0.12s; }
 .rp-item.is-on .rp-tick { color: #fff; background: var(--c-primary); border-color: var(--c-primary); }

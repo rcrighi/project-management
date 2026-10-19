@@ -1,5 +1,7 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ open: boolean; message: string; detail?: string; busy?: boolean; title?: string; confirmLabel?: string }>(), { title: 'Confirmar exclusão', confirmLabel: 'Excluir' })
+import { useI18n } from '../i18n'
+const { tr } = useI18n()
+defineProps<{ open: boolean; message: string; detail?: string; busy?: boolean; title?: string; confirmLabel?: string }>()
 defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
@@ -7,12 +9,12 @@ defineEmits<{ confirm: []; cancel: [] }>()
   <Teleport to="body">
     <div v-if="open" class="confirm-backdrop" data-test="confirm-dialog" @click.self="$emit('cancel')">
       <div class="confirm" role="alertdialog" aria-modal="true">
-        <h2 class="confirm-title">{{ title }}</h2>
+        <h2 class="confirm-title">{{ title ?? tr('confirm.title') }}</h2>
         <p class="confirm-msg">{{ message }}</p>
         <p v-if="detail" class="confirm-detail">{{ detail }}</p>
         <div class="confirm-actions">
-          <button type="button" class="app-btn app-btn--outline" data-test="confirm-cancel" @click="$emit('cancel')">Cancelar</button>
-          <button type="button" class="app-btn app-btn--danger" data-test="confirm-ok" :disabled="busy" @click="$emit('confirm')">{{ confirmLabel }}</button>
+          <button type="button" class="app-btn app-btn--outline" data-test="confirm-cancel" @click="$emit('cancel')">{{ tr('common.cancelar') }}</button>
+          <button type="button" class="app-btn app-btn--danger" data-test="confirm-ok" :disabled="busy" @click="$emit('confirm')">{{ confirmLabel ?? tr('common.excluir') }}</button>
         </div>
       </div>
     </div>

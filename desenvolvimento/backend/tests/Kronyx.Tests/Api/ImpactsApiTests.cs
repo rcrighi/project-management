@@ -43,6 +43,33 @@ public class ImpactsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Reasons_CanBeAddedUsedAndRemoved_WithoutLosingTheImpactText()
+    {
+        var p = await NewProjectAsync("Motivos próprios");
+        var s = await AddTaskAsync(p, "Tarefa");
+
+        var created = await _client.PostAsJsonAsync($"/api/projects/{p}/impact-reasons", new ImpactReasonRequest("Greve de transportes"), J);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var list = (await created.Content.ReadFromJsonAsync<List<ImpactReasonResponse>>(J))!;
+        Assert.Equal("Greve de transportes", Assert.Single(list).Name);
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsJsonAsync($"/api/projects/{p}/impact-reasons", new ImpactReasonRequest("greve de transportes"), J)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"/api/projects/{p}/impact-reasons", new ImpactReasonRequest("  "), J)).StatusCode);
+
+        var result = await ReadAsync(await _client.PostAsJsonAsync($"/api/projects/{p}/schedule/tasks/{s.Tasks[0].Id}/impacts",
+            new ImpactRequest(ImpactCategory.Other, ImpactSeverity.Low, "Equipe sem transporte", 1, "Greve de transportes"), J));
+        Assert.Equal("Greve de transportes", Assert.Single(result.Tasks[0].Impacts).Reason);
+
+        var renamed = await _client.PutAsJsonAsync($"/api/projects/{p}/impact-reasons/{list[0].Id}", new ImpactReasonRequest("Paralisação"), J);
+        Assert.Equal("Paralisação", Assert.Single((await renamed.Content.ReadFromJsonAsync<List<ImpactReasonResponse>>(J))!).Name);
+        var sched = await ReadAsync(await _client.GetAsync($"/api/projects/{p}/schedule"));
+        Assert.Equal("Paralisação", Assert.Single(sched.Tasks[0].Impacts).Reason);
+
+        var after = await _client.DeleteAsync($"/api/projects/{p}/impact-reasons/{list[0].Id}");
+        Assert.Empty((await after.Content.ReadFromJsonAsync<List<ImpactReasonResponse>>(J))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.DeleteAsync($"/api/projects/{p}/impact-reasons/{list[0].Id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Add_AttachesImpactToTask_WithAuthorFromToken()
     {
         var p = await NewProjectAsync("Impacto simples");

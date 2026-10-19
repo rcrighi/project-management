@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { alertReason, alertRoute, alertTitle, hasUrgent, type DeadlineAlert } from '@/domain/alerts/Alert'
 import { container } from '@/infrastructure/di/container'
 import { useDeadlineAlerts } from '../composables/useDeadlineAlerts'
+const { tr, tl } = useI18n()
 
 const router = useRouter()
 const { alerts, total, failed, refresh } = useDeadlineAlerts(container)
@@ -30,25 +32,25 @@ const dateBr = (iso: string) => iso.split('-').reverse().join('/')
 
 <template>
   <div ref="root" class="da" data-test="alerts-bell">
-    <button type="button" class="da-btn" :title="total ? `${total} alerta(s) de prazo` : 'Alertas de prazo'" :aria-label="total ? `Alertas de prazo: ${total}` : 'Alertas de prazo'" :aria-expanded="open" aria-haspopup="true" data-test="alerts-btn" @click="toggle">
+    <button type="button" class="da-btn" :title="total ? tr('deadlineAlertsBell.totalAlertaSDePrazo', { total }) : tl('Alertas de prazo')" :aria-label="total ? tr('deadlineAlertsBell.alertasDePrazoTotal', { total }) : tl('Alertas de prazo')" :aria-expanded="open" aria-haspopup="true" data-test="alerts-btn" @click="toggle">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2 2" /><path d="M5 3 2 6" /><path d="m22 6-3-3" /></svg>
       <span v-if="total" class="da-badge" :class="{ urgent: hasUrgent(alerts) }" data-test="alerts-count">{{ total > 99 ? '99+' : total }}</span>
     </button>
 
-    <div v-if="open" class="da-pop" role="dialog" aria-label="Alertas de prazo" data-test="alerts-pop">
+    <div v-if="open" class="da-pop" role="dialog" :aria-label="tr('deadlineAlertsBell.alertasDePrazo')" data-test="alerts-pop">
       <header>
-        <b>Alertas de prazo</b>
-        <small v-if="total" data-test="alerts-summary">{{ alerts.overdue }} atrasada(s) · {{ alerts.dueSoon }} a vencer · {{ alerts.stale }} parado(s)<template v-if="alerts.noUpdate"> · {{ alerts.noUpdate }} sem acompanhamento</template></small>
+        <b>{{ tr('deadlineAlertsBell.alertasDePrazo') }}</b>
+        <small v-if="total" data-test="alerts-summary">{{ tr('deadlineAlertsBell.overdueAtrasadaSDuesoonA', { overdue: alerts.overdue, dueSoon: alerts.dueSoon, stale: alerts.stale }) }}<template v-if="alerts.noUpdate">{{ ' ' + tr('deadlineAlertsBell.noupdateSemAcompanhamento', { noUpdate: alerts.noUpdate }) }}</template></small>
       </header>
-      <p v-if="failed" class="da-empty" data-test="alerts-error">Não foi possível carregar os alertas agora.</p>
-      <p v-else-if="!total" class="da-empty" data-test="alerts-empty">Tudo em dia. Aqui aparecem tarefas vencidas ou que vencem em até {{ alerts.dueSoonDays }} dias e projetos em andamento sem atualização há {{ alerts.staleDays }} dias.</p>
+      <p v-if="failed" class="da-empty" data-test="alerts-error">{{ tr('deadlineAlertsBell.naoFoiPossivelCarregarOs') }}</p>
+      <p v-else-if="!total" class="da-empty" data-test="alerts-empty">{{ tr('deadlineAlertsBell.tudoEmDiaAquiAparecem', { dueSoonDays: alerts.dueSoonDays, staleDays: alerts.staleDays }) }}</p>
       <ul v-else>
         <li v-for="item in alerts.items" :key="`${item.kind}-${item.projectId}-${item.taskId ?? ''}`">
           <button type="button" class="da-item" :class="item.kind" data-test="alerts-item" @click="go(item)">
             <span class="da-dot" aria-hidden="true" />
             <span class="da-text">
               <b>{{ alertTitle(item) }}</b>
-              <em data-test="alerts-reason">{{ alertReason(item) }}<template v-if="item.finish"> · término {{ dateBr(item.finish) }}</template></em>
+              <em data-test="alerts-reason">{{ alertReason(item) }}<template v-if="item.finish">{{ ' ' + tr('deadlineAlertsBell.terminoN', { n: dateBr(item.finish) }) }}</template></em>
               <small v-if="item.taskName">{{ item.projectName }}</small>
             </span>
           </button>
@@ -79,6 +81,6 @@ const dateBr = (iso: string) => iso.split('-').reverse().join('/')
 .da-text b { overflow-wrap: anywhere; }
 .da-text em { font-style: normal; color: var(--c-text-muted); }
 .da-item.TaskOverdue em, .da-item.ProjectStale em { color: var(--c-danger); font-weight: 600; }
-.da-item.TaskNoUpdate em { color: #8a5a00; font-weight: 600; }
+.da-item.TaskNoUpdate em { color: var(--t-warn-fg); font-weight: 600; }
 .da-text small { font-size: var(--fs-xs); color: var(--c-text-faint); }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { formatBR, monthLabel, monthStart, todayISO } from '@/domain/schedules/dates'
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
@@ -13,6 +14,7 @@ import BaseCalendarModal from './BaseCalendarModal.vue'
 import CalendarEventModal from './CalendarEventModal.vue'
 import CalendarMonth from './CalendarMonth.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+const { tr, trn, tl } = useI18n()
 
 const props = defineProps<{ projectId: string; resources: Resource[]; tasks: ScheduleTask[] }>()
 
@@ -25,6 +27,8 @@ const eventModal = ref(false)
 const eventDate = ref(today)
 const editingEvent = ref<CalendarEvent | null>(null)
 const deletingEvent = ref<CalendarEvent | null>(null)
+/** Calendário de onde o evento será apagado: o próprio ou, nos herdados, o base que a pessoa segue. */
+const deletingFrom = ref<ProjectCalendar | null>(null)
 const baseModal = ref(false)
 const editingBase = ref<ProjectCalendar | null>(null)
 const deletingBase = ref<ProjectCalendar | null>(null)
@@ -71,7 +75,7 @@ const shiftMonth = (n: number) => {
   month.value = d.toISOString().slice(0, 7) + '-01'
 }
 const period = (e: CalendarEvent) => (e.start === e.end ? formatBR(e.start) : `${formatBR(e.start)} – ${formatBR(e.end)}`)
-const weekdaysLabel = (days: number[]) => (days.length === 7 ? 'Todos os dias' : days.map((d) => WEEKDAY_SHORT[d]).join(' · '))
+const weekdaysLabel = (days: number[]) => (days.length === 7 ? tl('Todos os dias') : days.map((d) => WEEKDAY_SHORT[d]).join(' · '))
 const dayCount = (e: CalendarEvent) => Math.round((Date.parse(e.end) - Date.parse(e.start)) / 86_400_000) + 1
 const AVATARS = ['#6e3f75', '#8a5a9a', '#a06a3c', '#5e7a63', '#4f6d8f', '#b3623e']
 const avatarColor = (name: string) => AVATARS[[...name].reduce((s, ch) => s + ch.charCodeAt(0), 0) % AVATARS.length]
@@ -95,9 +99,15 @@ async function saveEvent(input: CalendarEventInput) {
   else modalError.value = cal.error.value
 }
 
+function askDeleteEvent(x: ListedEvent) {
+  deletingEvent.value = x.event
+  deletingFrom.value = x.inherited ? followed.value ?? null : current.value ?? null
+}
+
 async function confirmDeleteEvent() {
-  if (deletingEvent.value && current.value) await cal.removeEvent(current.value.id, deletingEvent.value.id)
+  if (deletingEvent.value && deletingFrom.value) await cal.removeEvent(deletingFrom.value.id, deletingEvent.value.id)
   deletingEvent.value = null
+  deletingFrom.value = null
 }
 
 function openBase(c: ProjectCalendar | null) { editingBase.value = c; modalError.value = ''; baseModal.value = true }
@@ -137,43 +147,43 @@ onMounted(async () => {
 <template>
   <div class="rc" data-test="calendars-tab">
     <p v-if="cal.error.value && !eventModal && !baseModal" class="rc-msg" role="alert" data-test="calendar-error">{{ cal.error.value }}</p>
-    <p v-if="cal.loading.value" class="rc-loading" data-test="calendars-loading">Carregando calendários...</p>
+    <p v-if="cal.loading.value" class="rc-loading" data-test="calendars-loading">{{ tr('resourceCalendars.carregandoCalendarios') }}</p>
 
     <template v-else>
       <div class="rc-stats">
-        <div class="kpi"><b>{{ bases.length }}</b><span>calendários base</span></div>
-        <div class="kpi"><b>{{ people.filter((p) => p.calendar).length }}<small>/{{ resources.length }}</small></b><span>pessoas com calendário</span></div>
-        <div class="kpi" :class="{ 'kpi--warn': absentToday }" data-test="absent-today"><b>{{ absentToday }}</b><span>ausentes hoje</span></div>
-        <div class="kpi" :class="{ 'kpi--danger': allConflicts }" data-test="conflict-count"><b>{{ allConflicts }}</b><span>tarefas afetadas</span></div>
+        <div class="kpi"><b>{{ bases.length }}</b><span>{{ tr('resourceCalendars.calendariosBase') }}</span></div>
+        <div class="kpi"><b>{{ people.filter((p) => p.calendar).length }}<small>/{{ resources.length }}</small></b><span>{{ tr('resourceCalendars.pessoasComCalendario') }}</span></div>
+        <div class="kpi" :class="{ 'kpi--warn': absentToday }" data-test="absent-today"><b>{{ absentToday }}</b><span>{{ tr('resourceCalendars.ausentesHoje') }}</span></div>
+        <div class="kpi" :class="{ 'kpi--danger': allConflicts }" data-test="conflict-count"><b>{{ allConflicts }}</b><span>{{ tr('resourceCalendars.tarefasAfetadas') }}</span></div>
       </div>
 
       <div class="rc-grid">
         <aside class="rc-side">
           <section class="side-block">
             <header class="side-head">
-              <h3>Calendários base</h3>
-              <button type="button" class="chip-btn" data-test="new-base" @click="openBase(null)">+ Novo</button>
+              <h3>{{ tr('resourceCalendars.calendariosBase2') }}</h3>
+              <button type="button" class="chip-btn" data-test="new-base" @click="openBase(null)">{{ tr('resourceCalendars.novo') }}</button>
             </header>
             <button v-for="b in bases" :key="b.id" type="button" class="side-card" :class="{ 'is-on': selection === `cal:${b.id}` }" data-test="base-item" @click="selectBase(b)">
               <span class="side-ico side-ico--base"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg></span>
               <span class="side-main">
-                <span class="side-name">{{ b.name }} <em v-if="b.isDefault" class="badge" data-test="default-badge">Padrão</em></span>
+                <span class="side-name">{{ b.name }} <em v-if="b.isDefault" class="badge" data-test="default-badge">{{ tr('resourceCalendars.padrao') }}</em></span>
                 <span class="side-sub">{{ weekdaysLabel(b.workDays) }} · {{ b.followers }} {{ b.followers === 1 ? 'pessoa' : 'pessoas' }}</span>
               </span>
             </button>
           </section>
 
           <section class="side-block">
-            <header class="side-head"><h3>Pessoas</h3></header>
-            <p v-if="!people.length" class="side-empty" data-test="no-people">Cadastre recursos na aba Recursos para criar os calendários individuais.</p>
+            <header class="side-head"><h3>{{ tr('resourceCalendars.pessoas') }}</h3></header>
+            <p v-if="!people.length" class="side-empty" data-test="no-people">{{ tr('resourceCalendars.cadastreRecursosNaAbaRecursos') }}</p>
             <button v-for="p in people" :key="p.resource.id" type="button" class="side-card" :class="{ 'is-on': selection === `res:${p.resource.id}` }" data-test="person-item" @click="selectPerson(p.resource)">
               <span class="avatar" :style="{ backgroundColor: avatarColor(p.resource.name) }">{{ initialsOf(p.resource.name) }}</span>
               <span class="side-main">
                 <span class="side-name">{{ p.resource.name }}</span>
-                <span v-if="p.status?.current" class="side-sub side-sub--away">Ausente até {{ formatBR(p.status.current.end) }}</span>
-                <span v-else-if="p.status?.next" class="side-sub">Próxima ausência {{ formatBR(p.status.next.start) }}</span>
-                <span v-else-if="p.calendar" class="side-sub">Segue {{ baseOf(p.calendar, cal.calendars.value)?.name ?? '—' }}</span>
-                <span v-else class="side-sub side-sub--muted">Sem calendário individual</span>
+                <span v-if="p.status?.current" class="side-sub side-sub--away">{{ tr('resourceCalendars.ausenteAteN', { n: formatBR(p.status.current.end) }) }}</span>
+                <span v-else-if="p.status?.next" class="side-sub">{{ tr('resourceCalendars.proximaAusenciaN', { n: formatBR(p.status.next.start) }) }}</span>
+                <span v-else-if="p.calendar" class="side-sub">{{ tr('resourceCalendars.segueN', { n: baseOf(p.calendar, cal.calendars.value)?.name ?? '—' }) }}</span>
+                <span v-else class="side-sub side-sub--muted">{{ tr('resourceCalendars.semCalendarioIndividual') }}</span>
               </span>
             </button>
           </section>
@@ -183,15 +193,15 @@ onMounted(async () => {
           <!-- Pessoa sem calendário individual -->
           <div v-if="person && !current" class="empty-card" data-test="person-empty">
             <span class="avatar avatar--lg" :style="{ backgroundColor: avatarColor(person.name) }">{{ initialsOf(person.name) }}</span>
-            <h3>{{ person.name }} ainda não tem calendário</h3>
-            <p>Crie o calendário individual para registrar férias, licenças, folgas e feriados próprios. Ele segue a semana útil e os feriados do calendário base escolhido.</p>
+            <h3>{{ tr('resourceCalendars.nameAindaNaoTemCalendario', { name: person.name }) }}</h3>
+            <p>{{ tr('resourceCalendars.crieOCalendarioIndividualPara') }}</p>
             <label class="follow">
-              <span>Seguir o calendário base</span>
+              <span>{{ tr('resourceCalendars.seguirOCalendarioBase') }}</span>
               <select v-model="newBaseId" class="app-field-select" data-test="new-person-base">
-                <option v-for="b in bases" :key="b.id" :value="b.id">{{ b.name }}{{ b.isDefault ? ' (padrão)' : '' }}</option>
+                <option v-for="b in bases" :key="b.id" :value="b.id">{{ b.name }}{{ b.isDefault ? tl(' (padrão)') : '' }}</option>
               </select>
             </label>
-            <button type="button" class="app-btn app-btn--primary" :disabled="cal.saving.value" data-test="create-person-calendar" @click="createForPerson">Criar calendário individual</button>
+            <button type="button" class="app-btn app-btn--primary" :disabled="cal.saving.value" data-test="create-person-calendar" @click="createForPerson">{{ tr('resourceCalendars.criarCalendarioIndividual') }}</button>
           </div>
 
           <template v-else-if="current">
@@ -200,24 +210,24 @@ onMounted(async () => {
                 <span v-if="person" class="avatar avatar--lg" :style="{ backgroundColor: avatarColor(person.name) }">{{ initialsOf(person.name) }}</span>
                 <span v-else class="side-ico side-ico--base side-ico--lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg></span>
                 <div>
-                  <h3 class="detail-name" data-test="calendar-title">{{ current.name }} <em v-if="current.isDefault" class="badge">Padrão</em></h3>
-                  <p class="detail-sub">{{ person ? [person.role || 'Calendário individual', `${events.filter((e) => !e.inherited).length} registros próprios`].join(' · ') : `Calendário base · ${current.followers} ${current.followers === 1 ? 'pessoa segue' : 'pessoas seguem'}` }}</p>
+                  <h3 class="detail-name" data-test="calendar-title">{{ current.name }} <em v-if="current.isDefault" class="badge">{{ tr('resourceCalendars.padrao') }}</em></h3>
+                  <p class="detail-sub">{{ person ? [person.role || tl('Calendário individual'), tr('resourceCalendars.nRegistrosProprios', { n: events.filter((e) => !e.inherited).length })].join(' · ') : trn('resourceCalendars.baseFollowers', current.followers) }}</p>
                 </div>
               </div>
               <div class="detail-actions">
                 <template v-if="!person">
-                  <button type="button" class="app-btn app-btn--outline" data-test="edit-base" @click="openBase(current)">Editar</button>
-                  <button v-if="!current.isDefault" type="button" class="app-btn app-btn--danger" data-test="delete-base" @click="deletingBase = current">Excluir</button>
+                  <button type="button" class="app-btn app-btn--outline" data-test="edit-base" @click="openBase(current)">{{ tr('common.editar') }}</button>
+                  <button v-if="!current.isDefault" type="button" class="app-btn app-btn--danger" data-test="delete-base" @click="deletingBase = current">{{ tr('common.excluir') }}</button>
                 </template>
-                <button type="button" class="app-btn app-btn--primary" data-test="add-event" @click="openEvent(null)">{{ person ? 'Adicionar ausência / feriado' : 'Adicionar feriado' }}</button>
+                <button type="button" class="app-btn app-btn--primary" data-test="add-event" @click="openEvent(null)">{{ person ? tl('Adicionar ausência / feriado') : tl('Adicionar feriado') }}</button>
               </div>
             </header>
 
             <div v-if="person" class="follow-bar">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>
-              <label for="follow-select">Segue o calendário base</label>
+              <label for="follow-select">{{ tr('resourceCalendars.segueOCalendarioBase') }}</label>
               <select id="follow-select" class="app-field-select follow-select" :value="current.baseCalendarId ?? ''" :disabled="cal.saving.value" data-test="follow-select" @change="changeBase">
-                <option v-for="b in bases" :key="b.id" :value="b.id">{{ b.name }}{{ b.isDefault ? ' (padrão)' : '' }}</option>
+                <option v-for="b in bases" :key="b.id" :value="b.id">{{ b.name }}{{ b.isDefault ? tl(' (padrão)') : '' }}</option>
               </select>
               <span v-if="followed" class="follow-days">{{ weekdaysLabel(followed.workDays) }}</span>
             </div>
@@ -228,44 +238,43 @@ onMounted(async () => {
 
             <div class="month-bar">
               <div class="month-nav">
-                <button type="button" class="nav-btn" aria-label="Mês anterior" data-test="prev-month" @click="shiftMonth(-1)">‹</button>
+                <button type="button" class="nav-btn" :aria-label="tr('resourceCalendars.mesAnterior')" data-test="prev-month" @click="shiftMonth(-1)">‹</button>
                 <h4 class="month-title" data-test="month-title">{{ monthLabel(month) }}</h4>
-                <button type="button" class="nav-btn" aria-label="Próximo mês" data-test="next-month" @click="shiftMonth(1)">›</button>
-                <button type="button" class="chip-btn" data-test="today-btn" @click="month = monthStart(today)">Hoje</button>
+                <button type="button" class="nav-btn" :aria-label="tr('resourceCalendars.proximoMes')" data-test="next-month" @click="shiftMonth(1)">›</button>
+                <button type="button" class="chip-btn" data-test="today-btn" @click="month = monthStart(today)">{{ tr('common.hoje') }}</button>
               </div>
               <div class="month-stats" data-test="month-summary">
-                <span class="mini mini--work"><b>{{ summary.workdays }}</b> dias úteis</span>
-                <span class="mini mini--holiday"><b>{{ summary.holidays }}</b> feriados</span>
-                <span v-if="person" class="mini mini--absence"><b>{{ summary.absences }}</b> ausências</span>
+                <span class="mini mini--work"><b>{{ summary.workdays }}</b> {{ tr('resourceCalendars.diasUteis') }}</span>
+                <span class="mini mini--holiday"><b>{{ summary.holidays }}</b> {{ tr('resourceCalendars.feriados') }}</span>
+                <span v-if="person" class="mini mini--absence"><b>{{ summary.absences }}</b> {{ tr('resourceCalendars.ausencias') }}</span>
               </div>
             </div>
 
             <CalendarMonth :cells="cells" :today="today" @pick="(d) => openEvent(null, d)" />
 
             <ul class="legend">
-              <li><i class="dot dot--work" />Dia útil</li>
-              <li><i class="dot dot--off" />Fora da semana útil</li>
-              <li><i class="dot dot--holiday" />Feriado / recesso</li>
-              <li v-if="person"><i class="dot dot--absence" />Ausência</li>
+              <li><i class="dot dot--work" />{{ tr('resourceCalendars.diaUtil') }}</li>
+              <li><i class="dot dot--off" />{{ tr('resourceCalendars.foraDaSemanaUtil') }}</li>
+              <li><i class="dot dot--holiday" />{{ tr('resourceCalendars.feriadoRecesso') }}</li>
+              <li v-if="person"><i class="dot dot--absence" />{{ tr('resourceCalendars.ausencia') }}</li>
             </ul>
 
             <section class="events">
-              <h4>{{ person ? 'Ausências e feriados' : 'Feriados e recessos' }}</h4>
-              <p v-if="!events.length" class="events-empty" data-test="no-events">Nenhum registro. Clique em um dia do calendário para adicionar.</p>
+              <h4>{{ person ? tl('Ausências e feriados') : 'Feriados e recessos' }}</h4>
+              <p v-if="!events.length" class="events-empty" data-test="no-events">{{ tr('resourceCalendars.nenhumRegistroCliqueEmUm') }}</p>
               <ul v-else class="ev-list">
                 <li v-for="x in events" :key="`${x.inherited}-${x.event.id}`" class="ev-row" :class="{ 'is-past': isPast(x.event) }" data-test="event-row">
                   <span class="ev-tag" :class="`ev--${x.event.type}`">{{ eventTypeInfo(x.event.type).label }}</span>
-                  <span class="ev-name">{{ x.event.title }}<em v-if="x.inherited" class="inherit" :title="`Herdado de ${followed?.name}`">herdado</em></span>
+                  <span class="ev-name">{{ x.event.title }}<em v-if="x.inherited" class="inherit" :title="tr('resourceCalendars.herdadoDeName', { name: followed?.name })">{{ tr('resourceCalendars.herdado') }}</em></span>
                   <span class="ev-period">{{ period(x.event) }} <small>{{ dayCount(x.event) }} {{ dayCount(x.event) === 1 ? 'dia' : 'dias' }}</small></span>
-                  <span v-if="!x.inherited" class="ev-actions">
-                    <button type="button" class="icon-btn" title="Editar" data-test="edit-event" @click="openEvent(x.event)">
+                  <span class="ev-actions">
+                    <button v-if="!x.inherited" type="button" class="icon-btn" :title="tr('common.editar')" data-test="edit-event" @click="openEvent(x.event)">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                     </button>
-                    <button type="button" class="icon-btn icon-btn--del" title="Excluir" data-test="delete-event" @click="deletingEvent = x.event">
+                    <button type="button" class="icon-btn icon-btn--del" :title="tr('common.excluir')" data-test="delete-event" @click="askDeleteEvent(x)">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
                     </button>
                   </span>
-                  <span v-else class="ev-actions" />
                 </li>
               </ul>
             </section>
@@ -274,12 +283,12 @@ onMounted(async () => {
           <section v-if="conflicts.length" class="conflicts" data-test="conflicts">
             <h4>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></svg>
-              Tarefas afetadas pelos calendários
+              {{ tr('resourceCalendars.tarefasAfetadasPelosCalendarios') }}
             </h4>
             <ul>
               <li v-for="c in conflicts" :key="`${c.taskId}-${c.resourceId}`" data-test="conflict-row">
-                “{{ c.taskName }}” se estende por <b>{{ c.days }}</b> {{ c.days === 1 ? 'dia' : 'dias' }} sem trabalho de <b>{{ c.resourceName }}</b>
-                <span class="conflict-why">({{ c.reason }}, desde {{ formatBR(c.first) }}) — o término no cronograma já considera esse período</span>
+                {{ tr('resourceCalendars.tasknameSeEstendePor', { taskName: c.taskName }) }} <b>{{ c.days }}</b> {{ trn('resourceCalendars.daysOff', c.days) }} <b>{{ c.resourceName }}</b>
+                <span class="conflict-why">{{ tr('resourceCalendars.reasonDesdeNOTermino', { reason: c.reason, n: formatBR(c.first) }) }}</span>
               </li>
             </ul>
           </section>
@@ -289,8 +298,8 @@ onMounted(async () => {
 
     <CalendarEventModal :open="eventModal" :kind="current?.kind ?? 'Base'" :owner="current?.name ?? ''" :event="editingEvent" :date="eventDate" :error="modalError" :saving="cal.saving.value" @close="eventModal = false" @save="saveEvent" />
     <BaseCalendarModal :open="baseModal" :calendar="editingBase" :error="modalError" :saving="cal.saving.value" @close="baseModal = false" @save="saveBase" />
-    <ConfirmDialog :open="deletingEvent !== null" :message="`Excluir &quot;${deletingEvent?.title}&quot;?`" :busy="cal.saving.value" @cancel="deletingEvent = null" @confirm="confirmDeleteEvent" />
-    <ConfirmDialog :open="deletingBase !== null" :message="`Excluir o calendário &quot;${deletingBase?.name}&quot;?`" detail="Os feriados cadastrados nele serão removidos." :busy="cal.saving.value" @cancel="deletingBase = null" @confirm="confirmDeleteBase" />
+    <ConfirmDialog :open="deletingEvent !== null" :message="tr('resourceCalendars.excluirQuotTitleQuot', { title: deletingEvent?.title })" :detail="deletingFrom && deletingFrom.id !== current?.id ? tr('resourceCalendars.esteRegistroVemDoCalendario', { name: deletingFrom.name }) : undefined" :busy="cal.saving.value" @cancel="deletingEvent = null; deletingFrom = null" @confirm="confirmDeleteEvent" />
+    <ConfirmDialog :open="deletingBase !== null" :message="tr('resourceCalendars.excluirOCalendarioQuotName', { name: deletingBase?.name })" detail="Os feriados cadastrados nele serão removidos." :busy="cal.saving.value" @cancel="deletingBase = null" @confirm="confirmDeleteBase" />
   </div>
 </template>
 
@@ -304,7 +313,7 @@ onMounted(async () => {
 .kpi b { font-size: 1.6rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: var(--c-ink); }
 .kpi b small { font-size: 0.95rem; font-weight: 600; color: var(--c-text-faint); }
 .kpi span { font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-text-muted); }
-.kpi--warn { border-color: #f3d9a8; background: #fdf3e1; }
+.kpi--warn { border-color: var(--t-warn-bd); background: var(--t-warn-bg); }
 .kpi--danger { border-color: var(--c-danger-border); background: var(--c-danger-bg); }
 .kpi--danger b { color: var(--c-danger); }
 
@@ -360,7 +369,7 @@ onMounted(async () => {
 .mini { padding: 0.2rem 0.7rem; font-size: var(--fs-xs); font-weight: 600; border-radius: var(--radius-pill); }
 .mini b { margin-right: 0.2rem; font-size: var(--fs-sm); }
 .mini--work { color: var(--c-success); background: var(--c-success-bg); }
-.mini--holiday { color: #8a5a12; background: #fdf3e1; }
+.mini--holiday { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .mini--absence { color: var(--c-primary); background: var(--c-primary-50); }
 
 .legend { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; padding: 0; font-size: var(--fs-xs); list-style: none; color: var(--c-text-muted); }
@@ -368,7 +377,7 @@ onMounted(async () => {
 .dot { width: 0.8rem; height: 0.8rem; border: 1px solid var(--c-border-strong); border-radius: 4px; }
 .dot--work { background: var(--c-surface); }
 .dot--off { background: repeating-linear-gradient(135deg, var(--c-surface-2), var(--c-surface-2) 3px, var(--c-surface-3) 3px, var(--c-surface-3) 4px); }
-.dot--holiday { background: #f8dfae; border-color: #f3d9a8; }
+.dot--holiday { background: #f8dfae; border-color: var(--t-warn-bd); }
 .dot--absence { background: var(--c-primary); border-color: var(--c-primary); }
 
 .events h4, .conflicts h4 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.6rem; font-size: var(--fs-sm); font-weight: 700; color: var(--c-ink); }
@@ -378,7 +387,7 @@ onMounted(async () => {
 .ev-row:hover { background: var(--c-surface-2); }
 .ev-row.is-past { opacity: 0.55; }
 .ev-tag { padding: 2px 0; font-size: 0.7rem; font-weight: 700; text-align: center; border-radius: var(--radius-pill); }
-.ev--Holiday { color: #8a5a12; background-color: #f8dfae; }
+.ev--Holiday { color: var(--t-warn-fg); background-color: #f8dfae; }
 .ev--Other { color: #6f5a35; background-color: #ecdfc6; }
 .ev--Vacation { color: #fff; background-color: var(--c-primary); }
 .ev--Leave { color: #fff; background-color: var(--c-danger-solid); }
@@ -394,8 +403,8 @@ onMounted(async () => {
 .icon-btn--del { color: var(--c-danger-solid); }
 .icon-btn--del:hover { background: var(--c-danger-bg); border-color: var(--c-danger-border); }
 
-.conflicts { padding: 0.9rem 1.1rem; background: #fdf3e1; border: 1px solid #f3d9a8; border-radius: var(--radius-md); }
-.conflicts h4 { color: #8a5a12; }
+.conflicts { padding: 0.9rem 1.1rem; background: var(--t-warn-bg); border: 1px solid var(--t-warn-bd); border-radius: var(--radius-md); }
+.conflicts h4 { color: var(--t-warn-fg); }
 .conflicts ul { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; padding-left: 1.1rem; font-size: var(--fs-sm); color: var(--c-text); }
 .conflict-why { color: var(--c-text-muted); }
 

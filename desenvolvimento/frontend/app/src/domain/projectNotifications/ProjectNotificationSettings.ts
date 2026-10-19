@@ -1,5 +1,6 @@
 import { DomainError } from '../shared/DomainError'
 import { ALL_CATEGORIES, type NotificationCategory } from './ProjectNotifications'
+import { L, LF, localized } from '../shared/Localization'
 
 /** Limites aceitos pelo servidor (iguais aos das regras de alerta). */
 export const DUE_SOON_LIMITS = { min: 0, max: 30 } as const
@@ -58,15 +59,15 @@ export const normalizeCategories = (list: NotificationCategory[]): NotificationC
 export function validateProjectNotificationSettings(input: ProjectNotificationSettingsInput): ProjectNotificationSettingsInput {
   const check = (value: number | null, limits: { min: number; max: number }, label: string) => {
     if (value === null) return null
-    if (!Number.isInteger(value) || value < limits.min || value > limits.max) throw new DomainError(`${label} deve ser um número inteiro entre ${limits.min} e ${limits.max}.`)
+    if (!Number.isInteger(value) || value < limits.min || value > limits.max) throw new DomainError(LF('{label} deve ser um número inteiro entre {min} e {max}.', { label, min: limits.min, max: limits.max }))
     return value
   }
   return {
     emailEnabled: input.emailEnabled,
     categories: normalizeCategories(input.categories),
-    dueSoonDays: check(input.dueSoonDays, DUE_SOON_LIMITS, 'Os dias de antecedência'),
-    staleDays: check(input.staleDays, STALE_LIMITS, 'Os dias sem atualização'),
-    taskUpdateDays: check(input.taskUpdateDays ?? null, TASK_UPDATE_LIMITS, 'Os dias úteis sem acompanhamento da atividade'),
+    dueSoonDays: check(input.dueSoonDays, DUE_SOON_LIMITS, L('Os dias de antecedência')),
+    staleDays: check(input.staleDays, STALE_LIMITS, L('Os dias sem atualização')),
+    taskUpdateDays: check(input.taskUpdateDays ?? null, TASK_UPDATE_LIMITS, L('Os dias úteis sem acompanhamento da atividade')),
   }
 }
 
@@ -78,10 +79,10 @@ export function notificationState(input: ProjectNotificationSettingsInput): Noti
   return input.categories.length === ALL_CATEGORIES.length ? 'all' : 'partial'
 }
 
-export const STATE_LABELS: Record<NotificationState, string> = { off: 'Pausadas', partial: 'Parcial', all: 'Tudo ativo' }
+export const STATE_LABELS: Record<NotificationState, string> = localized({ off: 'Pausadas', partial: 'Parcial', all: 'Tudo ativo' })
 
 /** "3 dias", "1 dia" ou "no próprio dia". */
-export const daysLabel = (days: number): string => (days === 0 ? 'no próprio dia' : days === 1 ? '1 dia' : `${days} dias`)
+export const daysLabel = (days: number): string => (days === 0 ? L('no próprio dia') : days === 1 ? L('1 dia') : `${days} dias`)
 
 /** Atividade em execução que está sem atualização de acompanhamento. */
 export interface TaskUpdateItem {
@@ -116,4 +117,4 @@ export interface TaskUpdateReminderResult {
   failed: number
 }
 
-export const workdaysLabel = (days: number): string => (days === 1 ? '1 dia útil' : `${days} dias úteis`)
+export const workdaysLabel = (days: number): string => (days === 1 ? L('1 dia útil') : LF('{days} dias úteis', { days }))

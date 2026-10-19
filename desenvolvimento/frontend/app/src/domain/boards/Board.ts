@@ -1,4 +1,5 @@
 import { openImpacts, topSeverity, type ImpactSeverity } from '../impacts/Impact'
+import { todayISO } from '../schedules/dates'
 import type { BoardColumnDef, ScheduleTask } from '../schedules/Schedule'
 
 export interface BoardCard {
@@ -19,7 +20,17 @@ export interface BoardCard {
   /** Impactos em aberto na atividade e a maior severidade entre eles. */
   openImpacts: number
   impactSeverity: ImpactSeverity | null
+  /** Card de fase (resumo): acompanhamento somente leitura, com o andamento das tarefas dentro dela. */
+  isPhase: boolean
+  taskCount: number
+  doneCount: number
+  /** Tarefas da fase com prazo vencido e ainda não concluídas. */
+  lateCount: number
+  /** Tarefas da fase em risco de atraso (ainda no prazo, mas evoluindo abaixo do esperado). */
+  riskCount: number
 }
+
+export type BoardMode = 'tasks' | 'phases'
 
 export interface BoardFilters {
   search: string
@@ -64,8 +75,51 @@ export function buildCards(tasks: ScheduleTask[]): BoardCard[] {
       isMilestone: t.isMilestone,
       openImpacts: openImpacts(t.impacts).length,
       impactSeverity: topSeverity(openImpacts(t.impacts)),
+      isPhase: false,
+      taskCount: 0,
+      doneCount: 0,
+      lateCount: 0,
+      riskCount: 0,
     })
   }
+  return cards
+}
+
+/** Cada fase (resumo) vira um card, sem as tarefas; a coluna vem do andamento calculado das tarefas dentro dela. */
+export function buildPhaseCards(tasks: ScheduleTask[], columns: BoardColumnDef[]): BoardCard[] {
+  const today = todayISO()
+  const stack: ScheduleTask[] = []
+  const cards: BoardCard[] = []
+  tasks.forEach((t, index) => {
+    while (stack.length && stack[stack.length - 1].level >= t.level) stack.pop()
+    if (!t.isSummary) return
+    const leaves: ScheduleTask[] = []
+    for (let i = index + 1; i < tasks.length && tasks[i].level > t.level; i++) if (!tasks[i].isSummary) leaves.push(tasks[i])
+    const category = t.percentComplete >= 100 ? 'Closed' : t.percentComplete > 0 ? 'Active' : 'New'
+    cards.push({
+      id: t.id,
+      rowNumber: t.rowNumber,
+      title: t.name,
+      columnId: (columns.find((c) => c.category === category) ?? columns[0])?.id ?? null,
+      assignees: assigneesOf(t.resourceNames),
+      parentId: stack.length ? stack[stack.length - 1].id : null,
+      parentName: stack.length ? stack[stack.length - 1].name : null,
+      ancestorIds: stack.map((s) => s.id),
+      start: t.start,
+      finish: t.finish,
+      durationDays: t.durationDays,
+      percentComplete: t.percentComplete,
+      isMilestone: false,
+      openImpacts: openImpacts(t.impacts).length,
+      impactSeverity: topSeverity(openImpacts(t.impacts)),
+      isPhase: true,
+      taskCount: leaves.length,
+      doneCount: leaves.filter((l) => l.percentComplete >= 100).length,
+      lateCount: leaves.filter((l) => l.percentComplete < 100 && l.finish < today).length,
+      riskCount: leaves.filter((l) => delayRisk({ start: l.start, finish: l.finish, percentComplete: l.percentComplete, isMilestone: l.isMilestone, isPhase: false }, today)).length,
+    })
+    stack.push(t)
+  })
   return cards
 }
 
@@ -119,4 +173,30 @@ export function lastChildId(tasks: ScheduleTask[], parentId: string): string | n
   let last: string | null = null
   for (let i = idx + 1; i < tasks.length && tasks[i].level > level; i++) if (tasks[i].level === level + 1) last = tasks[i].id
   return last
+}
+
+export interface DelayRisk {
+  /** Quanto do prazo já passou (0–100) e quanto deveria estar pronto por isso. */
+  expectedPercent: number
+  /** Pontos percentuais abaixo do esperado. */
+  gap: number
+}
+
+/** Folga aceita entre o esperado e o realizado antes de sinalizar risco (pontos percentuais). */
+export const RISK_TOLERANCE = 20
+
+const dayNumber = (iso: string) => Math.floor(Date.parse(`${iso.slice(0, 10)}T00:00:00Z`) / 86_400_000)
+
+/**
+ * Risco de atraso de uma tarefa em andamento no prazo: compara o % de evolução com o % do prazo (início → fim)
+ * já consumido. Sem risco se concluída, marco, já atrasada (aí é atraso, não risco) ou ainda não iniciada.
+ */
+export function delayRisk(card: Pick<BoardCard, 'start' | 'finish' | 'percentComplete' | 'isMilestone' | 'isPhase'>, today: string): DelayRisk | null {
+  if (card.isMilestone || card.isPhase || card.percentComplete >= 100 || card.finish < today || card.start > today) return null
+  const total = dayNumber(card.finish) - dayNumber(card.start) + 1
+  if (total <= 0) return null
+  const elapsed = dayNumber(today) - dayNumber(card.start) + 1
+  const expectedPercent = Math.min(100, Math.round((elapsed / total) * 100))
+  const gap = expectedPercent - card.percentComplete
+  return gap > RISK_TOLERANCE ? { expectedPercent, gap } : null
 }

@@ -1,18 +1,19 @@
 import { AUDIT_ACTION_LABELS, type AuditEntry } from './Audit'
 import type { TaskInsight } from '../insights/ProjectAnalytics'
 import { diffDays, todayISO } from '../schedules/dates'
+import { localized } from '../shared/Localization'
 
 export type Freshness = 'fresh' | 'stale' | 'critical' | 'unknown'
 
 /** Dias sem atualização a partir dos quais o dado é considerado desatualizado / crítico. */
 export const FRESHNESS_LIMITS = { stale: 3, critical: 7 }
 
-export const FRESHNESS_LABELS: Record<Freshness, string> = {
+export const FRESHNESS_LABELS: Record<Freshness, string> = localized({
   fresh: 'Em dia',
   stale: 'Desatualizado',
   critical: 'Crítico',
   unknown: 'Sem registro',
-}
+})
 
 export const FRESHNESS_COLORS: Record<Freshness, string> = {
   fresh: '#2e9e6b',

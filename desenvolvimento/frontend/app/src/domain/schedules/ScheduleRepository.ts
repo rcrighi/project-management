@@ -1,5 +1,5 @@
 import type { ColumnDraft } from '../boards/BoardRules'
-import type { ImpactInput } from '../impacts/Impact'
+import type { ImpactInput, ImpactReason } from '../impacts/Impact'
 import type { MoveDirection, NewTask, Schedule, TaskUpdate } from './Schedule'
 
 /** Toda operação devolve o cronograma completo e recalculado (as datas de outras tarefas podem mudar). */
@@ -17,6 +17,10 @@ export interface ScheduleRepository {
   addImpact(projectId: string, taskId: string, input: ImpactInput): Promise<Schedule>
   updateImpact(projectId: string, impactId: string, input: ImpactInput, resolved: boolean): Promise<Schedule>
   deleteImpact(projectId: string, impactId: string): Promise<Schedule>
+  listImpactReasons(projectId: string): Promise<ImpactReason[]>
+  addImpactReason(projectId: string, name: string): Promise<ImpactReason[]>
+  updateImpactReason(projectId: string, reasonId: string, name: string): Promise<ImpactReason[]>
+  deleteImpactReason(projectId: string, reasonId: string): Promise<ImpactReason[]>
   configureBoard(projectId: string, columns: ColumnDraft[], reassign: Record<string, string>): Promise<Schedule>
   /** Congela as datas atuais como baseline (substitui a anterior). */
   saveBaseline(projectId: string): Promise<Schedule>

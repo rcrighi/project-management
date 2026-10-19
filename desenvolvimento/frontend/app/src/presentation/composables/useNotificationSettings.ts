@@ -3,6 +3,7 @@ import {
   DEFAULT_NOTIFICATION_SETTINGS, type NotificationSettings, type NotificationSettingsInput, type SmtpPreset, type TestEmailResult,
 } from '@/domain/notifications/Notification'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'getNotificationSettings' | 'saveNotificationSettings' | 'sendTestEmail'>
 
@@ -34,7 +35,7 @@ export function useNotificationSettings(deps: Deps) {
     try {
       apply(await deps.getNotificationSettings.execute())
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar as notificações.')
+      error.value = message(e, tl('Não foi possível carregar as notificações.'))
     } finally {
       loading.value = false
     }
@@ -46,10 +47,10 @@ export function useNotificationSettings(deps: Deps) {
     notice.value = ''
     try {
       apply(await deps.saveNotificationSettings.execute({ ...form }))
-      notice.value = 'Configurações de notificação salvas.'
+      notice.value = tl('Configurações de notificação salvas.')
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível salvar as notificações.')
+      error.value = message(e, tl('Não foi possível salvar as notificações.'))
       return false
     } finally {
       saving.value = false
@@ -64,7 +65,7 @@ export function useNotificationSettings(deps: Deps) {
     try {
       testResult.value = await deps.sendTestEmail.execute({ ...form }, to)
     } catch (e) {
-      testResult.value = { sent: false, message: message(e, 'Não foi possível enviar o e-mail de teste.') }
+      testResult.value = { sent: false, message: message(e, tl('Não foi possível enviar o e-mail de teste.')) }
     } finally {
       testing.value = false
     }

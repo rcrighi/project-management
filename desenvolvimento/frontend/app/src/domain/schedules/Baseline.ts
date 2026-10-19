@@ -1,5 +1,6 @@
 import type { Schedule, ScheduleTask } from './Schedule'
 import { dayOfWeek, diffDays } from './dates'
+import { L } from '../shared/Localization'
 
 /** Dias úteis (seg–sex) de `from` até `to`: positivo se `to` é depois, negativo se antes. */
 export function workdaysBetween(from: string, to: string): number {
@@ -25,7 +26,7 @@ export function startVariance(t: ScheduleTask): number | null {
 /** "+3 d", "−2 d" ou "no prazo". */
 export function formatVariance(days: number | null): string {
   if (days === null) return '—'
-  if (days === 0) return 'no prazo'
+  if (days === 0) return L('no prazo')
   return `${days > 0 ? '+' : '−'}${Math.abs(days)} d`
 }
 

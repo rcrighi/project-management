@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref } from 'vue'
 import { actionInfo, type AssistantResult } from '@/domain/ai/Assistant'
 import { providerInfo } from '@/domain/ai/AiAccount'
 import { splitMarkdown } from '@/domain/ai/Markdown'
 import MermaidDiagram from './MermaidDiagram.vue'
+const { tr, trn, tl } = useI18n()
 
 const props = defineProps<{ result: AssistantResult }>()
 const parts = computed(() => splitMarkdown(props.result.content))
@@ -32,8 +34,8 @@ function download() {
         <small>{{ providerInfo(result.provider).label }} · {{ result.model }} · {{ (result.durationMs / 1000).toFixed(1) }} s</small>
       </div>
       <div class="ar-actions">
-        <button type="button" class="ar-btn" data-test="result-copy" @click="copy">{{ copied ? 'Copiado ✓' : 'Copiar' }}</button>
-        <button type="button" class="ar-btn" data-test="result-download" @click="download">Baixar .md</button>
+        <button type="button" class="ar-btn" data-test="result-copy" @click="copy">{{ copied ? 'Copiado ✓' : tl('Copiar') }}</button>
+        <button type="button" class="ar-btn" data-test="result-download" @click="download">{{ tr('assistantResult.baixarMd') }}</button>
       </div>
     </header>
     <p v-if="result.warning" class="ar-warn" role="status" data-test="result-warning">{{ result.warning }}</p>
@@ -45,19 +47,19 @@ function download() {
       </template>
     </div>
     <section v-if="result.repositories?.length" class="ar-sources" data-test="result-sources">
-      <h3>Fontes analisadas</h3>
-      <p>O que foi lido dos repositórios e enviado ao modelo para gerar esta resposta.</p>
+      <h3>{{ tr('assistantResult.fontesAnalisadas') }}</h3>
+      <p>{{ tr('assistantResult.oQueFoiLidoDos') }}</p>
       <details v-for="r in result.repositories" :key="r.url" class="ar-source" :class="{ 'is-off': r.status !== 'Ok' }" data-test="result-source">
         <summary>
           <b>{{ r.name }}</b>
-          <span v-if="r.status === 'Ok'">branch <code>{{ r.branch }}</code> · {{ r.filesSent.length }} {{ r.filesSent.length === 1 ? 'arquivo enviado' : 'arquivos enviados' }} de {{ r.filesInRepository }}{{ r.treeTruncated ? '+' : '' }}<template v-if="r.secretsHidden"> · {{ r.secretsHidden }} segredo(s) ocultado(s)</template></span>
-          <span v-else class="ar-source-bad">não lido: {{ r.message }}</span>
+          <span v-if="r.status === 'Ok'">{{ tr('assistantResult.branch') }} <code>{{ r.branch }}</code> · {{ trn('assistantResult.filesSent', r.filesSent.length, { total: r.filesInRepository, more: r.treeTruncated ? '+' : '' }) }}<template v-if="r.secretsHidden">{{ ' ' + tr('assistantResult.secretshiddenSegredoSOcultadoS', { secretsHidden: r.secretsHidden }) }}</template></span>
+          <span v-else class="ar-source-bad">{{ tr('assistantResult.naoLidoMessage', { message: r.message }) }}</span>
         </summary>
         <ul v-if="r.filesSent.length"><li v-for="f in r.filesSent" :key="f"><code>{{ f }}</code></li></ul>
-        <p v-else-if="r.status === 'Ok'" class="ar-source-none">Somente a estrutura, o histórico e os alertas foram enviados; nenhum arquivo de código.</p>
+        <p v-else-if="r.status === 'Ok'" class="ar-source-none">{{ tr('assistantResult.somenteAEstruturaOHistorico') }}</p>
       </details>
     </section>
-    <footer class="ar-foot">Gerado por IA a partir dos registros do projeto e dos repositórios — confira as informações antes de decidir.</footer>
+    <footer class="ar-foot">{{ tr('assistantResult.geradoPorIaAPartir') }}</footer>
   </article>
 </template>
 
@@ -70,7 +72,7 @@ function download() {
 .ar-actions { display: flex; gap: 0.4rem; }
 .ar-btn { padding: 0.3rem 0.85rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: var(--c-primary); cursor: pointer; background: var(--c-surface); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); transition: all var(--dur-1) var(--ease); }
 .ar-btn:hover { color: #fff; background: var(--c-primary); }
-.ar-warn { margin: 0; padding: 0.55rem 1.2rem; font-size: var(--fs-sm); font-weight: 600; color: #8a5a00; background: #fbf0e2; border-bottom: 1px solid #f0d9b3; }
+.ar-warn { margin: 0; padding: 0.55rem 1.2rem; font-size: var(--fs-sm); font-weight: 600; color: var(--t-warn-fg); background: var(--t-warn-bg); border-bottom: 1px solid var(--t-warn-bd); }
 .ar-body { padding: 1.1rem 1.4rem 1.3rem; font-size: var(--fs-body); line-height: 1.65; color: var(--c-text); overflow-wrap: anywhere; }
 .ar-foot { padding: 0.6rem 1.2rem; font-size: var(--fs-xs); color: var(--c-text-faint); background: var(--c-surface-2); border-top: 1px solid var(--c-border); }
 .md :deep(h2) { margin: 1.4rem 0 0.5rem; font-size: 1.15rem; font-weight: 800; color: var(--c-primary); }

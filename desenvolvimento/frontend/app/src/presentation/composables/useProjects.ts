@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import type { Paged, Project, ProjectGroup, ProjectInput } from '@/domain/projects/Project'
 import { buildGroupTree } from '@/domain/projects/ProjectRules'
 import type { Container } from '@/infrastructure/di/container'
+import { translate as tr, translateLiteral as tl } from '../i18n'
 
 type ProjectDeps = Pick<
   Container,
@@ -26,7 +27,7 @@ export function useProjects(deps: ProjectDeps) {
     try {
       groups.value = await deps.listProjectGroups.execute()
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar os grupos.')
+      error.value = message(e, tl('Não foi possível carregar os grupos.'))
     }
   }
 
@@ -36,7 +37,7 @@ export function useProjects(deps: ProjectDeps) {
     try {
       result.value = await deps.listProjects.execute({ search: search.value, groupId: groupId.value, page: page.value, pageSize: pageSize.value })
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar os projetos.')
+      error.value = message(e, tl('Não foi possível carregar os projetos.'))
     } finally {
       loading.value = false
     }
@@ -65,35 +66,35 @@ export function useProjects(deps: ProjectDeps) {
   }
 
   const saveProject = (id: string | null, input: ProjectInput) =>
-    mutate(`O projeto "${input.name.trim()}" foi ${id ? 'atualizado' : 'criado'}.`, 'Não foi possível salvar o projeto.', async () => {
+    mutate(tr(id ? 'projects.updatedMsg' : 'projects.createdMsg', { name: input.name.trim() }), tl('Não foi possível salvar o projeto.'), async () => {
       await deps.saveProject.execute(id, input)
     })
 
   const deleteProject = (p: Project) =>
-    mutate(`O projeto "${p.name}" foi excluído.`, 'Não foi possível excluir o projeto.', async () => {
+    mutate(tr('projects.oProjetoNameFoiExcluido', { name: p.name }), tl('Não foi possível excluir o projeto.'), async () => {
       await deps.deleteProject.execute(p.id)
       // volta uma página se a atual ficou vazia
       if (result.value.items.length === 1 && page.value > 1) page.value -= 1
     })
 
   const moveProject = (p: Project, target: string | null) =>
-    mutate(`O projeto "${p.name}" foi movido.`, 'Não foi possível mover o projeto.', async () => {
+    mutate(tr('projects.oProjetoNameFoiMovido', { name: p.name }), tl('Não foi possível mover o projeto.'), async () => {
       await deps.moveProject.execute(p.id, target)
     })
 
   const duplicateProject = (p: Project, name: string | null, shiftDays: number) =>
-    mutate(`O projeto "${p.name}" foi duplicado.`, 'Não foi possível duplicar o projeto.', async () => {
+    mutate(tr('projects.oProjetoNameFoiDuplicado', { name: p.name }), tl('Não foi possível duplicar o projeto.'), async () => {
       await deps.duplicateProject.execute(p.id, name, shiftDays)
     })
 
   const createGroup = (name: string, parentId: string | null) =>
-    mutate(`O grupo "${name.trim()}" foi criado.`, 'Não foi possível criar o grupo.', async () => {
+    mutate(tr('projects.oGrupoNFoiCriado', { n: name.trim() }), tl('Não foi possível criar o grupo.'), async () => {
       await deps.createProjectGroup.execute(name, parentId)
     }, true)
 
   /** Exclui um grupo vazio; se ele estava selecionado, volta para "Todos os Projetos". */
   const deleteGroup = (g: ProjectGroup) =>
-    mutate(`O grupo "${g.name}" foi excluído.`, 'Não foi possível excluir o grupo.', async () => {
+    mutate(tr('projects.oGrupoNameFoiExcluido', { name: g.name }), tl('Não foi possível excluir o grupo.'), async () => {
       await deps.deleteProjectGroup.execute(g.id)
       if (groupId.value === g.id) { groupId.value = null; page.value = 1 }
     }, true)

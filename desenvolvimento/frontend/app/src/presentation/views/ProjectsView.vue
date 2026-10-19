@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Project, ProjectGroup, ProjectInput, ProjectStatus } from '@/domain/projects/Project'
@@ -20,6 +21,7 @@ import ProjectModal from '../components/ProjectModal.vue'
 import { useProjects } from '../composables/useProjects'
 import { useTemplates } from '../composables/useTemplates'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const p = useProjects(container)
 const tpl = useTemplates(container)
@@ -51,7 +53,7 @@ const rows = computed(() => p.result.value.items)
 const showEmpty = computed(() => !rows.value.length && !p.loading.value)
 const fillers = computed(() => Math.max(0, MIN_ROWS - rows.value.length))
 const offset = computed(() => (p.page.value - 1) * p.pageSize.value)
-const selectedGroupName = computed(() => p.groups.value.find((g) => g.id === p.groupId.value)?.name ?? 'Todos os Projetos')
+const selectedGroupName = computed(() => p.groups.value.find((g) => g.id === p.groupId.value)?.name ?? tl('Todos os Projetos'))
 
 // Modais
 const projectModal = ref(false)
@@ -100,7 +102,7 @@ async function saveProject(input: ProjectInput, startDate?: string) {
     if (!created) { modalError.value = tpl.error.value; return }
     projectModal.value = false
     p.error.value = ''
-    p.notice.value = `O projeto "${created.name}" foi criado a partir do modelo "${template.name}".`
+    p.notice.value = tr('projects.oProjetoNameFoiCriado', { name: created.name, name2: template.name })
     await p.load()
     return
   }
@@ -117,7 +119,7 @@ async function confirmSaveTemplate(input: SaveTemplateInput) {
   if (!ok) return
   savingTemplate.value = null
   p.error.value = ''
-  p.notice.value = `O modelo "${input.name.trim()}" foi salvo. Use "Adicionar Projeto" para criar projetos a partir dele.`
+  p.notice.value = tr('projects.oModeloNFoiSalvo', { n: input.name.trim() })
 }
 async function confirmDeleteTemplate() {
   const target = deletingTemplate.value
@@ -190,16 +192,16 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
 <template>
   <AppShell active-nav="projetos">
     <div ref="panelRef" class="proj-fs">
-      <AppPanel title="Cadastro de Projetos">
+      <AppPanel :title="tr('projects.cadastroDeProjetos')">
         <template #icon>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10.5 8 13l2 2.5" /><path d="m14 10.5 2 2.5-2 2.5" /><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
         </template>
         <template #actions>
           <div class="toolbar-actions">
-            <button type="button" class="toolbar-icon-btn" title="Exportar CSV (página atual)" data-test="export-csv" :disabled="!rows.length" @click="exportCsv">
+            <button type="button" class="toolbar-icon-btn" :title="tr('projects.exportarCsvPaginaAtual')" data-test="export-csv" :disabled="!rows.length" @click="exportCsv">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M9 4v16" /></svg>
             </button>
-            <button type="button" class="toolbar-icon-btn" :class="{ 'is-active': fullscreen }" :title="fullscreen ? 'Sair da tela cheia' : 'Tela cheia'" data-test="fullscreen" @click="toggleFullscreen">
+            <button type="button" class="toolbar-icon-btn" :class="{ 'is-active': fullscreen }" :title="fullscreen ? tl('Sair da tela cheia') : tl('Tela cheia')" data-test="fullscreen" @click="toggleFullscreen">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4" /><path d="M20 9V5a1 1 0 0 0-1-1h-4" /><path d="M4 15v4a1 1 0 0 0 1 1h4" /><path d="M20 15v4a1 1 0 0 1-1 1h-4" /></svg>
             </button>
           </div>
@@ -209,8 +211,8 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
           <div class="auto-groups-wrap" :class="{ 'is-collapsed': groupsCollapsed }" data-test="groups-wrap">
             <aside class="auto-groups">
               <div class="auto-groups-header">
-                <span class="auto-groups-title">Grupos</span>
-                <button type="button" class="auto-groups-add" title="Novo grupo" data-test="add-group" @click="openGroup(null)">
+                <span class="auto-groups-title">{{ tr('projects.grupos') }}</span>
+                <button type="button" class="auto-groups-add" :title="tr('projects.novoGrupo')" data-test="add-group" @click="openGroup(null)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
                 </button>
               </div>
@@ -220,21 +222,21 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
                   @click="p.selectGroup(null)" @dragover.prevent="rootDrop = true" @dragleave="rootDrop = false" @drop.prevent="dropOn(null)"
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10.5 8 13l2 2.5" /><path d="m14 10.5 2 2.5-2 2.5" /><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
-                  Todos os Projetos
+                  {{ tr('projects.todosOsProjetos') }}
                 </button>
                 <GroupTreeItem v-for="g in p.tree.value" :key="g.id" :node="g" :selected-id="p.groupId.value" @select="p.selectGroup" @add-subgroup="openGroup" @drop-project="dropOn" @delete-group="askDeleteGroup" />
               </nav>
             </aside>
           </div>
-          <button type="button" class="auto-groups-toggle" :title="groupsCollapsed ? 'Expandir painel de grupos' : 'Recolher painel de grupos'" data-test="groups-toggle" @click="groupsCollapsed = !groupsCollapsed">
+          <button type="button" class="auto-groups-toggle" :title="groupsCollapsed ? tl('Expandir painel de grupos') : tl('Recolher painel de grupos')" data-test="groups-toggle" @click="groupsCollapsed = !groupsCollapsed">
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="auto-groups-toggle-arrow" :class="{ 'is-flipped': groupsCollapsed }"><path d="M15 18l-6-6 6-6" /></svg>
           </button>
 
           <section class="auto-detail">
-            <FilterBar v-model="searchText" placeholder="Buscar por nome ou versão">
+            <FilterBar v-model="searchText" :placeholder="tr('projects.buscarPorNomeOuVersao')">
               <button type="button" class="app-btn app-btn--primary" data-test="add-project" @click="openNew">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-                Adicionar Projeto
+                {{ tr('projects.adicionarProjeto') }}
               </button>
             </FilterBar>
 
@@ -248,7 +250,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
             <div class="table-scroll">
             <table class="app-data-table" data-test="projects-table">
               <thead>
-                <tr><th class="col-index">#</th><th>Nome</th><th>Grupo</th><th>Tipo</th><th>Versão</th><th>Situação</th><th class="col-actions" /></tr>
+                <tr><th class="col-index">#</th><th>{{ tr('common.nome') }}</th><th>{{ tr('projects.grupo') }}</th><th>{{ tr('common.tipo') }}</th><th>{{ tr('projects.versao') }}</th><th>{{ tr('common.situacao') }}</th><th class="col-actions" /></tr>
               </thead>
               <tbody>
                 <tr v-for="(row, i) in rows" :key="row.id" class="data-row" draggable="true" data-test="project-row" @dragstart="onDragStart($event, row)" @dragend="dragging = null">
@@ -260,30 +262,30 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
                   <td><span class="chip" :class="statusClass[row.status]">{{ PROJECT_STATUS_LABELS[row.status] }}</span></td>
                   <td class="col-actions">
                     <span class="row-actions">
-                      <button type="button" class="row-action-btn row-action-btn--edit" title="Editar" data-test="edit-project" @click="openEdit(row)">
+                      <button type="button" class="row-action-btn row-action-btn--edit" :title="tr('common.editar')" data-test="edit-project" @click="openEdit(row)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                       </button>
-                      <button type="button" class="row-action-btn row-action-btn--edit" title="Duplicar" data-test="duplicate-project" @click="openDuplicate(row)">
+                      <button type="button" class="row-action-btn row-action-btn--edit" :title="tr('common.duplicar')" data-test="duplicate-project" @click="openDuplicate(row)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></svg>
                       </button>
-                      <button type="button" class="row-action-btn row-action-btn--edit" title="Salvar como modelo" data-test="save-template" @click="openSaveTemplate(row)">
+                      <button type="button" class="row-action-btn row-action-btn--edit" :title="tr('projects.salvarComoModelo')" data-test="save-template" @click="openSaveTemplate(row)">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18" /><path d="M9 21V9" /></svg>
                       </button>
                       <ProjectMenu :name="row.name" @go="(view) => router.push(`/projetos/${row.id}/${view}`)" />
-                      <button type="button" class="row-action-btn row-action-btn--delete" title="Excluir" data-test="delete-project" @click="deleting = row">
+                      <button type="button" class="row-action-btn row-action-btn--delete" :title="tr('common.excluir')" data-test="delete-project" @click="deleting = row">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
                       </button>
                     </span>
                   </td>
                 </tr>
                 <tr v-for="n in fillers" :key="`f${n}`" class="data-row empty-row" :aria-hidden="!(n === 1 && showEmpty)">
-                  <td v-if="n === 1 && showEmpty" colspan="7" class="proj-empty" data-test="empty">Nenhum projeto encontrado.</td>
-                  <td v-else colspan="7">&nbsp;</td>
+                  <td v-if="n === 1 && showEmpty" colspan="7" class="proj-empty" data-test="empty">{{ tr('projects.nenhumProjetoEncontrado') }}</td>
+                  <td v-else colspan="7">{{ tr('projects.nbsp') }}</td>
                 </tr>
               </tbody>
             </table>
             </div>
-            <p class="auto-drag-hint">Arraste um projeto da lista e solte sobre um grupo para movê-lo.</p>
+            <p class="auto-drag-hint">{{ tr('projects.arrasteUmProjetoDaLista') }}</p>
 
             <PaginationFooter :total="p.result.value.total" :page="p.page.value" :page-size="p.pageSize.value" @update:page="p.goToPage" @update:page-size="p.setPageSize" />
           </section>
@@ -294,15 +296,15 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
     <NewProjectPanel :open="newPanel" :templates="tpl.templates.value" :loading="tpl.loading.value" :error="tpl.error.value" @close="newPanel = false" @choose="chooseTemplate" @delete="(t) => { tpl.error.value = ''; deletingTemplate = t }" />
     <ProjectModal :open="projectModal" :project="editing" :template="pickedTemplate" :groups="p.groups.value" :default-group-id="p.groupId.value" :error="modalError" :saving="busy" @close="projectModal = false" @save="saveProject" />
     <SaveTemplateDialog :open="savingTemplate !== null" :project-name="savingTemplate?.name ?? ''" :error="tpl.error.value" :busy="busy" @cancel="savingTemplate = null" @confirm="confirmSaveTemplate" />
-    <ConfirmDialog :open="deletingTemplate !== null" :message="`Excluir o modelo &quot;${deletingTemplate?.name}&quot;?`" detail="Os projetos já criados a partir dele não são afetados." :busy="busy" @cancel="deletingTemplate = null" @confirm="confirmDeleteTemplate" />
+    <ConfirmDialog :open="deletingTemplate !== null" :message="tr('projects.excluirOModeloQuotName', { name: deletingTemplate?.name })" detail="Os projetos já criados a partir dele não são afetados." :busy="busy" @cancel="deletingTemplate = null" @confirm="confirmDeleteTemplate" />
     <GroupModal :open="groupModal" :groups="p.groups.value" :parent-id="groupParent" :error="modalError" :saving="busy" @close="groupModal = false" @save="saveGroup" />
     <DuplicateDialog
-      :open="duplicating !== null" title="Duplicar projeto" :default-name="duplicating ? `${duplicating.name} (cópia)` : ''"
+      :open="duplicating !== null" :title="tr('projects.duplicarProjeto')" :default-name="duplicating ? tr('projects.nameCopia', { name: duplicating.name }) : ''"
       description="Copia o cadastro, os repositórios, os recursos, as colunas do board e o cronograma com seus vínculos. O andamento começa zerado; custos lançados, impactos e comentários não são copiados."
       :error="modalError" :busy="busy" @cancel="duplicating = null" @confirm="confirmDuplicate"
     />
-    <ConfirmDialog :open="deletingGroup !== null" :message="`Excluir o grupo &quot;${deletingGroup?.name}&quot;?`" detail="Só é possível excluir grupos vazios: sem projetos e sem subgrupos." :busy="busy" @cancel="deletingGroup = null" @confirm="confirmDeleteGroup" />
-    <ConfirmDialog :open="deleting !== null" :message="`Excluir o projeto &quot;${deleting?.name}&quot;?`" detail="Esta ação não pode ser desfeita." :busy="busy" @cancel="deleting = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="deletingGroup !== null" :message="tr('projects.excluirOGrupoQuotName', { name: deletingGroup?.name })" detail="Só é possível excluir grupos vazios: sem projetos e sem subgrupos." :busy="busy" @cancel="deletingGroup = null" @confirm="confirmDeleteGroup" />
+    <ConfirmDialog :open="deleting !== null" :message="tr('projects.excluirOProjetoQuotName', { name: deleting?.name })" detail="Esta ação não pode ser desfeita." :busy="busy" @cancel="deleting = null" @confirm="confirmDelete" />
   </AppShell>
 </template>
 
@@ -322,13 +324,13 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
 .auto-groups { display: flex; flex: none; flex-direction: column; width: 16rem; box-sizing: border-box; padding: 1rem 0.75rem; overflow-y: auto; background-color: #faf9f8; border-right: 1px solid #e9e8e7; }
 .auto-groups-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; padding: 0 0.3rem; }
 .auto-groups-title { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: #a3a09d; }
-.auto-groups-add { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; color: #6e3f75; cursor: pointer; background: none; border: 1px solid #d3bfd7; border-radius: 0.35rem; transition: background-color 0.15s, border-color 0.15s; }
+.auto-groups-add { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; color: var(--c-primary); cursor: pointer; background: none; border: 1px solid #d3bfd7; border-radius: 0.35rem; transition: background-color 0.15s, border-color 0.15s; }
 .auto-groups-add:hover { background-color: #f5eff6; border-color: #6e3f75; }
 .auto-groups-tree { display: flex; flex-direction: column; gap: 0.1rem; }
 .auto-groups-root { display: flex; align-items: center; gap: 0.5rem; width: 100%; margin-bottom: 0.35rem; padding: 0.5rem 0.4rem; font: inherit; font-size: 0.85rem; font-weight: 700; text-align: left; color: #333; cursor: pointer; background: none; border: none; border-radius: 0.4rem; }
 .auto-groups-root:hover { background-color: #f5eff6; }
-.auto-groups-root.is-active { color: #6e3f75; background-color: #f5eff6; }
-.auto-groups-root.is-drop-target { color: #6e3f75; background-color: #e8dcea; outline: 2px dashed #6e3f75; outline-offset: -2px; }
+.auto-groups-root.is-active { color: var(--c-primary); background-color: #f5eff6; }
+.auto-groups-root.is-drop-target { color: var(--c-primary); background-color: var(--t-primary-bg); outline: 2px dashed #6e3f75; outline-offset: -2px; }
 .auto-groups-toggle { display: flex; flex: none; align-items: center; justify-content: center; width: 0.9rem; color: #fff; cursor: pointer; background-color: #6e3f75; border: none; border-right: 1px solid #4f2a56; transition: background-color 0.15s; }
 .auto-groups-toggle:hover { background-color: #4f2a56; }
 .auto-groups-toggle-arrow { flex: none; transition: transform 0.18s; }
@@ -352,11 +354,11 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
 .col-index { width: 3rem; color: var(--c-text-faint); }
 .cell-name { font-weight: 600; color: var(--c-ink); }
 .col-actions { width: 8.5rem; text-align: right; }
-.tipo-badge { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: #6e3f75; background-color: #f5eff6; border-radius: 999px; }
+.tipo-badge { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--c-primary); background-color: #f5eff6; border-radius: 999px; }
 .chip { display: inline-flex; align-items: center; padding: 0.2rem 0.6rem; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; border-radius: var(--radius-pill); }
 .chip--ok { color: var(--c-success); background-color: var(--c-success-bg); }
 .chip--run { color: var(--c-primary-600); background-color: var(--c-primary-50); }
-.chip--wait { color: #a8631a; background-color: #fbf0e2; }
+.chip--wait { color: var(--t-warn-fg); background-color: var(--t-warn-bg); }
 .chip--cancel { color: var(--c-text-muted); background-color: var(--c-surface-3); }
 .row-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 .row-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; cursor: pointer; background-color: transparent; border: 1px solid transparent; border-radius: var(--radius-xs); transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
@@ -399,7 +401,7 @@ onBeforeUnmount(() => document.removeEventListener('fullscreenchange', onFullscr
 .data-row:nth-child(odd) { background-color: transparent; }
 .data-row { transition: transform var(--dur-2) var(--ease), filter var(--dur-2) var(--ease); }
 .data-row:hover:not(.empty-row) { background-color: transparent; transform: translateY(-2px); filter: drop-shadow(0 8px 12px #6e3f751f); }
-.data-row:hover:not(.empty-row) td { background: #fff; border-color: var(--c-primary-200); }
+.data-row:hover:not(.empty-row) td { background: var(--c-surface); border-color: var(--c-primary-200); }
 .empty-row td { background: transparent; border-color: transparent; }
 .cell-name { display: table-cell; }
 .cell-name > * { vertical-align: middle; }

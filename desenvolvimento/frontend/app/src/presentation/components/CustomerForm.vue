@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { ref, watch } from 'vue'
 import type { CustomerData } from '@/domain/customers/CustomerRepository'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ initial?: CustomerData }>()
 const emit = defineEmits<{ submit: [data: CustomerData]; cancel: [] }>()
@@ -27,9 +29,9 @@ function onSubmit() {
 
 <template>
   <form data-test="customer-form" @submit.prevent="onSubmit">
-    <input v-model="name" data-test="name" placeholder="Nome" required />
-    <input v-model="email" data-test="email" type="email" placeholder="E-mail" required />
-    <button type="submit" data-test="submit">{{ initial ? 'Salvar' : 'Adicionar' }}</button>
-    <button v-if="initial" type="button" data-test="cancel" @click="emit('cancel')">Cancelar</button>
+    <input v-model="name" data-test="name" :placeholder="tr('common.nome')" required />
+    <input v-model="email" data-test="email" type="email" :placeholder="tr('customerForm.eMail')" required />
+    <button type="submit" data-test="submit">{{ initial ? tl('Salvar') : tl('Adicionar') }}</button>
+    <button v-if="initial" type="button" data-test="cancel" @click="emit('cancel')">{{ tr('common.cancelar') }}</button>
   </form>
 </template>

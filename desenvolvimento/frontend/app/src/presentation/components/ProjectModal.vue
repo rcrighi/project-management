@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import type { CodeRepository, Project, ProjectGroup, ProjectInput, ProjectStatus, ProjectType } from '@/domain/projects/Project'
 import { PROJECT_STATUS_LABELS, PROJECT_TYPE_LABELS, REPOSITORY_PROVIDER_LABELS } from '@/domain/projects/Project'
@@ -9,6 +10,7 @@ import { todayISO } from '@/domain/schedules/dates'
 import type { ProjectTemplate } from '@/domain/templates/Template'
 import { templateContents } from '@/domain/templates/TemplateRules'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; project: Project | null; groups: ProjectGroup[]; defaultGroupId: string | null; template?: ProjectTemplate | null; error?: string; saving?: boolean }>()
 /** `startDate` só vem quando o projeto é criado a partir de um modelo. */
@@ -31,7 +33,7 @@ function tryAdd(): boolean {
     resetDraft()
     return true
   } catch (e) {
-    repoError.value = e instanceof DomainError ? e.message : 'Não foi possível adicionar o repositório.'
+    repoError.value = e instanceof DomainError ? e.message : tl('Não foi possível adicionar o repositório.')
     return false
   }
 }
@@ -87,17 +89,17 @@ const submit = () => {
 <template>
   <Teleport to="body">
     <div v-if="open" class="proj-backdrop" data-test="project-modal" @click.self="emit('close')">
-      <form class="proj" role="dialog" aria-modal="true" :aria-label="project ? 'Editar projeto' : 'Novo projeto'" novalidate @submit.prevent="submit" @keydown.esc="emit('close')">
+      <form class="proj" role="dialog" aria-modal="true" :aria-label="project ? tl('Editar projeto') : tl('Novo projeto')" novalidate @submit.prevent="submit" @keydown.esc="emit('close')">
         <header class="proj-hero">
           <span class="proj-hero-glow" aria-hidden="true" />
           <span class="proj-badge">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10.5 8 13l2 2.5" /><path d="m14 10.5 2 2.5-2 2.5" /><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg>
           </span>
           <span class="proj-heading">
-            <span class="proj-title">{{ project ? 'Editar projeto' : 'Novo projeto' }}</span>
-            <span class="proj-subtitle">{{ fromTemplate ? `Baseado no modelo “${template!.name}”.` : 'Informe os dados do projeto de sistemas.' }}</span>
+            <span class="proj-title">{{ project ? tl('Editar projeto') : tl('Novo projeto') }}</span>
+            <span class="proj-subtitle">{{ fromTemplate ? tr('projectModal.baseadoNoModeloN', { n: template!.name }) : tl('Informe os dados do projeto de sistemas.') }}</span>
           </span>
-          <button type="button" class="proj-x" aria-label="Fechar" @click="emit('close')">
+          <button type="button" class="proj-x" :aria-label="tr('common.fechar')" @click="emit('close')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
         </header>
@@ -107,27 +109,27 @@ const submit = () => {
             <div class="proj-tpl-row">
               <div class="proj-tpl-chips">
                 <span v-for="c in templateContents(template!)" :key="c.key" class="proj-tpl-chip">{{ c.label }}</span>
-                <span v-if="!templateContents(template!).length" class="proj-tpl-chip">Só o cadastro</span>
+                <span v-if="!templateContents(template!).length" class="proj-tpl-chip">{{ tr('projectModal.soOCadastro') }}</span>
               </div>
-              <FormField v-if="templateContents(template!).length" label="Início do projeto">
+              <FormField v-if="templateContents(template!).length" :label="tr('projectModal.inicioDoProjeto')">
                 <input v-model="startDate" data-test="project-start-date" class="app-field-input proj-tpl-date" type="date" />
               </FormField>
             </div>
-            <small>As datas do cronograma e das despesas são ajustadas a partir deste dia. O andamento começa zerado.</small>
+            <small>{{ tr('projectModal.asDatasDoCronogramaE') }}</small>
           </div>
 
           <section class="card">
-            <h3 class="card-title"><span class="card-num">1</span>Identificação</h3>
-            <FormField label="Nome do projeto" required>
-              <input ref="nameInput" v-model="form.name" data-test="project-name" class="app-field-input proj-name" type="text" placeholder="ex.: Portal do Cliente" maxlength="200" />
+            <h3 class="card-title"><span class="card-num">1</span>{{ tr('projectModal.identificacao') }}</h3>
+            <FormField :label="tr('projectModal.nomeDoProjeto')" required>
+              <input ref="nameInput" v-model="form.name" data-test="project-name" class="app-field-input proj-name" type="text" :placeholder="tr('projectModal.exPortalDoCliente')" maxlength="200" />
             </FormField>
             <div class="proj-grid">
-              <FormField label="Versão">
-                <input v-model="form.version" data-test="project-version" class="app-field-input" type="text" placeholder="ex.: 1.0.0" maxlength="50" />
+              <FormField :label="tr('projectModal.versao')">
+                <input v-model="form.version" data-test="project-version" class="app-field-input" type="text" :placeholder="tr('projectModal.ex100')" maxlength="50" />
               </FormField>
-              <FormField label="Grupo">
+              <FormField :label="tr('projectModal.grupo')">
                 <select v-model="form.groupId" data-test="project-group" class="app-field-select">
-                  <option value="">Sem grupo</option>
+                  <option value="">{{ tr('projectModal.semGrupo') }}</option>
                   <option v-for="o in groupOptions(groups)" :key="o.id" :value="o.id">{{ o.label }}</option>
                 </select>
               </FormField>
@@ -135,9 +137,9 @@ const submit = () => {
           </section>
 
           <section class="card">
-            <h3 class="card-title"><span class="card-num">2</span>Classificação</h3>
+            <h3 class="card-title"><span class="card-num">2</span>{{ tr('projectModal.classificacao') }}</h3>
             <div class="proj-field">
-              <span class="app-field-label" id="lbl-type">Tipo</span>
+              <span class="app-field-label" id="lbl-type">{{ tr('common.tipo') }}</span>
               <div class="pills" role="radiogroup" aria-labelledby="lbl-type" data-test="project-type">
                 <button v-for="(label, value) in PROJECT_TYPE_LABELS" :key="value" type="button" role="radio" class="pill" :class="{ 'is-on': form.type === value }" :aria-checked="form.type === value" :data-test="`type-${value}`" @click="form.type = value">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-for="d in TYPE_ICONS[value].split('|')" :key="d" :d="d" /></svg>
@@ -146,7 +148,7 @@ const submit = () => {
               </div>
             </div>
             <div class="proj-field">
-              <span class="app-field-label" id="lbl-status">Situação</span>
+              <span class="app-field-label" id="lbl-status">{{ tr('common.situacao') }}</span>
               <div class="pills" role="radiogroup" aria-labelledby="lbl-status" data-test="project-status">
                 <button v-for="(label, value) in PROJECT_STATUS_LABELS" :key="value" type="button" role="radio" class="pill pill--status" :class="{ 'is-on': form.status === value }" :style="{ '--sc': STATUS_COLORS[value] }" :aria-checked="form.status === value" :data-test="`status-${value}`" @click="form.status = value">
                   <span class="dot" aria-hidden="true" />{{ label }}
@@ -156,21 +158,21 @@ const submit = () => {
           </section>
 
           <section class="card">
-            <h3 class="card-title"><span class="card-num">3</span>Financeiro</h3>
+            <h3 class="card-title"><span class="card-num">3</span>{{ tr('projectModal.financeiro') }}</h3>
             <div class="proj-grid">
-              <FormField label="Valor planejado">
-                <div class="money"><span aria-hidden="true">R$</span><input v-model="form.planned" data-test="project-planned" class="app-field-input" type="text" inputmode="decimal" placeholder="Gasto esperado, ex.: 50.000,00" /></div>
+              <FormField :label="tr('projectModal.valorPlanejado')">
+                <div class="money"><span aria-hidden="true">R$</span><input v-model="form.planned" data-test="project-planned" class="app-field-input" type="text" inputmode="decimal" :placeholder="tr('projectModal.gastoEsperadoEx50000')" /></div>
               </FormField>
-              <FormField label="Valor de retorno">
-                <div class="money"><span aria-hidden="true">R$</span><input v-model="form.returned" data-test="project-return" class="app-field-input" type="text" inputmode="decimal" placeholder="Ganho/economia, ex.: 120.000,00" /></div>
+              <FormField :label="tr('projectModal.valorDeRetorno')">
+                <div class="money"><span aria-hidden="true">R$</span><input v-model="form.returned" data-test="project-return" class="app-field-input" type="text" inputmode="decimal" :placeholder="tr('projectModal.ganhoEconomiaEx120000')" /></div>
               </FormField>
             </div>
-            <p v-if="roi !== null" class="roi" :class="{ 'roi--neg': roi < 0 }" data-test="project-roi">Retorno esperado de <b>{{ roi }}%</b> sobre o valor planejado.</p>
-            <p v-else class="proj-hint">O valor estimado é calculado pelo cronograma (recursos × duração) e acompanha a execução das atividades.</p>
+            <p v-if="roi !== null" class="roi" :class="{ 'roi--neg': roi < 0 }" data-test="project-roi">{{ tr('projectModal.retornoEsperadoDe') }} <b>{{ roi }}%</b> {{ tr('projectModal.sobreOValorPlanejado') }}</p>
+            <p v-else class="proj-hint">{{ tr('projectModal.oValorEstimadoECalculado') }}</p>
           </section>
 
           <section class="card">
-            <h3 class="card-title"><span class="card-num">4</span>Repositórios <small class="card-count">{{ repos.length }}</small></h3>
+            <h3 class="card-title"><span class="card-num">4</span>{{ tr('projectModal.repositorios') }} <small class="card-count">{{ repos.length }}</small></h3>
             <div data-test="repos-panel" class="repos">
               <ul v-if="repos.length" class="repos-list" data-test="repos-list">
                 <li v-for="(r, i) in repos" :key="r.url" class="repo">
@@ -184,12 +186,12 @@ const submit = () => {
                   </button>
                 </li>
               </ul>
-              <p v-else class="repos-empty" data-test="repos-empty">Nenhum repositório adicionado.</p>
+              <p v-else class="repos-empty" data-test="repos-empty">{{ tr('projectModal.nenhumRepositorioAdicionado') }}</p>
               <div class="repo-add" @keydown.enter.prevent="tryAdd">
-                <input v-model="draft.url" data-test="repo-url" class="app-field-input repo-url" type="text" placeholder="https://github.com/empresa/projeto.git" aria-label="Endereço do repositório" />
-                <input v-model="draft.name" data-test="repo-name" class="app-field-input" type="text" placeholder="Nome (opcional)" aria-label="Nome do repositório" />
-                <input v-model="draft.branch" data-test="repo-branch" class="app-field-input" type="text" placeholder="Branch (opcional)" aria-label="Branch" />
-                <button type="button" class="app-btn app-btn--outline repo-btn" data-test="repo-add" @click="tryAdd">Adicionar</button>
+                <input v-model="draft.url" data-test="repo-url" class="app-field-input repo-url" type="text" :placeholder="tr('projectModal.httpsGithubComEmpresaProjeto')" :aria-label="tr('projectModal.enderecoDoRepositorio')" />
+                <input v-model="draft.name" data-test="repo-name" class="app-field-input" type="text" :placeholder="tr('projectModal.nomeOpcional')" :aria-label="tr('projectModal.nomeDoRepositorio')" />
+                <input v-model="draft.branch" data-test="repo-branch" class="app-field-input" type="text" :placeholder="tr('projectModal.branchOpcional')" :aria-label="tr('projectModal.branch')" />
+                <button type="button" class="app-btn app-btn--outline repo-btn" data-test="repo-add" @click="tryAdd">{{ tr('common.adicionar') }}</button>
               </div>
               <p v-if="repoError" class="proj-erro" role="alert" data-test="repo-error">{{ repoError }}</p>
             </div>
@@ -199,8 +201,8 @@ const submit = () => {
         </div>
 
         <footer class="proj-footer">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="project-save" :disabled="saving">{{ saving ? 'Salvando...' : project ? 'Salvar alterações' : 'Criar projeto' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="project-save" :disabled="saving">{{ saving ? tl('Salvando...') : project ? tl('Salvar alterações') : tl('Criar projeto') }}</button>
         </footer>
       </form>
     </div>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed } from 'vue'
 import { planTotals, type SchedulePlan } from '@/domain/ai/Assistant'
 import type { Project } from '@/domain/projects/Project'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{
   plan: SchedulePlan
@@ -21,16 +23,16 @@ const targetName = computed(() => props.projects.find((p) => p.id === props.targ
 <template>
   <section class="sp" data-test="plan-preview">
     <header class="sp-head">
-      <h3>Proposta de cronograma</h3>
+      <h3>{{ tr('schedulePlanPreview.propostaDeCronograma') }}</h3>
       <div class="sp-chips">
-        <span><b>{{ totals.phases }}</b> fases</span><span><b>{{ totals.tasks }}</b> tarefas</span>
-        <span><b>{{ totals.effortDays }}</b> dias úteis de esforço</span><span><b>{{ totals.dependencies }}</b> dependências</span>
+        <span><b>{{ totals.phases }}</b> {{ tr('schedulePlanPreview.fases') }}</span><span><b>{{ totals.tasks }}</b> {{ tr('common.tarefas') }}</span>
+        <span><b>{{ totals.effortDays }}</b> {{ tr('schedulePlanPreview.diasUteisDeEsforco') }}</span><span><b>{{ totals.dependencies }}</b> {{ tr('schedulePlanPreview.dependencias') }}</span>
       </div>
     </header>
 
     <div class="sp-scroll">
       <table class="sp-table">
-        <thead><tr><th>#</th><th>Item</th><th>Duração</th><th>Depende de</th><th>Responsável</th></tr></thead>
+        <thead><tr><th>#</th><th>{{ tr('schedulePlanPreview.item') }}</th><th>{{ tr('common.duracao') }}</th><th>{{ tr('schedulePlanPreview.dependeDe') }}</th><th>{{ tr('common.responsavel') }}</th></tr></thead>
         <tbody>
           <tr v-for="(t, i) in plan.tasks" :key="i" :class="{ phase: t.level === 0 }" data-test="plan-row">
             <td class="n">{{ i + 1 }}</td>
@@ -49,19 +51,19 @@ const targetName = computed(() => props.projects.find((p) => p.id === props.targ
 
     <footer class="sp-apply">
       <template v-if="applied">
-        <p class="sp-ok" role="status" data-test="plan-applied">✓ {{ applied.created }} itens criados em <b>{{ targetName }}</b> ({{ applied.dependencies }} dependências).</p>
-        <RouterLink :to="`/projetos/${applied.projectId}/cronograma`" class="sp-primary">Abrir cronograma →</RouterLink>
+        <p class="sp-ok" role="status" data-test="plan-applied">{{ tr('schedulePlanPreview.createdItensCriadosEm', { created: applied.created }) }} <b>{{ targetName }}</b> {{ tr('schedulePlanPreview.dependenciesDependencias', { dependencies: applied.dependencies }) }}</p>
+        <RouterLink :to="`/projetos/${applied.projectId}/cronograma`" class="sp-primary">{{ tr('schedulePlanPreview.abrirCronograma') }}</RouterLink>
       </template>
       <template v-else>
         <label class="sp-field">
-          <span>Criar em qual projeto?</span>
-          <select v-model="target" class="app-field-select" data-test="plan-project" aria-label="Projeto de destino">
-            <option value="">Selecione…</option>
+          <span>{{ tr('schedulePlanPreview.criarEmQualProjeto') }}</span>
+          <select v-model="target" class="app-field-select" data-test="plan-project" :aria-label="tr('schedulePlanPreview.projetoDeDestino')">
+            <option value="">{{ tr('schedulePlanPreview.selecione') }}</option>
             <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
           </select>
         </label>
-        <button type="button" class="sp-primary" data-test="plan-apply" :disabled="!targetProjectId || applying" @click="emit('apply')">{{ applying ? 'Criando…' : 'Criar no projeto' }}</button>
-        <p class="sp-hint">As tarefas são adicionadas ao final do cronograma do projeto (as existentes não são alteradas).</p>
+        <button type="button" class="sp-primary" data-test="plan-apply" :disabled="!targetProjectId || applying" @click="emit('apply')">{{ applying ? 'Criando…' : tl('Criar no projeto') }}</button>
+        <p class="sp-hint">{{ tr('schedulePlanPreview.asTarefasSaoAdicionadasAo') }}</p>
         <p v-if="error" class="sp-erro" role="alert" data-test="plan-error">{{ error }}</p>
       </template>
     </footer>
@@ -82,7 +84,7 @@ const targetName = computed(() => props.projects.find((p) => p.id === props.targ
 .sp-table tr.phase td { font-weight: 800; color: var(--c-ink); background: var(--c-primary-50); }
 .n { width: 2.4rem; color: var(--c-text-faint); }
 .tag { margin-right: 0.4rem; padding: 0.05rem 0.45rem; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.05em; color: var(--c-primary); background: var(--c-surface); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); }
-.tag--ms { color: #8a5a00; border-color: #f0d9b3; background: #fbf0e2; }
+.tag--ms { color: var(--t-warn-fg); border-color: var(--t-warn-bd); background: var(--t-warn-bg); }
 .note { display: block; margin-top: 0.1rem; font-weight: 400; color: var(--c-text-faint); }
 .sp-apply { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1rem; padding: 0.9rem 1.2rem; background: var(--c-surface-2); border-top: 1px solid var(--c-border); }
 .sp-field { display: flex; flex: 1 1 14rem; flex-direction: column; gap: 0.3rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--c-primary); }

@@ -7,6 +7,8 @@ using Kronyx.Application.Auth;
 using Kronyx.Application.Boards;
 using Kronyx.Application.Calendars;
 using Kronyx.Application.Customers;
+using Kronyx.Application.Attachments;
+using Kronyx.Application.Checklists;
 using Kronyx.Application.Comments;
 using Kronyx.Application.Impacts;
 using Kronyx.Application.Mentions;
@@ -49,6 +51,9 @@ public static class DependencyInjection
             .AddScoped<IImpactService, ImpactService>()
             .AddScoped<IMentionService, MentionService>()
             .AddScoped<ICommentService, CommentService>()
+            .AddScoped<IAttachmentService, AttachmentService>()
+            .AddScoped<IChecklistService, ChecklistService>()
+            .AddScoped<AttachmentCleaner>()
             .AddScoped<IAuditService, AuditService>()
             .AddScoped<IAiAccountService, AiAccountService>()
             .AddScoped<IScmConnectionService, ScmConnectionService>()

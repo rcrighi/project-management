@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { onMounted, ref } from 'vue'
 import { scmProviderInfo, type ScmConnection, type ScmConnectionInput } from '@/domain/sourceControl/ScmConnection'
 import { container } from '@/infrastructure/di/container'
 import { useScmConnections } from '../composables/useScmConnections'
 import ConfirmDialog from './ConfirmDialog.vue'
 import ScmConnectionModal from './ScmConnectionModal.vue'
+const { tr, tl } = useI18n()
 
 const scm = useScmConnections(container)
 onMounted(() => { void scm.load() })
@@ -27,16 +29,16 @@ async function confirmDelete() {
 <template>
   <div class="scp" data-test="scm-panel">
     <div class="scp-toolbar">
-      <p class="scp-help">Cadastre os dados de conexão com os serviços de código-fonte. Os tokens ficam cifrados no servidor.</p>
-      <button type="button" class="app-btn app-btn--outline" data-test="new-scm-connection" @click="create">+ Nova conexão</button>
+      <p class="scp-help">{{ tr('scmConnectionsPanel.cadastreOsDadosDeConexao') }}</p>
+      <button type="button" class="app-btn app-btn--outline" data-test="new-scm-connection" @click="create">{{ tr('scmConnectionsPanel.novaConexao') }}</button>
     </div>
 
     <p v-if="scm.error.value && !modalOpen" class="scp-erro" role="alert" data-test="scm-list-error">{{ scm.error.value }}</p>
     <p v-if="scm.notice.value" class="scp-ok" role="status" data-test="scm-notice">{{ scm.notice.value }}</p>
-    <p v-if="scm.loading.value" class="scp-empty">Carregando conexões...</p>
+    <p v-if="scm.loading.value" class="scp-empty">{{ tr('scmConnectionsPanel.carregandoConexoes') }}</p>
 
     <p v-else-if="!scm.connections.value.length" class="scp-empty" data-test="no-scm-connections">
-      Nenhuma conexão cadastrada. Adicione o GitHub, GitLab, Bitbucket, Azure DevOps ou um servidor Git próprio.
+      {{ tr('scmConnectionsPanel.nenhumaConexaoCadastradaAdicioneO') }}
     </p>
 
     <ul v-else class="scp-list">
@@ -45,30 +47,30 @@ async function confirmDelete() {
         <div class="scp-main">
           <div class="scp-title">
             <b>{{ c.name }}</b>
-            <span class="scp-tag" :class="c.active ? 'scp-tag--on' : 'scp-tag--off'">{{ c.active ? 'Ativa' : 'Inativa' }}</span>
+            <span class="scp-tag" :class="c.active ? 'scp-tag--on' : 'scp-tag--off'">{{ c.active ? tl('Ativa') : tl('Inativa') }}</span>
           </div>
           <div class="scp-meta">
             <span>{{ scmProviderInfo(c.provider).label }}</span>
             <span v-if="c.organization">· {{ c.organization }}</span>
             <span v-if="c.username">· {{ c.username }}</span>
             <span v-if="c.baseUrl" class="scp-url" :title="c.baseUrl">· {{ c.baseUrl }}</span>
-            <span v-if="c.hasToken" class="scp-key">· token {{ c.tokenHint }}</span>
+            <span v-if="c.hasToken" class="scp-key">{{ tr('scmConnectionsPanel.tokenTokenhint', { tokenHint: c.tokenHint }) }}</span>
           </div>
           <p v-if="scm.results.value[c.id]" class="scp-test" :class="scm.results.value[c.id].ok ? 'ok' : 'bad'" role="status" data-test="scm-test-result">
             {{ scm.results.value[c.id].ok ? '✓' : '✕' }} {{ scm.results.value[c.id].message }}
-            <small v-if="scm.results.value[c.id].latencyMs">{{ scm.results.value[c.id].latencyMs }} ms</small>
+            <small v-if="scm.results.value[c.id].latencyMs">{{ tr('scmConnectionsPanel.nMs', { n: scm.results.value[c.id].latencyMs }) }}</small>
           </p>
         </div>
         <div class="scp-actions">
-          <button type="button" class="scp-btn" data-test="test-scm" :disabled="scm.testing.value === c.id" @click="scm.test(c.id)">{{ scm.testing.value === c.id ? 'Testando…' : 'Testar' }}</button>
-          <button type="button" class="scp-icon" title="Editar" aria-label="Editar" data-test="edit-scm" @click="edit(c)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
-          <button type="button" class="scp-icon scp-icon--del" title="Excluir" aria-label="Excluir" data-test="delete-scm" @click="deleting = c"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
+          <button type="button" class="scp-btn" data-test="test-scm" :disabled="scm.testing.value === c.id" @click="scm.test(c.id)">{{ scm.testing.value === c.id ? 'Testando…' : tl('Testar') }}</button>
+          <button type="button" class="scp-icon" :title="tr('common.editar')" :aria-label="tr('common.editar')" data-test="edit-scm" @click="edit(c)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
+          <button type="button" class="scp-icon scp-icon--del" :title="tr('common.excluir')" :aria-label="tr('common.excluir')" data-test="delete-scm" @click="deleting = c"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
         </div>
       </li>
     </ul>
 
     <ScmConnectionModal :open="modalOpen" :connection="editing" :saving="scm.saving.value" :error="scm.error.value" @close="modalOpen = false" @save="save" @delete="deleting = editing" />
-    <ConfirmDialog :open="deleting !== null" :message="`Excluir a conexão &quot;${deleting?.name}&quot;?`" detail="O token cadastrado será apagado e não poderá ser recuperado." :busy="scm.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="deleting !== null" :message="tr('scmConnectionsPanel.excluirAConexaoQuotName', { name: deleting?.name })" detail="O token cadastrado será apagado e não poderá ser recuperado." :busy="scm.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
   </div>
 </template>
 
@@ -95,7 +97,7 @@ async function confirmDelete() {
 .scp-key { font-family: var(--font-mono); }
 .scp-test { margin: 0.35rem 0 0; font-size: var(--fs-xs); font-weight: 600; }
 .scp-test small { margin-left: 0.4rem; font-weight: 400; opacity: 0.7; }
-.scp-test.ok { color: #1d7a50; }
+.scp-test.ok { color: var(--t-ok-fg); }
 .scp-test.bad { color: var(--c-danger); }
 .scp-actions { display: flex; flex: none; align-items: center; gap: 0.4rem; }
 .scp-btn { padding: 0.35rem 0.9rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: var(--c-primary); cursor: pointer; background: var(--c-primary-50); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); transition: all var(--dur-1) var(--ease); }

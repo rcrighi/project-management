@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import {
   CATEGORY_HINTS, CATEGORY_LABELS, COLUMN_COLORS, MAX_COLUMNS, MAX_COLUMN_NAME, validateColumns, type ColumnDraft,
 } from '@/domain/boards/BoardRules'
 import type { BoardColumnDef, BoardStatus } from '@/domain/schedules/Schedule'
+const { tr, trn, tl } = useI18n()
 
 interface Row {
   key: number
@@ -78,7 +80,7 @@ function submit() {
   try {
     validateColumns(drafts)
   } catch (e) {
-    localError.value = e instanceof Error ? e.message : 'Configuração inválida.'
+    localError.value = e instanceof Error ? e.message : tl('Configuração inválida.')
     return
   }
   const reassign = Object.fromEntries(removed.value.filter((r) => r.target).map((r) => [r.id, r.target]))
@@ -92,46 +94,46 @@ function submit() {
       <form class="bs" novalidate @submit.prevent="submit">
         <header class="bs-head">
           <div>
-            <h2>Configurar colunas</h2>
-            <p>Defina as etapas do fluxo do seu board. Cada coluna representa um estado do cronograma.</p>
+            <h2>{{ tr('boardSettingsDialog.configurarColunas') }}</h2>
+            <p>{{ tr('boardSettingsDialog.definaAsEtapasDoFluxo') }}</p>
           </div>
-          <button type="button" class="bs-x" aria-label="Fechar" data-test="settings-close" @click="emit('close')">
+          <button type="button" class="bs-x" :aria-label="tr('common.fechar')" data-test="settings-close" @click="emit('close')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
         </header>
 
         <div class="bs-body">
           <div class="bs-cols-head" aria-hidden="true">
-            <span /><span>Cor</span><span>Nome</span><span>Estado do cronograma</span><span>Limite (WIP)</span><span />
+            <span /><span>{{ tr('boardSettingsDialog.cor') }}</span><span>{{ tr('common.nome') }}</span><span>{{ tr('boardSettingsDialog.estadoDoCronograma') }}</span><span>{{ tr('boardSettingsDialog.limiteWip') }}</span><span />
           </div>
 
           <ul class="bs-list">
             <li v-for="(row, i) in rows" :key="row.key" class="bs-row" data-test="column-row">
               <span class="bs-order">
-                <button type="button" class="icon" title="Mover para a esquerda" data-test="col-up" :disabled="i === 0" @click="move(i, -1)">
+                <button type="button" class="icon" :title="tr('boardSettingsDialog.moverParaAEsquerda')" data-test="col-up" :disabled="i === 0" @click="move(i, -1)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6" /></svg>
                 </button>
-                <button type="button" class="icon" title="Mover para a direita" data-test="col-down" :disabled="i === rows.length - 1" @click="move(i, 1)">
+                <button type="button" class="icon" :title="tr('boardSettingsDialog.moverParaADireita')" data-test="col-down" :disabled="i === rows.length - 1" @click="move(i, 1)">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
                 </button>
               </span>
 
               <span class="bs-color">
-                <input v-model="row.color" type="color" class="swatch" data-test="col-color" :aria-label="`Cor da coluna ${row.name}`" />
+                <input v-model="row.color" type="color" class="swatch" data-test="col-color" :aria-label="tr('boardSettingsDialog.corDaColunaName', { name: row.name })" />
                 <span class="palette">
                   <button v-for="c in COLUMN_COLORS" :key="c" type="button" class="dot" :class="{ 'is-on': row.color.toLowerCase() === c }" :style="{ background: c }" :aria-label="`Usar a cor ${c}`" @click="row.color = c" />
                 </span>
               </span>
 
-              <input v-model="row.name" class="bs-input" data-test="col-name" :maxlength="MAX_COLUMN_NAME" placeholder="Nome da coluna" :aria-label="`Nome da coluna ${i + 1}`" />
+              <input v-model="row.name" class="bs-input" data-test="col-name" :maxlength="MAX_COLUMN_NAME" :placeholder="tr('boardSettingsDialog.nomeDaColuna')" :aria-label="tr('boardSettingsDialog.nomeDaColunaN', { n: i + 1 })" />
 
-              <select v-model="row.category" class="bs-input bs-select" data-test="col-category" :title="CATEGORY_HINTS[row.category]" aria-label="Estado do cronograma">
+              <select v-model="row.category" class="bs-input bs-select" data-test="col-category" :title="CATEGORY_HINTS[row.category]" :aria-label="tr('boardSettingsDialog.estadoDoCronograma')">
                 <option v-for="c in categories" :key="c" :value="c">{{ CATEGORY_LABELS[c] }}</option>
               </select>
 
-              <input :value="row.wipLimit ?? ''" class="bs-input bs-wip" data-test="col-wip" type="number" min="1" max="99" placeholder="—" aria-label="Limite de itens" @input="setWip(row, ($event.target as HTMLInputElement).value)" />
+              <input :value="row.wipLimit ?? ''" class="bs-input bs-wip" data-test="col-wip" type="number" min="1" max="99" placeholder="—" :aria-label="tr('boardSettingsDialog.limiteDeItens')" @input="setWip(row, ($event.target as HTMLInputElement).value)" />
 
-              <button type="button" class="icon icon--danger" title="Excluir coluna" data-test="col-delete" @click="remove(i)">
+              <button type="button" class="icon icon--danger" :title="tr('boardSettingsDialog.excluirColuna')" data-test="col-delete" @click="remove(i)">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
               </button>
               <p class="bs-hint">{{ CATEGORY_HINTS[row.category] }}</p>
@@ -140,30 +142,30 @@ function submit() {
 
           <button type="button" class="bs-add" data-test="col-add" :disabled="!canAdd" @click="add">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-            Adicionar coluna <small>({{ rows.length }}/{{ MAX_COLUMNS }})</small>
+            {{ tr('boardSettingsDialog.adicionarColuna') }} <small>({{ rows.length }}/{{ MAX_COLUMNS }})</small>
           </button>
 
           <ul v-if="removed.length" class="bs-removed" data-test="removed-list">
             <li v-for="r in removed" :key="r.id" data-test="removed-row">
-              <span class="bs-removed-name"><s>{{ r.name }}</s> será excluída</span>
+              <span class="bs-removed-name"><s>{{ r.name }}</s> {{ tr('boardSettingsDialog.seraExcluida') }}</span>
               <label v-if="r.cards" class="bs-move">
-                Mover {{ r.cards }} {{ r.cards === 1 ? 'card' : 'cards' }} para
+                {{ trn('boardSettingsDialog.moveCards', r.cards) }}
                 <select v-model="r.target" class="bs-input bs-select" data-test="removed-target">
-                  <option value="">Automático (mesmo estado)</option>
+                  <option value="">{{ tr('boardSettingsDialog.automaticoMesmoEstado') }}</option>
                   <option v-for="t in targets" :key="t.key" :value="t.id!">{{ t.name }}</option>
                 </select>
               </label>
-              <button type="button" class="bs-undo" data-test="col-undo" @click="undo(r)">Desfazer</button>
+              <button type="button" class="bs-undo" data-test="col-undo" @click="undo(r)">{{ tr('boardSettingsDialog.desfazer') }}</button>
             </li>
           </ul>
 
-          <p class="bs-rule">O board precisa ter ao menos uma coluna em cada um destes estados: <b>Proposto</b>, <b>Em andamento</b> e <b>Concluído</b>. O limite (WIP) apenas avisa quando excedido.</p>
+          <p class="bs-rule">{{ tr('boardSettingsDialog.oBoardPrecisaTerAo') }} <b>{{ tr('boardSettingsDialog.proposto') }}</b>, <b>{{ tr('boardSettingsDialog.emAndamento') }}</b> e <b>{{ tr('boardSettingsDialog.concluido') }}</b>{{ tr('boardSettingsDialog.oLimiteWipApenasAvisa') }}</p>
           <p v-if="localError || error" class="bs-erro" role="alert" data-test="settings-error">{{ localError || error }}</p>
         </div>
 
         <footer class="bs-foot">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="settings-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar configuração' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="settings-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar configuração') }}</button>
         </footer>
       </form>
     </div>

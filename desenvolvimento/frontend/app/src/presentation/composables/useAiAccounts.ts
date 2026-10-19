@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { AiAccount, AiAccountInput, AiCliStatus, AiTestResult } from '@/domain/ai/AiAccount'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type AiDeps = Pick<Container, 'listAiAccounts' | 'saveAiAccount' | 'deleteAiAccount' | 'testAiAccount' | 'getAiCliStatus'>
 
@@ -23,7 +24,7 @@ export function useAiAccounts(deps: AiDeps) {
     try {
       accounts.value = await deps.listAiAccounts.execute()
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar as contas de IA.')
+      error.value = message(e, tl('Não foi possível carregar as contas de IA.'))
     } finally {
       loading.value = false
     }
@@ -62,7 +63,7 @@ export function useAiAccounts(deps: AiDeps) {
     try {
       results.value = { ...results.value, [id]: await deps.testAiAccount.execute(id) }
     } catch (e) {
-      results.value = { ...results.value, [id]: { ok: false, message: message(e, 'Falha ao testar a conexão.'), latencyMs: 0, models: [] } }
+      results.value = { ...results.value, [id]: { ok: false, message: message(e, tl('Falha ao testar a conexão.')), latencyMs: 0, models: [] } }
     } finally {
       testing.value = null
     }
@@ -70,7 +71,7 @@ export function useAiAccounts(deps: AiDeps) {
 
   return {
     accounts, loading, saving, error, notice, testing, results, cliStatus, cliLoading, load, loadCliStatus, test,
-    save: (editing: AiAccount | null, input: AiAccountInput) => run('Conta de IA salva.', 'Não foi possível salvar a conta.', () => deps.saveAiAccount.execute(editing, input)),
-    remove: (id: string) => run('Conta de IA excluída.', 'Não foi possível excluir a conta.', () => deps.deleteAiAccount.execute(id)),
+    save: (editing: AiAccount | null, input: AiAccountInput) => run(tl('Conta de IA salva.'), tl('Não foi possível salvar a conta.'), () => deps.saveAiAccount.execute(editing, input)),
+    remove: (id: string) => run(tl('Conta de IA excluída.'), tl('Não foi possível excluir a conta.'), () => deps.deleteAiAccount.execute(id)),
   }
 }
