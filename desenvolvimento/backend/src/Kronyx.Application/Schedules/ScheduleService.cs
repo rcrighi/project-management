@@ -1,3 +1,4 @@
+using Kronyx.Application.Attachments;
 using Kronyx.Application.Audit;
 using Kronyx.Application.Calendars;
 using Kronyx.Application.Common;
@@ -12,7 +13,7 @@ using Kronyx.Domain.Schedules;
 
 namespace Kronyx.Application.Schedules;
 
-public class ScheduleService(IScheduleRepository schedules, IBoardRepository boards, IProgressRepository progress, IImpactRepository impactsRepo, IProjectRepository projects, IResourceService resources, ICalendarProvider calendars, INotificationPublisher notifier, IAuditRepository audit, ICurrentUser user, TimeProvider clock) : IScheduleService
+public class ScheduleService(IScheduleRepository schedules, IBoardRepository boards, IProgressRepository progress, IImpactRepository impactsRepo, IProjectRepository projects, IResourceService resources, ICalendarProvider calendars, INotificationPublisher notifier, IAuditRepository audit, ICurrentUser user, TimeProvider clock, AttachmentCleaner attachmentFiles) : IScheduleService
 {
     public async Task<ScheduleResponse> GetAsync(Guid projectId, CancellationToken ct = default)
     {
@@ -101,9 +102,13 @@ public class ScheduleService(IScheduleRepository schedules, IBoardRepository boa
         var orphaned = impacts.Where(i => removedIds.Contains(i.TaskId)).ToList();
         impactsRepo.RemoveRange(orphaned);
 
+        // Idem os arquivos anexados: saem do banco em cascata, os bytes em disco são apagados depois de gravar.
+        var removedFiles = await attachmentFiles.OfTasksAsync(projectId, removedIds, ct);
+
         var response = ScheduleMapper.ToResponse(project, schedule, board, impacts.Except(orphaned).ToList());
         await RecordProgressAsync(response, ct);
         await schedules.SaveChangesAsync(ct);
+        attachmentFiles.Discard(removedFiles);
         foreach (var n in NotificationEvents.FromAudit(projectId, entries, user.Login)) notifier.Publish(n);
         return response;
     }

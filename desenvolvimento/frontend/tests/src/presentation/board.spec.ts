@@ -33,6 +33,7 @@ async function open(initial = tasks, responder?: (url: string, init?: RequestIni
     const custom = responder?.(url, init)
     if (custom) return custom
     if (url.includes('/public')) return json({ appName: 'Project Management', loginType: 'Single', backgroundImageUrl: null, ssoProviders: [] })
+    if (url.endsWith('/checklist')) return json([])
     return json(schedule(initial))
   })
   vi.stubGlobal('fetch', fetchMock)

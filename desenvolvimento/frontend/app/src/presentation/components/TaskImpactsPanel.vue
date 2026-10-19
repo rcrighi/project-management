@@ -1,20 +1,37 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import {
-  IMPACT_CATEGORIES, IMPACT_CATEGORY_LABELS, IMPACT_SEVERITIES, IMPACT_SEVERITY_COLORS, IMPACT_SEVERITY_LABELS, MAX_IMPACT_DESCRIPTION,
-  openImpacts, type ImpactInput, type TaskImpact,
+  IMPACT_CATEGORIES, IMPACT_CATEGORY_LABELS, impactReasonLabel, IMPACT_SEVERITIES, IMPACT_SEVERITY_COLORS, IMPACT_SEVERITY_LABELS, MAX_IMPACT_DESCRIPTION,
+  openImpacts, type ImpactInput, type ImpactReason, type TaskImpact,
 } from '@/domain/impacts/Impact'
+import ImpactReasonsModal from './ImpactReasonsModal.vue'
 import { formatBR } from '@/domain/schedules/dates'
 
-const props = defineProps<{ impacts: TaskImpact[]; saving?: boolean; error?: string }>()
+const props = defineProps<{ impacts: TaskImpact[]; reasons?: ImpactReason[]; saving?: boolean; error?: string }>()
 const emit = defineEmits<{
   add: [input: ImpactInput]
   update: [id: string, input: ImpactInput, resolved: boolean]
   remove: [id: string]
+  'reason-add': [name: string]
+  'reason-update': [id: string, name: string]
+  'reason-remove': [id: string]
 }>()
 
-const blank = (): ImpactInput => ({ category: 'Dependency', severity: 'Medium', description: '', delayDays: 0 })
+const blank = (): ImpactInput => ({ category: 'Dependency', reason: null, severity: 'Medium', description: '', delayDays: 0 })
 const form = reactive<ImpactInput>(blank())
+const managing = ref(false)
+
+// O select guarda "cat:<categoria>" (motivos padrão) ou "reason:<texto>" (motivos do projeto).
+const motive = computed({
+  get: () => (form.reason ? `reason:${form.reason}` : `cat:${form.category}`),
+  set: (key: string) => {
+    if (key.startsWith('reason:')) Object.assign(form, { category: 'Other', reason: key.slice(7) })
+    else Object.assign(form, { category: key.slice(4), reason: null })
+  },
+})
+// Motivo de um impacto antigo que já saiu do catálogo continua selecionável enquanto se edita.
+const orphanReason = computed(() => (form.reason && !(props.reasons ?? []).some((r) => r.name === form.reason) ? form.reason : null))
+
 const editingId = ref<string | null>(null)
 const open = computed(() => openImpacts(props.impacts))
 const isEditing = computed(() => editingId.value !== null)
@@ -26,7 +43,7 @@ function reset() {
 
 function edit(i: TaskImpact) {
   editingId.value = i.id
-  Object.assign(form, { category: i.category, severity: i.severity, description: i.description, delayDays: i.delayDays })
+  Object.assign(form, { category: i.category, reason: i.reason ?? null, severity: i.severity, description: i.description, delayDays: i.delayDays })
 }
 
 function submit() {
@@ -40,7 +57,7 @@ function submit() {
   reset()
 }
 
-const toggle = (i: TaskImpact) => emit('update', i.id, { category: i.category, severity: i.severity, description: i.description, delayDays: i.delayDays }, !i.resolved)
+const toggle = (i: TaskImpact) => emit('update', i.id, { category: i.category, reason: i.reason ?? null, severity: i.severity, description: i.description, delayDays: i.delayDays }, !i.resolved)
 const day = (iso: string) => formatBR(iso.slice(0, 10))
 </script>
 
@@ -55,7 +72,7 @@ const day = (iso: string) => formatBR(iso.slice(0, 10))
     <ul v-if="impacts.length" class="imp-list">
       <li v-for="i in impacts" :key="i.id" class="imp-item" :class="{ 'is-resolved': i.resolved }" :style="{ '--sev': IMPACT_SEVERITY_COLORS[i.severity] }" data-test="impact-item">
         <div class="imp-top">
-          <span class="chip" data-test="impact-category">{{ IMPACT_CATEGORY_LABELS[i.category] }}</span>
+          <span class="chip" data-test="impact-category">{{ impactReasonLabel(i) }}</span>
           <span class="sev" data-test="impact-severity"><i />{{ IMPACT_SEVERITY_LABELS[i.severity] }}</span>
           <span v-if="i.delayDays" class="delay" data-test="impact-delay">+{{ i.delayDays }} {{ i.delayDays === 1 ? 'dia' : 'dias' }}</span>
           <span v-if="i.resolved" class="done" data-test="impact-resolved">Resolvido</span>
@@ -77,9 +94,18 @@ const day = (iso: string) => formatBR(iso.slice(0, 10))
       <h4>{{ isEditing ? 'Editar impacto' : 'Novo impacto' }}</h4>
       <div class="row">
         <label class="field">
-          <span>Motivo</span>
-          <select v-model="form.category" class="app-field-select" data-test="impact-form-category">
-            <option v-for="c in IMPACT_CATEGORIES" :key="c" :value="c">{{ IMPACT_CATEGORY_LABELS[c] }}</option>
+          <span class="motive-label">
+            <button type="button" class="motive-btn" title="Gerenciar motivos" aria-label="Gerenciar motivos" data-test="reasons-toggle" @click="managing = true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10" /><path d="M4 12h6" /><path d="M4 18h10" /><circle cx="18" cy="6" r="2" /><circle cx="14" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></svg>
+            </button>
+            Motivo
+          </span>
+          <select v-model="motive" class="app-field-select" data-test="impact-form-category">
+            <option v-for="c in IMPACT_CATEGORIES" :key="c" :value="`cat:${c}`">{{ IMPACT_CATEGORY_LABELS[c] }}</option>
+            <optgroup v-if="(reasons ?? []).length || orphanReason" label="Do projeto">
+              <option v-if="orphanReason" :value="`reason:${orphanReason}`">{{ orphanReason }}</option>
+              <option v-for="r in reasons" :key="r.id" :value="`reason:${r.name}`">{{ r.name }}</option>
+            </optgroup>
           </select>
         </label>
         <label class="field field--days">
@@ -105,6 +131,10 @@ const day = (iso: string) => formatBR(iso.slice(0, 10))
         <button type="button" class="app-btn app-btn--primary" data-test="impact-submit" :disabled="saving" @click="submit">{{ isEditing ? 'Salvar impacto' : 'Registrar impacto' }}</button>
       </div>
     </div>
+  <ImpactReasonsModal
+      :open="managing" :reasons="reasons ?? []" :saving="saving" :error="error"
+      @close="managing = false" @add="(n) => emit('reason-add', n)" @update="(id, n) => emit('reason-update', id, n)" @remove="(id) => emit('reason-remove', id)"
+    />
   </section>
 </template>
 
@@ -143,6 +173,10 @@ const day = (iso: string) => formatBR(iso.slice(0, 10))
 .sev-opt:hover { border-color: var(--sev); }
 .sev-opt.is-on { color: #fff; background: var(--sev); border-color: var(--sev); }
 .sev-opt:focus-within { box-shadow: var(--ring); }
+.motive-label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.motive-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.35rem; height: 1.35rem; padding: 0; color: var(--c-primary); cursor: pointer; background: var(--c-primary-50); border: none; border-radius: 6px; transition: all var(--dur-1) var(--ease); }
+.motive-btn:hover { color: #fff; background: var(--c-primary); }
+.motive-btn:focus-visible { outline: none; box-shadow: var(--ring); }
 .imp-erro { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-danger); }
 .imp-buttons { display: flex; justify-content: flex-end; gap: 0.6rem; }
 @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }

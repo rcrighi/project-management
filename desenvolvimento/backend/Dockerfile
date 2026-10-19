@@ -21,6 +21,8 @@ COPY --from=ai-clis /usr/local/bin /usr/local/bin
 # O login de cada CLI fica em /home/app (volume persistente "ai-cli-home" no compose); os CLIs não se atualizam sozinhos.
 ENV HOME=/home/app DISABLE_AUTOUPDATER=1
 COPY --from=build /app .
+# Pasta dos anexos das tarefas (volume persistente "attachments" no compose); precisa ser do usuário não-root da API.
+RUN mkdir -p /data/attachments && chown $APP_UID /data/attachments
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 USER $APP_UID

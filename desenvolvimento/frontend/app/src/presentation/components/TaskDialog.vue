@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { formatBR } from '@/domain/schedules/dates'
 import type { BoardColumnDef, ScheduleTask } from '@/domain/schedules/Schedule'
-import type { ImpactInput } from '@/domain/impacts/Impact'
+import type { ImpactInput, ImpactReason } from '@/domain/impacts/Impact'
 import { formatDuration, formatPredecessors } from '@/domain/schedules/ScheduleRules'
 import type { CommentInput, TaskComment } from '@/domain/comments/Comment'
 import type { MentionableUser } from '@/domain/mentions/Mention'
@@ -12,6 +12,11 @@ import ResourcePicker from './ResourcePicker.vue'
 import TaskHistoryDialog from './TaskHistoryDialog.vue'
 import TaskCommentsPanel from './TaskCommentsPanel.vue'
 import TaskImpactsPanel from './TaskImpactsPanel.vue'
+import PhaseTasksPanel from './PhaseTasksPanel.vue'
+import TaskAttachmentsPanel from './TaskAttachmentsPanel.vue'
+import TaskChecklistPanel from './TaskChecklistPanel.vue'
+import { checklistProgress, type ChecklistInput, type ChecklistItem } from '@/domain/checklists/Checklist'
+import type { AttachmentInput, AttachmentUpdate, TaskAttachment } from '@/domain/attachments/Attachment'
 
 export interface TaskForm {
   name: string
@@ -23,7 +28,7 @@ export interface TaskForm {
   predecessors: string
 }
 
-const props = defineProps<{ open: boolean; task: ScheduleTask | null; columns: BoardColumnDef[]; parentName: string | null; error?: string; saving?: boolean; impactError?: string; impactSaving?: boolean; comments?: TaskComment[]; commentsLoading?: boolean; commentsSaving?: boolean; commentsError?: string; mentionUsers?: MentionableUser[]; history?: AuditEntry[]; historyLoading?: boolean; historyError?: string; resourceOptions?: Resource[]; quickCreateResource?: (name: string) => Promise<Resource> }>()
+const props = defineProps<{ open: boolean; task: ScheduleTask | null; columns: BoardColumnDef[]; parentName: string | null; error?: string; saving?: boolean; impactError?: string; impactReasons?: ImpactReason[]; impactSaving?: boolean; comments?: TaskComment[]; commentsLoading?: boolean; commentsSaving?: boolean; commentsError?: string; mentionUsers?: MentionableUser[]; history?: AuditEntry[]; historyLoading?: boolean; historyError?: string; resourceOptions?: Resource[]; quickCreateResource?: (name: string) => Promise<Resource>; phaseTasks?: ScheduleTask[]; checklist?: ChecklistItem[]; checklistLoading?: boolean; checklistSaving?: boolean; checklistError?: string; attachments?: TaskAttachment[]; attachmentsLoading?: boolean; attachmentsSaving?: boolean; attachmentsError?: string }>()
 const emit = defineEmits<{
   'manage-resources': []
   close: []
@@ -33,10 +38,21 @@ const emit = defineEmits<{
   'impact-add': [taskId: string, input: ImpactInput]
   'impact-update': [id: string, input: ImpactInput, resolved: boolean]
   'impact-remove': [id: string]
+  'reason-add': [name: string]
+  'reason-update': [id: string, name: string]
+  'reason-remove': [id: string]
   'comment-add': [taskId: string, input: CommentInput]
   'comment-update': [id: string, input: CommentInput]
   'comment-remove': [id: string]
   history: [taskId: string]
+  'open-task': [taskId: string]
+  'checklist-add': [taskId: string, input: ChecklistInput]
+  'checklist-update': [id: string, input: ChecklistInput]
+  'checklist-remove': [id: string]
+  'attachment-add': [taskId: string, input: AttachmentInput]
+  'attachment-update': [id: string, input: AttachmentUpdate]
+  'attachment-remove': [id: string]
+  'attachment-download': [attachment: TaskAttachment]
 }>()
 
 const form = reactive<TaskForm>({ name: '', duration: '', start: '', percent: 0, resources: '', notes: '', predecessors: '' })
@@ -49,6 +65,12 @@ watch(() => [props.open, props.task?.id] as const, ([open]) => {
     resources: t.resourceNames, notes: t.notes, predecessors: formatPredecessors(t.predecessors),
   })
 }, { immediate: true })
+
+// fases têm uma aba extra com as tarefas que fazem parte delas
+const tab = ref<'details' | 'tasks' | 'files' | 'checklist'>('details')
+const checkProgress = computed(() => checklistProgress(props.checklist ?? []))
+watch(() => [props.open, props.task?.id] as const, () => { tab.value = 'details' })
+const taskTotal = computed(() => (props.phaseTasks ?? []).filter((t) => !t.isSummary).length)
 
 const showHistory = ref(false)
 watch(() => props.open, (o) => { if (!o) showHistory.value = false })
@@ -74,11 +96,32 @@ const colorOf = (columnId: string | null) => props.columns.find((c) => c.id === 
             </button>
           </div>
           <input v-model="form.name" class="wi-title" data-test="dialog-name" placeholder="Título da tarefa" aria-label="Título" />
+          <div class="wi-tabs" role="tablist" aria-label="Seções do item">
+            <button type="button" role="tab" class="wi-tab" :class="{ 'is-active': tab === 'details' }" :aria-selected="tab === 'details'" data-test="tab-details" @click="tab = 'details'">Detalhes</button>
+            <button type="button" role="tab" class="wi-tab" :class="{ 'is-active': tab === 'checklist' }" :aria-selected="tab === 'checklist'" data-test="tab-checklist" @click="tab = 'checklist'">Sub-tarefas<span class="wi-tab-n">{{ checkProgress.done }}/{{ checkProgress.total }}</span></button>
+            <button type="button" role="tab" class="wi-tab" :class="{ 'is-active': tab === 'files' }" :aria-selected="tab === 'files'" data-test="tab-files" @click="tab = 'files'">Anexos<span class="wi-tab-n">{{ attachments?.length ?? 0 }}</span></button>
+            <button v-if="task.isSummary" type="button" role="tab" class="wi-tab" :class="{ 'is-active': tab === 'tasks' }" :aria-selected="tab === 'tasks'" data-test="tab-tasks" @click="tab = 'tasks'">Tarefas<span class="wi-tab-n">{{ taskTotal }}</span></button>
+          </div>
           <div class="wi-meter" aria-hidden="true"><i :style="{ width: `${Math.min(100, Math.max(0, form.percent || 0))}%` }" /></div>
         </header>
 
         <div class="wi-body">
-          <div class="wi-main">
+          <div v-if="task.isSummary && tab === 'tasks'" class="wi-tasks">
+            <PhaseTasksPanel :phase="task" :tasks="phaseTasks ?? []" :columns="columns" @open="(id) => emit('open-task', id)" />
+          </div>
+          <div v-if="tab === 'checklist'" class="wi-tasks">
+            <TaskChecklistPanel
+              :items="checklist ?? []" :loading="checklistLoading" :saving="checklistSaving" :error="checklistError"
+              @add="(input) => emit('checklist-add', task!.id, input)" @update="(id, input) => emit('checklist-update', id, input)" @remove="(id) => emit('checklist-remove', id)"
+            />
+          </div>
+          <div v-if="tab === 'files'" class="wi-tasks">
+            <TaskAttachmentsPanel
+              :attachments="attachments ?? []" :loading="attachmentsLoading" :saving="attachmentsSaving" :error="attachmentsError"
+              @add="(input) => emit('attachment-add', task!.id, input)" @update="(id, input) => emit('attachment-update', id, input)" @remove="(id) => emit('attachment-remove', id)" @download="(a) => emit('attachment-download', a)"
+            />
+          </div>
+          <div v-show="tab === 'details'" class="wi-main">
             <section class="wi-card">
               <h3 class="wi-card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg>Descrição</h3>
               <textarea v-model="form.notes" data-test="dialog-notes" class="app-field-input wi-notes" rows="6" placeholder="Descreva a atividade, critérios de aceite, observações..." aria-label="Descrição" />
@@ -94,12 +137,13 @@ const colorOf = (columnId: string | null) => props.columns.find((c) => c.id === 
             </div>
 
             <div class="wi-card"><TaskImpactsPanel
-              :impacts="task.impacts ?? []" :saving="impactSaving" :error="impactError"
+              :impacts="task.impacts ?? []" :reasons="impactReasons ?? []" :saving="impactSaving" :error="impactError"
               @add="(input) => emit('impact-add', task!.id, input)" @update="(id, input, resolved) => emit('impact-update', id, input, resolved)" @remove="(id) => emit('impact-remove', id)"
+              @reason-add="(name) => emit('reason-add', name)" @reason-update="(id, name) => emit('reason-update', id, name)" @reason-remove="(id) => emit('reason-remove', id)"
             /></div>
           </div>
 
-          <aside class="wi-side">
+          <aside v-show="tab === 'details'" class="wi-side">
             <section class="wi-card">
               <h3 class="wi-card-title"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>Estado e responsável</h3>
               <label class="wi-field">
@@ -172,6 +216,14 @@ const colorOf = (columnId: string | null) => props.columns.find((c) => c.id === 
 .wi-title::placeholder { color: #ffffff80; }
 .wi-title:hover { border-color: #ffffff33; }
 .wi-title:focus { background: #ffffff14; border-color: #d6b98c; outline: none; }
+.wi-tabs { display: flex; gap: 0.25rem; margin-top: 0.7rem; }
+.wi-tab { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.5rem 1rem; font: inherit; font-size: var(--fs-sm); font-weight: 700; color: #ffffffb3; cursor: pointer; background: none; border: none; border-radius: var(--radius-md) var(--radius-md) 0 0; transition: background-color var(--dur-1), color var(--dur-1); }
+.wi-tab:hover { color: #fff; background: #ffffff1a; }
+.wi-tab.is-active { color: var(--c-primary); background: var(--c-canvas); }
+.wi-tab:focus-visible { outline: 2px solid #d6b98c; outline-offset: -2px; }
+.wi-tab-n { min-width: 1.3rem; padding: 0 0.4rem; font-size: 0.68rem; font-weight: 800; text-align: center; color: inherit; background: #ffffff26; border-radius: var(--radius-pill); }
+.wi-tab.is-active .wi-tab-n { color: #fff; background: var(--c-primary); }
+.wi-tasks { grid-column: 1 / -1; min-width: 0; }
 .wi-meter { height: 4px; margin: 0.75rem -1.5rem 0; background: #ffffff1f; }
 .wi-meter i { display: block; height: 100%; background: linear-gradient(90deg, #d6b98c, #f3dfb8); box-shadow: 0 0 12px #d6b98c; transition: width 0.3s var(--ease); }
 

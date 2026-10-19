@@ -78,6 +78,58 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
                     b.ToTable("ai_accounts", (string)null);
                 });
 
+            modelBuilder.Entity("Kronyx.Domain.Attachments.TaskAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("ProjectId", "TaskId");
+
+                    b.ToTable("task_attachments", (string)null);
+                });
+
             modelBuilder.Entity("Kronyx.Domain.Audit.TaskAuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -234,6 +286,54 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
                     b.ToTable("project_calendars", (string)null);
                 });
 
+            modelBuilder.Entity("Kronyx.Domain.Checklists.ChecklistItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("TaskId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("ProjectId", "TaskId");
+
+                    b.ToTable("task_checklist_items", (string)null);
+                });
+
             modelBuilder.Entity("Kronyx.Domain.Comments.TaskComment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -373,6 +473,28 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
                     b.ToTable("project_expenses", (string)null);
                 });
 
+            modelBuilder.Entity("Kronyx.Domain.Impacts.ImpactReason", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("impact_reasons", (string)null);
+                });
+
             modelBuilder.Entity("Kronyx.Domain.Impacts.TaskImpact", b =>
                 {
                     b.Property<Guid>("Id")
@@ -402,6 +524,10 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ProjectId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.Property<bool>("Resolved")
                         .HasColumnType("boolean");
@@ -1118,6 +1244,21 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Kronyx.Domain.Attachments.TaskAttachment", b =>
+                {
+                    b.HasOne("Kronyx.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kronyx.Domain.Schedules.ScheduleTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Kronyx.Domain.Audit.TaskAuditEntry", b =>
                 {
                     b.HasOne("Kronyx.Domain.Projects.Project", null)
@@ -1164,6 +1305,21 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
+            modelBuilder.Entity("Kronyx.Domain.Checklists.ChecklistItem", b =>
+                {
+                    b.HasOne("Kronyx.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kronyx.Domain.Schedules.ScheduleTask", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Kronyx.Domain.Comments.TaskComment", b =>
                 {
                     b.HasOne("Kronyx.Domain.Projects.Project", null)
@@ -1180,6 +1336,15 @@ namespace Kronyx.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Kronyx.Domain.Expenses.ProjectExpense", b =>
+                {
+                    b.HasOne("Kronyx.Domain.Projects.Project", null)
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Kronyx.Domain.Impacts.ImpactReason", b =>
                 {
                     b.HasOne("Kronyx.Domain.Projects.Project", null)
                         .WithMany()

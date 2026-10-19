@@ -1,3 +1,4 @@
+using Kronyx.Application.Attachments;
 using Kronyx.Application.Common;
 using Kronyx.Application.Notifications;
 using Kronyx.Domain.Boards;
@@ -8,7 +9,7 @@ using Kronyx.Domain.Schedules;
 
 namespace Kronyx.Application.Projects;
 
-public class ProjectService(IProjectRepository repository, IScheduleRepository schedules, IBoardRepository boards, IResourceRepository resources, INotificationPublisher notifier, ICurrentUser user) : IProjectService
+public class ProjectService(IProjectRepository repository, IScheduleRepository schedules, IBoardRepository boards, IResourceRepository resources, INotificationPublisher notifier, ICurrentUser user, AttachmentCleaner attachmentFiles) : IProjectService
 {
     private static readonly int[] PageSizes = [10, 25, 50, 100];
 
@@ -120,8 +121,11 @@ public class ProjectService(IProjectRepository repository, IScheduleRepository s
 
     public async Task DeleteAsync(Guid id, CancellationToken ct = default)
     {
-        repository.Remove(await FindAsync(id, ct));
+        var project = await FindAsync(id, ct);
+        var files = await attachmentFiles.OfProjectAsync(id, ct); // os anexos saem do banco em cascata; os arquivos precisam ser apagados à parte
+        repository.Remove(project);
         await repository.SaveChangesAsync(ct);
+        attachmentFiles.Discard(files);
     }
 
     public async Task<IReadOnlyList<ProjectGroupResponse>> ListGroupsAsync(CancellationToken ct = default)

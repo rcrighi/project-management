@@ -54,14 +54,56 @@ describe('TaskImpactsPanel', () => {
 
   it('registra um novo impacto e limpa o formulário', async () => {
     const w = mount(TaskImpactsPanel, { props: { impacts: [] } })
-    await w.find('[data-test=impact-form-category]').setValue('Resources')
+    await w.find('[data-test=impact-form-category]').setValue('cat:Resources')
     await w.find('[data-test=impact-form-sev-High]').setValue(true)
     await w.find('[data-test=impact-form-days]').setValue(4)
     await w.find('[data-test=impact-form-description]').setValue('Dois desenvolvedores de férias')
     await w.find('[data-test=impact-submit]').trigger('click')
 
-    expect(w.emitted('add')![0]).toEqual([{ category: 'Resources', severity: 'High', description: 'Dois desenvolvedores de férias', delayDays: 4 }])
+    expect(w.emitted('add')![0]).toEqual([{ category: 'Resources', reason: null, severity: 'High', description: 'Dois desenvolvedores de férias', delayDays: 4 }])
     expect((w.find('[data-test=impact-form-description]').element as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('gerencia os motivos do projeto num painel: adicionar, editar e remover', async () => {
+    const w = mount(TaskImpactsPanel, { attachTo: document.body, props: { impacts: [], reasons: [{ id: 'r1', name: 'Greve de transportes' }] } })
+    expect(document.querySelector('[data-test=reasons-modal]')).toBeNull()
+    await w.find('[data-test=reasons-toggle]').trigger('click')
+    const q = (sel: string) => document.querySelector<HTMLElement>(sel)!
+    const type = (sel: string, v: string) => { const el = q(sel) as HTMLInputElement; el.value = v; el.dispatchEvent(new Event('input')) }
+
+    type('[data-test=reason-new]', '  Falta de licença  ')
+    await w.vm.$nextTick()
+    q('[data-test=reason-add]').click()
+    await w.vm.$nextTick()
+    expect(w.emitted('reason-add')![0]).toEqual(['Falta de licença'])
+
+    q('[data-test=reason-edit]').click()
+    await w.vm.$nextTick()
+    type('[data-test=reason-edit-input]', 'Paralisação')
+    await w.vm.$nextTick()
+    q('[data-test=reason-edit-save]').click()
+    expect(w.emitted('reason-update')![0]).toEqual(['r1', 'Paralisação'])
+
+    await w.vm.$nextTick()
+    q('[data-test=reason-remove]').click()
+    await w.vm.$nextTick()
+    q('[data-test=reason-remove-confirm]').click()
+    expect(w.emitted('reason-remove')![0]).toEqual(['r1'])
+
+    q('[data-test=reasons-close]').click()
+    await w.vm.$nextTick()
+    expect(document.querySelector('[data-test=reasons-modal]')).toBeNull()
+
+    await w.find('[data-test=impact-form-category]').setValue('reason:Greve de transportes')
+    await w.find('[data-test=impact-form-description]').setValue('Equipe sem transporte')
+    await w.find('[data-test=impact-submit]').trigger('click')
+    expect(w.emitted('add')![0]).toEqual([{ category: 'Other', reason: 'Greve de transportes', severity: 'Medium', description: 'Equipe sem transporte', delayDays: 0 }])
+    w.unmount()
+  })
+
+  it('mostra o motivo personalizado no lugar da categoria', () => {
+    const w = mount(TaskImpactsPanel, { props: { impacts: [impact({ category: 'Other', reason: 'Greve de transportes' })] } })
+    expect(w.find('[data-test=impact-category]').text()).toBe('Greve de transportes')
   })
 
   it('edita um impacto existente preservando a situação de resolvido', async () => {
@@ -71,7 +113,7 @@ describe('TaskImpactsPanel', () => {
     await w.find('[data-test=impact-form-description]').setValue('Cliente aprovou com ressalvas')
     await w.find('[data-test=impact-submit]').trigger('click')
 
-    expect(w.emitted('update')![0]).toEqual(['i1', { category: 'ClientApproval', severity: 'High', description: 'Cliente aprovou com ressalvas', delayDays: 3 }, true])
+    expect(w.emitted('update')![0]).toEqual(['i1', { category: 'ClientApproval', reason: null, severity: 'High', description: 'Cliente aprovou com ressalvas', delayDays: 3 }, true])
     expect(w.emitted('add')).toBeUndefined()
   })
 
@@ -144,6 +186,7 @@ function stubApi(tasks: ScheduleTask[], onWrite?: (url: string, init: RequestIni
     }
     if (url.includes('/dashboard/history')) return json([])
     if (url.includes('/public')) return json({ appName: 'Project Management', loginType: 'Single', backgroundImageUrl: null, ssoProviders: [] })
+    if (url.endsWith('/checklist')) return json([])
     return json(schedule(tasks))
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -282,6 +325,7 @@ describe('Dashboard — motivos de atraso', () => {
       if (init?.method === 'POST' && String(url).endsWith('/impacts')) { saved = true; return json(schedule(updated)) }
       if (String(url).includes('/dashboard/history')) return json([])
       if (String(url).includes('/public')) return json({ appName: 'Project Management', loginType: 'Single', backgroundImageUrl: null, ssoProviders: [] })
+      if (String(url).endsWith('/checklist')) return json([])
       return json(schedule(saved ? updated : tasks))
     })
     const w = await openView('/projetos/p/dashboard', () => import('@/presentation/views/ProjectDashboardView.vue'))
@@ -289,7 +333,7 @@ describe('Dashboard — motivos de atraso', () => {
     const target = w.findAll('[data-test=overdue-row]').find((r) => r.text().includes('Atrasada sem motivo'))!
     await target.find('[data-test=row-add-impact]').trigger('click')
     expect(q('[data-test=impacts-dialog-title]').textContent).toBe('Atrasada sem motivo')
-    set(q('[data-test=impact-form-category]'), 'Resources')
+    set(q('[data-test=impact-form-category]'), 'cat:Resources')
     set(q('[data-test=impact-form-description]'), 'Equipe reduzida')
     q<HTMLButtonElement>('[data-test=impact-submit]').click()
     await flushPromises()

@@ -86,6 +86,22 @@ describe('ResourcesView · calendários', () => {
     w.unmount()
   })
 
+  it('exclui um feriado herdado do calendário base que a pessoa segue', async () => {
+    const base = { ...baseCal, events: [{ id: 'h1', type: 'Holiday' as const, title: 'Natal', start: '2026-12-25', end: '2026-12-25' }] }
+    const { w, calls } = await open([base])
+    await w.find('[data-test=person-item]').trigger('click')
+    await w.find('[data-test=create-person-calendar]').trigger('click')
+    await flushPromises()
+    calls.length = 0
+
+    expect(w.findAll('[data-test=event-row]')).toHaveLength(1)
+    await w.find('[data-test=delete-event]').trigger('click')
+    document.querySelector<HTMLButtonElement>('[data-test=confirm-ok]')!.click()
+    await flushPromises()
+    expect(calls).toEqual([{ method: 'DELETE', url: '/api/projects/p1/calendars/b1/events/h1', body: undefined }])
+    w.unmount()
+  })
+
   it('não chama a API com título e datas inválidos', async () => {
     const { w, calls } = await open([baseCal])
     await w.find('[data-test=person-item]').trigger('click')

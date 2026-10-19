@@ -1,6 +1,8 @@
 using Kronyx.Domain.Ai;
 using Kronyx.Domain.Audit;
 using Kronyx.Domain.Calendars;
+using Kronyx.Domain.Attachments;
+using Kronyx.Domain.Checklists;
 using Kronyx.Domain.Comments;
 using Kronyx.Domain.Customers;
 using Kronyx.Domain.Boards;
@@ -40,8 +42,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<BoardColumn> BoardColumns => Set<BoardColumn>();
     public DbSet<ProgressSnapshot> ProgressSnapshots => Set<ProgressSnapshot>();
     public DbSet<TaskImpact> TaskImpacts => Set<TaskImpact>();
+    public DbSet<ImpactReason> ImpactReasons => Set<ImpactReason>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
     public DbSet<TaskComment> TaskComments => Set<TaskComment>();
+    public DbSet<TaskAttachment> TaskAttachments => Set<TaskAttachment>();
+    public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
     public DbSet<AiAccount> AiAccounts => Set<AiAccount>();
     public DbSet<ScmConnection> ScmConnections => Set<ScmConnection>();
     public DbSet<TaskAuditEntry> TaskAudit => Set<TaskAuditEntry>();

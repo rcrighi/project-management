@@ -3,7 +3,7 @@ import { DomainError } from '@/domain/shared/DomainError'
 import type { MoveDirection, NewTask, Schedule, TaskUpdate } from '@/domain/schedules/Schedule'
 import { MAX_DURATION_DAYS } from '@/domain/schedules/Schedule'
 import type { ScheduleRepository } from '@/domain/schedules/ScheduleRepository'
-import { validateImpact, type ImpactInput } from '@/domain/impacts/Impact'
+import { validateImpact, validateImpactReason, type ImpactInput, type ImpactReason } from '@/domain/impacts/Impact'
 import { validateColumns, type ColumnDraft } from '@/domain/boards/BoardRules'
 import { validatePercent, validateTaskName } from '@/domain/schedules/ScheduleRules'
 
@@ -99,6 +99,34 @@ export class DeleteTaskImpact {
   constructor(private readonly repository: ScheduleRepository) {}
   execute(projectId: string, impactId: string): Promise<Schedule> {
     return this.repository.deleteImpact(projectId, impactId)
+  }
+}
+
+export class ListImpactReasons {
+  constructor(private readonly repository: ScheduleRepository) {}
+  execute(projectId: string): Promise<ImpactReason[]> {
+    return this.repository.listImpactReasons(projectId)
+  }
+}
+
+export class AddImpactReason {
+  constructor(private readonly repository: ScheduleRepository) {}
+  execute(projectId: string, name: string): Promise<ImpactReason[]> {
+    return this.repository.addImpactReason(projectId, validateImpactReason(name))
+  }
+}
+
+export class UpdateImpactReason {
+  constructor(private readonly repository: ScheduleRepository) {}
+  execute(projectId: string, reasonId: string, name: string): Promise<ImpactReason[]> {
+    return this.repository.updateImpactReason(projectId, reasonId, validateImpactReason(name))
+  }
+}
+
+export class DeleteImpactReason {
+  constructor(private readonly repository: ScheduleRepository) {}
+  execute(projectId: string, reasonId: string): Promise<ImpactReason[]> {
+    return this.repository.deleteImpactReason(projectId, reasonId)
   }
 }
 

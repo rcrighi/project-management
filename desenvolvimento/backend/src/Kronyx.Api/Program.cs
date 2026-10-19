@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHostedService<Kronyx.Api.NotificationWorker>();
 builder.Services.AddHostedService<Kronyx.Api.TaskUpdateReminderWorker>();
+builder.Services.AddHostedService<Kronyx.Api.AttachmentOrphanWorker>();
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 builder.Services.AddExceptionHandler<ExceptionHandler>();

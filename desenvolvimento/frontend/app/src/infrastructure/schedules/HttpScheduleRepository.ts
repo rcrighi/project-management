@@ -1,5 +1,5 @@
 import type { ColumnDraft } from '@/domain/boards/BoardRules'
-import type { ImpactInput } from '@/domain/impacts/Impact'
+import type { ImpactInput, ImpactReason } from '@/domain/impacts/Impact'
 import type { MoveDirection, NewTask, Schedule, TaskUpdate } from '@/domain/schedules/Schedule'
 import type { ScheduleRepository } from '@/domain/schedules/ScheduleRepository'
 import type { HttpClient } from '../http/HttpClient'
@@ -41,6 +41,18 @@ export class HttpScheduleRepository implements ScheduleRepository {
   }
   deleteImpact(projectId: string, impactId: string): Promise<Schedule> {
     return this.http.request('DELETE', `/api/projects/${projectId}/impacts/${impactId}`)
+  }
+  listImpactReasons(projectId: string): Promise<ImpactReason[]> {
+    return this.http.request('GET', `/api/projects/${projectId}/impact-reasons`)
+  }
+  addImpactReason(projectId: string, name: string): Promise<ImpactReason[]> {
+    return this.http.request('POST', `/api/projects/${projectId}/impact-reasons`, { name })
+  }
+  updateImpactReason(projectId: string, reasonId: string, name: string): Promise<ImpactReason[]> {
+    return this.http.request('PUT', `/api/projects/${projectId}/impact-reasons/${reasonId}`, { name })
+  }
+  deleteImpactReason(projectId: string, reasonId: string): Promise<ImpactReason[]> {
+    return this.http.request('DELETE', `/api/projects/${projectId}/impact-reasons/${reasonId}`)
   }
   configureBoard(projectId: string, columns: ColumnDraft[], reassign: Record<string, string>): Promise<Schedule> {
     return this.http.request('PUT', `/api/projects/${projectId}/board/columns`, { columns, reassign })

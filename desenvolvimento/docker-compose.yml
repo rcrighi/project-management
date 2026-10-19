@@ -32,7 +32,9 @@ services:
       Auth__SeedAdmin: "true"
       Auth__AdminLogin: ${ADMIN_LOGIN:-admin}
       Auth__AdminPassword: ${ADMIN_PASSWORD:-admin123}
+      Attachments__Path: /data/attachments
     volumes:
+      - attachments:/data/attachments   # arquivos anexados às tarefas
       - ai-cli-home:/home/app   # login dos CLIs de IA (assinatura) sobrevive a rebuilds
     depends_on:
       db:
@@ -62,4 +64,5 @@ services:
 
 volumes:
   pgdata:
+  attachments:
   ai-cli-home:

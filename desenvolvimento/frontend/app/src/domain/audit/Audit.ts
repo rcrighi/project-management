@@ -45,7 +45,7 @@ export const FIELD_LABELS: Record<string, string> = {
   name: 'Título', status: 'Estado', percentComplete: '% concluído', durationDays: 'Duração (dias úteis)', start: 'Início',
   finish: 'Término', resourceNames: 'Responsável', notes: 'Descrição', predecessors: 'Predecessoras', level: 'Nível', position: 'Posição',
   'comment.kind': 'Tipo do registro', 'comment.content': 'Comentário', 'comment.occurredOn': 'Data do fato',
-  'impact.category': 'Categoria', 'impact.severity': 'Severidade', 'impact.description': 'Descrição do impacto',
+  'impact.category': 'Categoria', 'impact.reason': 'Motivo', 'impact.severity': 'Severidade', 'impact.description': 'Descrição do impacto',
   'impact.delayDays': 'Dias de atraso', 'impact.resolved': 'Situação',
 }
 

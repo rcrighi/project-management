@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { HEALTH_LABELS, type AssigneeLoad, type ProjectHealth, type TaskHealth, type TaskInsight } from '@/domain/insights/ProjectAnalytics'
 import { formatBR, todayISO } from '@/domain/schedules/dates'
 import { initials } from '@/domain/boards/Board'
-import { IMPACT_CATEGORY_LABELS, IMPACT_SEVERITY_COLORS, IMPACT_SEVERITY_LABELS, openImpacts, type TaskImpact } from '@/domain/impacts/Impact'
+import { IMPACT_CATEGORY_LABELS, impactReasonLabel, IMPACT_SEVERITY_COLORS, IMPACT_SEVERITY_LABELS, openImpacts, type TaskImpact } from '@/domain/impacts/Impact'
 import { profitOutlook } from '@/domain/resources/CostAnalysis'
 import { EMPTY_COST, formatCurrency, hasFinancialData, type ProjectCost } from '@/domain/resources/Resource'
 import { container } from '@/infrastructure/di/container'
@@ -223,7 +223,7 @@ onMounted(reload)
                 </p>
                 <ul v-if="openOf(i.impacts).length" class="why" data-test="row-impacts">
                   <li v-for="m in openOf(i.impacts)" :key="m.id" :style="{ '--sev': IMPACT_SEVERITY_COLORS[m.severity] }" :title="`Severidade ${IMPACT_SEVERITY_LABELS[m.severity]}`">
-                    <b>{{ IMPACT_CATEGORY_LABELS[m.category] }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
+                    <b>{{ impactReasonLabel(m) }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
                   </li>
                 </ul>
                 <p v-else-if="!i.impacts.length" class="why-none" data-test="no-reason">Sem motivo registrado para este atraso.</p>
@@ -255,7 +255,7 @@ onMounted(reload)
                 </p>
                 <ul v-if="openOf(i.impacts).length" class="why" data-test="row-impacts">
                   <li v-for="m in openOf(i.impacts)" :key="m.id" :style="{ '--sev': IMPACT_SEVERITY_COLORS[m.severity] }" :title="`Severidade ${IMPACT_SEVERITY_LABELS[m.severity]}`">
-                    <b>{{ IMPACT_CATEGORY_LABELS[m.category] }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
+                    <b>{{ impactReasonLabel(m) }}</b>{{ m.description }}<em v-if="m.delayDays">+{{ m.delayDays }}d</em>
                   </li>
                 </ul>
                 <button type="button" class="why-btn" data-test="row-add-impact" @click="openImpactsDialog(i.task.id)">

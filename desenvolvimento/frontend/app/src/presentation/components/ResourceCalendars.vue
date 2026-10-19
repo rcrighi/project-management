@@ -25,6 +25,8 @@ const eventModal = ref(false)
 const eventDate = ref(today)
 const editingEvent = ref<CalendarEvent | null>(null)
 const deletingEvent = ref<CalendarEvent | null>(null)
+/** Calendário de onde o evento será apagado: o próprio ou, nos herdados, o base que a pessoa segue. */
+const deletingFrom = ref<ProjectCalendar | null>(null)
 const baseModal = ref(false)
 const editingBase = ref<ProjectCalendar | null>(null)
 const deletingBase = ref<ProjectCalendar | null>(null)
@@ -95,9 +97,15 @@ async function saveEvent(input: CalendarEventInput) {
   else modalError.value = cal.error.value
 }
 
+function askDeleteEvent(x: ListedEvent) {
+  deletingEvent.value = x.event
+  deletingFrom.value = x.inherited ? followed.value ?? null : current.value ?? null
+}
+
 async function confirmDeleteEvent() {
-  if (deletingEvent.value && current.value) await cal.removeEvent(current.value.id, deletingEvent.value.id)
+  if (deletingEvent.value && deletingFrom.value) await cal.removeEvent(deletingFrom.value.id, deletingEvent.value.id)
   deletingEvent.value = null
+  deletingFrom.value = null
 }
 
 function openBase(c: ProjectCalendar | null) { editingBase.value = c; modalError.value = ''; baseModal.value = true }
@@ -257,15 +265,14 @@ onMounted(async () => {
                   <span class="ev-tag" :class="`ev--${x.event.type}`">{{ eventTypeInfo(x.event.type).label }}</span>
                   <span class="ev-name">{{ x.event.title }}<em v-if="x.inherited" class="inherit" :title="`Herdado de ${followed?.name}`">herdado</em></span>
                   <span class="ev-period">{{ period(x.event) }} <small>{{ dayCount(x.event) }} {{ dayCount(x.event) === 1 ? 'dia' : 'dias' }}</small></span>
-                  <span v-if="!x.inherited" class="ev-actions">
-                    <button type="button" class="icon-btn" title="Editar" data-test="edit-event" @click="openEvent(x.event)">
+                  <span class="ev-actions">
+                    <button v-if="!x.inherited" type="button" class="icon-btn" title="Editar" data-test="edit-event" @click="openEvent(x.event)">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                     </button>
-                    <button type="button" class="icon-btn icon-btn--del" title="Excluir" data-test="delete-event" @click="deletingEvent = x.event">
+                    <button type="button" class="icon-btn icon-btn--del" title="Excluir" data-test="delete-event" @click="askDeleteEvent(x)">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
                     </button>
                   </span>
-                  <span v-else class="ev-actions" />
                 </li>
               </ul>
             </section>
@@ -289,7 +296,7 @@ onMounted(async () => {
 
     <CalendarEventModal :open="eventModal" :kind="current?.kind ?? 'Base'" :owner="current?.name ?? ''" :event="editingEvent" :date="eventDate" :error="modalError" :saving="cal.saving.value" @close="eventModal = false" @save="saveEvent" />
     <BaseCalendarModal :open="baseModal" :calendar="editingBase" :error="modalError" :saving="cal.saving.value" @close="baseModal = false" @save="saveBase" />
-    <ConfirmDialog :open="deletingEvent !== null" :message="`Excluir &quot;${deletingEvent?.title}&quot;?`" :busy="cal.saving.value" @cancel="deletingEvent = null" @confirm="confirmDeleteEvent" />
+    <ConfirmDialog :open="deletingEvent !== null" :message="`Excluir &quot;${deletingEvent?.title}&quot;?`" :detail="deletingFrom && deletingFrom.id !== current?.id ? `Este registro vem do calendário base &quot;${deletingFrom.name}&quot;; será removido dele e deixa de valer para todas as pessoas que o seguem.` : undefined" :busy="cal.saving.value" @cancel="deletingEvent = null; deletingFrom = null" @confirm="confirmDeleteEvent" />
     <ConfirmDialog :open="deletingBase !== null" :message="`Excluir o calendário &quot;${deletingBase?.name}&quot;?`" detail="Os feriados cadastrados nele serão removidos." :busy="cal.saving.value" @cancel="deletingBase = null" @confirm="confirmDeleteBase" />
   </div>
 </template>

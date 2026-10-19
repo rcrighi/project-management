@@ -45,5 +45,5 @@ internal static class ScheduleMapper
     }
 
     public static ImpactResponse ToResponse(TaskImpact i)
-        => new(i.Id, i.TaskId, i.Category, i.Severity, i.Description, i.DelayDays, i.Resolved, i.CreatedAt, i.ResolvedAt, i.CreatedBy);
+        => new(i.Id, i.TaskId, i.Category, i.Severity, i.Description, i.DelayDays, i.Resolved, i.CreatedAt, i.ResolvedAt, i.CreatedBy, i.Reason);
 }

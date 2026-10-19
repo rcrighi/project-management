@@ -9,6 +9,8 @@ export interface TaskImpact {
   id: string
   taskId: string
   category: ImpactCategory
+  /** Motivo personalizado do projeto; quando presente, é exibido no lugar da categoria. */
+  reason?: string | null
   severity: ImpactSeverity
   description: string
   delayDays: number
@@ -20,6 +22,7 @@ export interface TaskImpact {
 
 export interface ImpactInput {
   category: ImpactCategory
+  reason?: string | null
   severity: ImpactSeverity
   description: string
   delayDays: number
@@ -27,6 +30,13 @@ export interface ImpactInput {
 
 export const MAX_IMPACT_DESCRIPTION = 1000
 export const MAX_IMPACT_DELAY_DAYS = 3650
+export const MAX_IMPACT_REASON = 60
+
+/** Motivo cadastrado no projeto, oferecido além dos motivos padrão. */
+export interface ImpactReason {
+  id: string
+  name: string
+}
 
 export const IMPACT_CATEGORY_LABELS: Record<ImpactCategory, string> = {
   Scope: 'Mudança de escopo',
@@ -38,6 +48,16 @@ export const IMPACT_CATEGORY_LABELS: Record<ImpactCategory, string> = {
   Estimation: 'Estimativa subestimada',
   External: 'Fornecedor ou fator externo',
   Other: 'Outro',
+}
+
+/** Texto do motivo de um impacto: o personalizado, se houver, senão o nome da categoria. */
+export const impactReasonLabel = (i: { category: ImpactCategory; reason?: string | null }): string => i.reason || IMPACT_CATEGORY_LABELS[i.category]
+
+export function validateImpactReason(name: string): string {
+  const text = (name ?? '').trim()
+  if (!text) throw new DomainError('Informe o nome do motivo.')
+  if (text.length > MAX_IMPACT_REASON) throw new DomainError(`O motivo deve ter no máximo ${MAX_IMPACT_REASON} caracteres.`)
+  return text
 }
 
 export const IMPACT_SEVERITY_LABELS: Record<ImpactSeverity, string> = { Low: 'Baixa', Medium: 'Média', High: 'Alta' }
