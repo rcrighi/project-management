@@ -4,7 +4,7 @@ import { MONTHS_SHORT, formatBR, monthLabel, monthStart } from '@/domain/schedul
 import { buildMonthGrid, shiftMonth, toneOf, tasksOnDay, type CalendarTone } from '@/domain/schedules/CalendarLayout'
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
 
-const props = defineProps<{ tasks: ScheduleTask[]; today: string; selectedId: string | null }>()
+const props = defineProps<{ tasks: ScheduleTask[]; today: string; selectedId: string | null; isOff?: (iso: string) => boolean }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
 const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
@@ -14,9 +14,9 @@ const month = ref(monthStart(props.today))
 const day = ref(props.today)
 const filter = ref<'all' | 'due' | 'running'>('all')
 
-const grid = computed(() => buildMonthGrid(props.tasks, month.value))
+const grid = computed(() => buildMonthGrid(props.tasks, month.value, props.isOff))
 const weeks = computed(() => Array.from({ length: 6 }, (_, i) => grid.value.slice(i * 7, i * 7 + 7)))
-const selected = computed(() => tasksOnDay(props.tasks, day.value))
+const selected = computed(() => tasksOnDay(props.tasks, day.value, props.isOff))
 const monthTotals = computed(() => {
   const inMonth = grid.value.filter((d) => d.inMonth)
   return { due: inMonth.reduce((n, d) => n + d.due.length, 0), days: inMonth.filter((d) => d.due.length || d.running.length).length }

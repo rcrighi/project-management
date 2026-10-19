@@ -1,5 +1,6 @@
 using Kronyx.Domain.Ai;
 using Kronyx.Domain.Audit;
+using Kronyx.Domain.Calendars;
 using Kronyx.Domain.Comments;
 using Kronyx.Domain.Customers;
 using Kronyx.Domain.Boards;
@@ -27,6 +28,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ProjectNotificationSettings> ProjectNotificationSettings => Set<ProjectNotificationSettings>();
     public DbSet<ProjectExpense> ProjectExpenses => Set<ProjectExpense>();
     public DbSet<Resource> Resources => Set<Resource>();
+    public DbSet<ProjectCalendar> ProjectCalendars => Set<ProjectCalendar>();
+    public DbSet<CalendarEvent> CalendarEvents => Set<CalendarEvent>();
     public DbSet<User> Users => Set<User>();
     public DbSet<SystemSettings> SystemSettings => Set<SystemSettings>();
     public DbSet<SsoProvider> SsoProviders => Set<SsoProvider>();

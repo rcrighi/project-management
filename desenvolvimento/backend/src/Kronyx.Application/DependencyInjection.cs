@@ -5,6 +5,7 @@ using Kronyx.Application.Alerts;
 using Kronyx.Application.Audit;
 using Kronyx.Application.Auth;
 using Kronyx.Application.Boards;
+using Kronyx.Application.Calendars;
 using Kronyx.Application.Customers;
 using Kronyx.Application.Comments;
 using Kronyx.Application.Impacts;
@@ -36,6 +37,8 @@ public static class DependencyInjection
             .AddScoped<ITaskUpdateReminderService, TaskUpdateReminderService>()
             .AddScoped<IExpenseService, ExpenseService>()
             .AddScoped<IResourceService, ResourceService>()
+            .AddScoped<ICalendarService, CalendarService>()
+            .AddScoped<ICalendarProvider, CalendarProvider>()
             .AddScoped<IAuthService, AuthService>()
             .AddScoped<ISettingsService, SettingsService>()
             .AddScoped<IProjectService, ProjectService>()

@@ -10,25 +10,24 @@ public record TaskSlack(int SlackDays, bool IsCritical);
 /// </summary>
 internal static class CriticalPathCalculator
 {
-    /// <summary>Índice de dia útil (sábado/domingo nunca aparecem em início/término de tarefa).</summary>
-    private static int W(DateOnly d) => d.DayNumber / 7 * 5 + Math.Min(d.DayNumber % 7, 4);
-
-    private sealed class Node(ScheduleTask task, int index)
+    private sealed class Node(ScheduleTask task, int index, Func<DateOnly, int> w)
     {
         public ScheduleTask Task = task;
         public int Index = index;
-        public int Es = W(task.Start);
-        public int Ef = W(task.Finish);
-        public int Span = Math.Max(task.DurationDays - 1, 0);
+        public int Es = w(task.Start);
+        public int Ef = w(task.Finish);
+        /// <summary>Dias úteis do calendário do projeto entre início e término (com calendários de recursos pode exceder a duração).</summary>
+        public int Span = Math.Max(w(task.Finish) - w(task.Start), 0);
         public int Ls;
     }
 
-    public static IReadOnlyDictionary<Guid, TaskSlack> Compute(IReadOnlyList<ScheduleTask> tasks, IReadOnlyList<bool> isSummary)
+    public static IReadOnlyDictionary<Guid, TaskSlack> Compute(IReadOnlyList<ScheduleTask> tasks, IReadOnlyList<bool> isSummary, WorkingCalendar calendar)
     {
         var result = new Dictionary<Guid, TaskSlack>();
         if (tasks.Count == 0) return result;
+        var w = WorkdayIndex(tasks, calendar);
 
-        var leaves = Enumerable.Range(0, tasks.Count).Where(i => !isSummary[i]).Select(i => new Node(tasks[i], i)).ToList();
+        var leaves = Enumerable.Range(0, tasks.Count).Where(i => !isSummary[i]).Select(i => new Node(tasks[i], i, w)).ToList();
         var byId = leaves.ToDictionary(n => n.Task.Id);
         var projectFinish = leaves.Max(n => n.Ef);
         foreach (var n in leaves) n.Ls = projectFinish - n.Span;
@@ -87,6 +86,24 @@ internal static class CriticalPathCalculator
             result[tasks[i].Id] = new TaskSlack(slack, children.Any(c => result[c.Task.Id].IsCritical));
         }
         return result;
+    }
+
+    /// <summary>
+    /// Índice de dia útil do calendário do projeto: conta os dias úteis desde o primeiro dia do cronograma. Dias não úteis
+    /// (ex.: tarefa de pessoa que trabalha no sábado) ficam no índice do último dia útil anterior.
+    /// </summary>
+    private static Func<DateOnly, int> WorkdayIndex(IReadOnlyList<ScheduleTask> tasks, WorkingCalendar calendar)
+    {
+        var first = tasks.Min(t => t.Start);
+        var last = tasks.Max(t => t.Finish);
+        var index = new Dictionary<DateOnly, int>();
+        var count = 0;
+        for (var d = first; d <= last; d = d.AddDays(1))
+        {
+            if (calendar.IsWorkday(d)) count++;
+            index[d] = count;
+        }
+        return d => index[d];
     }
 
     /// <summary>Restringe o início mais tarde da predecessora; <paramref name="bound"/> vale para o início (SS/SF) ou o término (FS/FF) dela.</summary>

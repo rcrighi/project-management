@@ -21,24 +21,24 @@ export const shiftMonth = (month: string, delta: number): string => {
 }
 
 /** Atividades de um dia: entregas (término no dia) e execução (dentro do intervalo, em dia útil). */
-export function tasksOnDay(tasks: ScheduleTask[], date: string): { due: ScheduleTask[]; running: ScheduleTask[] } {
+export function tasksOnDay(tasks: ScheduleTask[], date: string, isOff: (iso: string) => boolean = isWeekend): { due: ScheduleTask[]; running: ScheduleTask[] } {
   const due: ScheduleTask[] = []
   const running: ScheduleTask[] = []
   for (const t of tasks) {
     if (t.isSummary) continue
     if (t.finish === date) due.push(t)
-    else if (t.start <= date && date < t.finish && !isWeekend(date)) running.push(t)
+    else if (t.start <= date && date < t.finish && !isOff(date)) running.push(t)
   }
   return { due, running }
 }
 
 /** Grade do mês: 6 semanas (42 dias) começando no domingo, com as atividades de cada dia. */
-export function buildMonthGrid(tasks: ScheduleTask[], month: string): CalendarDay[] {
+export function buildMonthGrid(tasks: ScheduleTask[], month: string, isOff: (iso: string) => boolean = isWeekend): CalendarDay[] {
   const first = gridStart(month)
   const m = month.slice(0, 7)
   return Array.from({ length: 42 }, (_, i) => {
     const date = addDays(first, i)
-    return { date, inMonth: date.slice(0, 7) === m, weekend: isWeekend(date), ...tasksOnDay(tasks, date) }
+    return { date, inMonth: date.slice(0, 7) === m, weekend: isOff(date), ...tasksOnDay(tasks, date, isOff) }
   })
 }
 

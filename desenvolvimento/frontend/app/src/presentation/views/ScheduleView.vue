@@ -7,6 +7,7 @@ import { formatBR, todayISO } from '@/domain/schedules/dates'
 import { buildTimeline, ROW_HEIGHT, type Zoom } from '@/domain/schedules/GanttLayout'
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
 import { formatDuration, formatPredecessors, parentNameOf, parseDuration, parsePredecessors, validatePercent } from '@/domain/schedules/ScheduleRules'
+import { projectDayRules, taskCalendarLabel, type ProjectCalendar } from '@/domain/calendars/ProjectCalendar'
 import { container } from '@/infrastructure/di/container'
 import { IMPACT_SEVERITY_COLORS, openImpacts, topSeverity } from '@/domain/impacts/Impact'
 import { useProjectResources } from '../composables/useProjectResources'
@@ -152,7 +153,18 @@ const saveBaseline = async () => {
 /** Com baseline existente, pede confirmação antes de substituí-la. */
 const askSaveBaseline = () => (hasBaseline.value ? (confirmBaseline.value = true) : saveBaseline())
 
-const timeline = computed(() => buildTimeline(s.visible.value, zoom.value, today))
+// ---- calendários: o cronograma usa o calendário padrão do projeto e, nas tarefas com recursos que têm calendário individual, o deles ----
+const calendars = ref<ProjectCalendar[]>([])
+const dayRules = computed(() => projectDayRules(calendars.value))
+async function loadCalendars() {
+  try {
+    const list = await container.listCalendars.execute(projectId)
+    calendars.value = Array.isArray(list) ? list : []
+  } catch { /* sem calendários: vale segunda a sexta */ }
+}
+const calendarLabel = (t: ScheduleTask) => taskCalendarLabel(t.resourceNames, registered.value, calendars.value)
+
+const timeline = computed(() => buildTimeline(s.visible.value, zoom.value, today, dayRules.value))
 const projectName = computed(() => s.schedule.value?.projectName ?? '')
 const hasSelection = computed(() => s.selected.value !== null)
 
@@ -236,6 +248,7 @@ watch(() => route.query.task, openTaskFromLink)
 
 onMounted(async () => {
   void loadResources()
+  void loadCalendars()
   await s.load()
   openTaskFromLink()
   await goToToday()
@@ -253,6 +266,10 @@ onMounted(async () => {
         <div class="sched-title">
           <h1>Cronograma</h1>
           <p data-test="project-name">{{ projectName }}</p>
+          <button v-if="dayRules.name" type="button" class="cal-chip" data-test="calendar-chip" title="Calendário padrão do projeto — abrir calendários" @click="router.push({ path: `/projetos/${projectId}/recursos`, query: { aba: 'calendarios' } })">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+            {{ dayRules.name }}
+          </button>
         </div>
         <nav class="views" aria-label="Visualização">
           <button type="button" class="views-btn" data-test="to-board" @click="router.push(`/projetos/${projectId}/board`)">Board</button>
@@ -328,7 +345,7 @@ onMounted(async () => {
       <p v-if="s.loadError.value" class="sched-msg sched-msg--erro" role="alert" data-test="load-error">{{ s.loadError.value }}</p>
       <p v-if="s.loading.value" class="sched-status" data-test="loading">Carregando cronograma...</p>
 
-      <ScheduleCalendar v-else-if="s.schedule.value && mode === 'calendar'" :tasks="s.tasks.value" :today="today" :selected-id="s.selectedId.value" @select="s.selectedId.value = $event" />
+      <ScheduleCalendar v-else-if="s.schedule.value && mode === 'calendar'" :tasks="s.tasks.value" :today="today" :selected-id="s.selectedId.value" :is-off="dayRules.isOff" @select="s.selectedId.value = $event" />
 
       <div v-else-if="s.schedule.value" ref="scrollEl" class="sched-scroll" :class="{ 'is-resizing': resizing }">
         <div class="sched-grid">
@@ -372,7 +389,7 @@ onMounted(async () => {
             </div>
           </div>
 
-          <GanttChart :tasks="s.visible.value" :timeline="timeline" :selected-id="s.selectedId.value" :today="today" :show-baseline="showBaseline" :show-critical="showCritical" @select="s.selectedId.value = $event" @open="openDetails" />
+          <GanttChart :tasks="s.visible.value" :timeline="timeline" :selected-id="s.selectedId.value" :today="today" :show-baseline="showBaseline" :show-critical="showCritical" :calendar-label="calendarLabel" @select="s.selectedId.value = $event" @open="openDetails" />
         </div>
       </div>
 
@@ -416,6 +433,9 @@ onMounted(async () => {
 .sched { display: flex; flex-direction: column; gap: 0.75rem; max-width: 100%; height: var(--view-h, calc(100vh - 10rem)); min-height: 28rem; }
 .sched-head { display: flex; align-items: center; gap: 1rem; }
 .sched-title { flex: 1; }
+.cal-chip { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.25rem; padding: 0.15rem 0.7rem; font: inherit; font-size: var(--fs-xs); font-weight: 600; color: var(--c-primary); cursor: pointer; background: var(--c-primary-50); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); transition: all var(--dur-1) var(--ease); }
+.cal-chip:hover { border-color: var(--c-primary); }
+.cal-chip:focus-visible { outline: none; box-shadow: var(--ring); }
 .views { display: inline-flex; overflow: hidden; border: 1px solid var(--c-border-strong); border-radius: var(--radius-sm); }
 .views-btn { padding: 0.4rem 1rem; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); cursor: pointer; background: var(--c-surface); border: none; border-right: 1px solid var(--c-border-strong); }
 .views-btn:last-child { border-right: none; }

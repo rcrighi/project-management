@@ -18,15 +18,18 @@ public class Schedule
     private readonly List<ScheduleTask> _added = [];
     private readonly List<ScheduleTask> _removed = [];
     private HashSet<Guid> _summaryIds = [];
+    private readonly ICalendarResolver _calendars;
 
     public Guid ProjectId { get; }
     public IReadOnlyList<ScheduleTask> Tasks => _tasks;
     public IReadOnlyList<ScheduleTask> Added => _added;
     public IReadOnlyList<ScheduleTask> Removed => _removed;
 
-    public Schedule(Guid projectId, IEnumerable<ScheduleTask> tasks)
+    /// <param name="calendars">Calendários de trabalho do projeto e dos recursos; sem eles vale segunda a sexta.</param>
+    public Schedule(Guid projectId, IEnumerable<ScheduleTask> tasks, ICalendarResolver? calendars = null)
     {
         ProjectId = projectId;
+        _calendars = calendars ?? DefaultCalendarResolver.Instance;
         _tasks = tasks.OrderBy(t => t.Position).ToList();
     }
 
@@ -254,7 +257,7 @@ public class Schedule
 
     /// <summary>Folga e criticidade de cada tarefa (método do caminho crítico, em dias úteis).</summary>
     public IReadOnlyDictionary<Guid, TaskSlack> CriticalPath()
-        => CriticalPathCalculator.Compute(_tasks, Enumerable.Range(0, _tasks.Count).Select(IsSummary).ToList());
+        => CriticalPathCalculator.Compute(_tasks, Enumerable.Range(0, _tasks.Count).Select(IsSummary).ToList(), _calendars.Default);
 
     /// <summary>Renumera posições e recalcula datas, durações e percentuais de todas as tarefas.</summary>
     public void Recalculate()
@@ -291,31 +294,32 @@ public class Schedule
     private bool ScheduleLeaf(ScheduleTask t, Dictionary<Guid, ScheduleTask> byId)
     {
         var dur = t.DurationDays;
-        var start = WorkCalendar.Next(t.PlannedStart);
+        var cal = _calendars.For(t.ResourceNames);
+        var start = cal.Next(t.PlannedStart);
 
         foreach (var d in t.Dependencies)
         {
             var p = byId[d.PredecessorId];
             var candidate = d.Type switch
             {
-                DependencyType.FS => WorkCalendar.AddWorkdays(
-                    p.DurationDays == 0 && !_summaryIds.Contains(p.Id) ? p.Finish : WorkCalendar.Next(p.Finish.AddDays(1)), d.LagDays),
-                DependencyType.SS => WorkCalendar.AddWorkdays(p.Start, d.LagDays),
-                DependencyType.FF => StartForFinish(WorkCalendar.AddWorkdays(p.Finish, d.LagDays), dur),
-                _ => StartForFinish(WorkCalendar.AddWorkdays(p.Start, d.LagDays), dur),
+                DependencyType.FS => cal.AddWorkdays(
+                    p.DurationDays == 0 && !_summaryIds.Contains(p.Id) ? p.Finish : cal.Next(p.Finish.AddDays(1)), d.LagDays),
+                DependencyType.SS => cal.AddWorkdays(p.Start, d.LagDays),
+                DependencyType.FF => StartForFinish(cal, cal.AddWorkdays(p.Finish, d.LagDays), dur),
+                _ => StartForFinish(cal, cal.AddWorkdays(p.Start, d.LagDays), dur),
             };
             if (candidate > start) start = candidate;
         }
 
-        var finish = dur == 0 ? start : WorkCalendar.AddWorkdays(start, dur - 1);
+        var finish = dur == 0 ? start : cal.AddWorkdays(start, dur - 1);
         var changed = start != t.Start || finish != t.Finish;
         t.Start = start;
         t.Finish = finish;
         return changed;
     }
 
-    private static DateOnly StartForFinish(DateOnly finish, int dur)
-        => dur == 0 ? WorkCalendar.Next(finish) : WorkCalendar.AddWorkdays(WorkCalendar.Previous(finish), -(dur - 1));
+    private static DateOnly StartForFinish(WorkingCalendar cal, DateOnly finish, int dur)
+        => dur == 0 ? cal.Next(finish) : cal.AddWorkdays(cal.Previous(finish), -(dur - 1));
 
     private bool RollUp(int index)
     {
@@ -323,7 +327,7 @@ public class Schedule
         var children = ChildrenOf(index);
         var start = children.Min(c => c.Start);
         var finish = children.Max(c => c.Finish);
-        var duration = WorkCalendar.CountWorkdays(start, finish);
+        var duration = _calendars.Default.CountWorkdays(start, finish);
         var weight = children.Sum(c => c.DurationDays);
         var percent = weight == 0
             ? (int)Math.Round(children.Average(c => c.PercentComplete))

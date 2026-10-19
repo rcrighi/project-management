@@ -51,6 +51,8 @@ import { DeleteScmConnection, ListScmConnections, SaveScmConnection, TestScmConn
 import { AiCliLogin, DeleteAiAccount, GetAiCliStatus, ListAiAccounts, ListAiModels, SaveAiAccount, TestAiAccount } from '@/application/ai/AiAccountUseCases'
 import { ApplyScheduleAdjustment, ApplySchedulePlan, RunAssistant } from '@/application/assistant/AssistantUseCases'
 import { DeleteResource, GetProjectCost, ListResources, SaveResource } from '@/application/resources/ResourceUseCases'
+import { DeleteCalendar, DeleteCalendarEvent, ListCalendars, SaveBaseCalendar, SaveCalendarEvent, SetResourceCalendar } from '@/application/calendars/CalendarUseCases'
+import { HttpCalendarRepository } from '../calendars/HttpCalendarRepository'
 import { DeleteExpense, ListExpenses, SaveExpense } from '@/application/expenses/ExpenseUseCases'
 import { GetNotificationSettings, SaveNotificationSettings, SendTestEmail } from '@/application/notifications/NotificationUseCases'
 import { DeleteNotificationGroup, ListNotificationGroups, ListNotificationLog, SaveNotificationGroup, TestNotificationGroup } from '@/application/projectNotifications/ProjectNotificationUseCases'
@@ -110,6 +112,7 @@ const aiAccountRepository = new HttpAiAccountRepository(http)
 const scmConnectionRepository = new HttpScmConnectionRepository(http)
 const projectNotificationSettingsRepository = new HttpProjectNotificationSettingsRepository(http)
 const resourceRepository = new HttpResourceRepository(http)
+const calendarRepository = new HttpCalendarRepository(http)
 const expenseRepository = new HttpExpenseRepository(http)
 const notificationRepository = new HttpNotificationRepository(http)
 const projectNotificationRepository = new HttpProjectNotificationRepository(http)
@@ -206,6 +209,12 @@ export const container = {
   saveResource: new SaveResource(resourceRepository),
   deleteResource: new DeleteResource(resourceRepository),
   getProjectCost: new GetProjectCost(resourceRepository),
+  listCalendars: new ListCalendars(calendarRepository),
+  saveBaseCalendar: new SaveBaseCalendar(calendarRepository),
+  deleteCalendar: new DeleteCalendar(calendarRepository),
+  setResourceCalendar: new SetResourceCalendar(calendarRepository),
+  saveCalendarEvent: new SaveCalendarEvent(calendarRepository),
+  deleteCalendarEvent: new DeleteCalendarEvent(calendarRepository),
   listCustomers: new ListCustomers(repository),
   createCustomer: new CreateCustomer(repository),
   updateCustomer: new UpdateCustomer(repository),

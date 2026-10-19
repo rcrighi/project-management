@@ -6,6 +6,8 @@ using Kronyx.Application.Notifications;
 using Kronyx.Application.SourceControl;
 using Kronyx.Domain.Ai;
 using Kronyx.Domain.Alerts;
+using Kronyx.Domain.Calendars;
+using Kronyx.Infrastructure.Calendars;
 using Kronyx.Infrastructure.Alerts;
 using Kronyx.Domain.Customers;
 using Kronyx.Domain.Boards;
@@ -60,6 +62,7 @@ public static class DependencyInjection
         services.AddScoped<IProjectNotificationSettingsRepository, ProjectNotificationSettingsRepository>();
         services.AddScoped<IExpenseRepository, ExpenseRepository>();
         services.AddScoped<IResourceRepository, ResourceRepository>();
+        services.AddScoped<ICalendarRepository, CalendarRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISettingsRepository, SettingsRepository>();
         services.AddScoped<IProjectRepository, ProjectRepository>();

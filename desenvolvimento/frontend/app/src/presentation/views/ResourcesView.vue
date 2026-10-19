@@ -6,6 +6,7 @@ import { analyzeLeveling, keyOf, reassignNames, type Suggestion } from '@/domain
 import { container } from '@/infrastructure/di/container'
 import AppPanel from '../components/AppPanel.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
+import ResourceCalendars from '../components/ResourceCalendars.vue'
 import ResourceLevelingDialog from '../components/ResourceLevelingDialog.vue'
 import ResourceModal from '../components/ResourceModal.vue'
 import { useResources } from '../composables/useResources'
@@ -23,6 +24,9 @@ const editing = ref<Resource | null>(null)
 const deleting = ref<Resource | null>(null)
 const modalError = ref('')
 const search = ref('')
+/** Abas: cadastro de recursos ou calendários (base e individuais). */
+const tab = ref<'recursos' | 'calendarios'>(route.query.aba === 'calendarios' ? 'calendarios' : 'recursos')
+const setTab = (t: 'recursos' | 'calendarios') => { tab.value = t; router.replace({ query: t === 'recursos' ? {} : { aba: t } }) }
 
 const rows = computed(() => {
   const q = search.value.trim().toLowerCase()
@@ -68,13 +72,27 @@ onMounted(() => { r.load(); sched.load() })
       </template>
       <template #actions>
         <button type="button" class="app-btn app-btn--outline" data-test="back-schedule" @click="router.push(`/projetos/${projectId}/cronograma`)">Cronograma</button>
-        <button type="button" class="app-btn app-btn--outline lv-open" data-test="open-leveling" @click="leveling = true">
+        <button v-if="tab === 'recursos'" type="button" class="app-btn app-btn--outline lv-open" data-test="open-leveling" @click="leveling = true">
           Nivelamento de recursos
           <span v-if="report.overloaded.length" class="lv-count" data-test="leveling-count" :title="`${report.overloaded.length} pessoa(s) acima da capacidade`">{{ report.overloaded.length }}</span>
         </button>
-        <button type="button" class="app-btn app-btn--primary" data-test="add-resource" @click="openNew">Novo recurso</button>
+        <button v-if="tab === 'recursos'" type="button" class="app-btn app-btn--primary" data-test="add-resource" @click="openNew">Novo recurso</button>
       </template>
 
+      <div class="res-tabs" role="tablist">
+        <button type="button" role="tab" class="res-tab" :class="{ 'is-on': tab === 'recursos' }" :aria-selected="tab === 'recursos'" data-test="tab-resources" @click="setTab('recursos')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.3a3.5 3.5 0 0 1 0 6.4" /><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8" /></svg>
+          Recursos
+        </button>
+        <button type="button" role="tab" class="res-tab" :class="{ 'is-on': tab === 'calendarios' }" :aria-selected="tab === 'calendarios'" data-test="tab-calendars" @click="setTab('calendarios')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+          Calendários
+        </button>
+      </div>
+
+      <ResourceCalendars v-if="tab === 'calendarios'" :project-id="projectId" :resources="r.resources.value" :tasks="sched.tasks.value" />
+
+      <template v-else>
       <div class="res-top">
         <input v-model="search" class="app-field-input res-search" type="search" placeholder="Buscar por nome ou função" data-test="resource-search" />
         <div v-if="r.resources.value.length" class="res-stats" data-test="resource-stats">
@@ -113,6 +131,7 @@ onMounted(() => { r.load(); sched.load() })
         </table>
       </div>
       <p class="res-hint">Estes recursos valem somente para este projeto. No cronograma, vincule-os às tarefas na coluna Recursos; o custo estimado usa a duração da tarefa × 8 h × valor/hora.</p>
+      </template>
     </AppPanel>
 
     <ResourceLevelingDialog :open="leveling" :report="report" :project-name="sched.schedule.value?.projectName ?? 'Projeto'" :busy="sched.saving.value" :error="sched.error.value" @close="leveling = false" @apply="applyLeveling" />
@@ -122,6 +141,12 @@ onMounted(() => { r.load(); sched.load() })
 </template>
 
 <style scoped>
+.res-tabs { display: inline-flex; gap: 0.25rem; margin-bottom: 1.25rem; padding: 0.25rem; background: var(--c-surface-3); border-radius: var(--radius-pill); }
+.res-tab { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.45rem 1.2rem; font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--c-text-muted); cursor: pointer; background: transparent; border: none; border-radius: var(--radius-pill); transition: all var(--dur-2) var(--ease); }
+.res-tab svg { width: 1rem; height: 1rem; }
+.res-tab:hover { color: var(--c-primary); }
+.res-tab:focus-visible { outline: none; box-shadow: var(--ring); }
+.res-tab.is-on { color: var(--c-primary); background: var(--c-surface); box-shadow: var(--shadow-sm); }
 .lv-open { display: inline-flex; align-items: center; gap: 0.5rem; }
 .lv-count { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 0.35rem; font-size: 0.7rem; font-weight: 800; color: #fff; background: var(--c-danger-solid); border-radius: var(--radius-pill); }
 .res-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }

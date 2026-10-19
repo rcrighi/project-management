@@ -7,12 +7,12 @@ using Kronyx.Domain.Schedules;
 
 namespace Kronyx.Application.Boards;
 
-public class BoardService(IBoardRepository boards, IScheduleRepository schedules, IImpactRepository impacts, IProjectRepository projects) : IBoardService
+public class BoardService(IBoardRepository boards, IScheduleRepository schedules, IImpactRepository impacts, IProjectRepository projects, Kronyx.Application.Calendars.ICalendarProvider calendars) : IBoardService
 {
     public async Task<ScheduleResponse> ConfigureAsync(Guid projectId, ConfigureBoardRequest request, CancellationToken ct = default)
     {
         var project = await projects.GetByIdAsync(projectId, ct) ?? throw new NotFoundException("Projeto não encontrado.");
-        var schedule = new Schedule(projectId, await schedules.GetTasksAsync(projectId, ct));
+        var schedule = new Schedule(projectId, await schedules.GetTasksAsync(projectId, ct), await calendars.GetAsync(projectId, ct));
         var board = new Board(projectId, await boards.GetColumnsAsync(projectId, ct));
 
         // Onde cada card estava antes da mudança.

@@ -77,7 +77,7 @@ public class ScheduleTask : Entity
 
         Name = name.Trim();
         DurationDays = durationDays;
-        PlannedStart = WorkCalendar.Next(plannedStart);
+        PlannedStart = plannedStart; // o ajuste ao dia útil é feito pelo agendamento, conforme o calendário da tarefa
         PercentComplete = percentComplete;
     }
 
