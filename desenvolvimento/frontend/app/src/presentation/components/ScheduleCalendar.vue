@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { MONTHS_SHORT, formatBR, monthLabel, monthStart } from '@/domain/schedules/dates'
 import { buildMonthGrid, shiftMonth, toneOf, tasksOnDay, type CalendarTone } from '@/domain/schedules/CalendarLayout'
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
+const { tr, trn, tl } = useI18n()
 
 const props = defineProps<{ tasks: ScheduleTask[]; today: string; selectedId: string | null; isOff?: (iso: string) => boolean }>()
 const emit = defineEmits<{ select: [id: string] }>()
 
-const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const WEEKDAYS = [tl('Dom'), tl('Seg'), tl('Ter'), tl('Qua'), tl('Qui'), tl('Sex'), tl('Sáb')]
 const MAX_LINES = 4
 
 const month = ref(monthStart(props.today))
@@ -36,10 +38,10 @@ function lines(d: { due: ScheduleTask[]; running: ScheduleTask[] }) {
   return { items: pool.slice(0, MAX_LINES), more: Math.max(0, pool.length - MAX_LINES) }
 }
 
-const TONE_LABEL: Record<CalendarTone, string> = { done: 'Concluída', overdue: 'Atrasada', active: 'Em andamento', pending: 'A iniciar' }
+const TONE_LABEL: Record<CalendarTone, string> = { done: tl('Concluída'), overdue: tl('Atrasada'), active: tl('Em andamento'), pending: 'A iniciar' }
 const dayTitle = computed(() => {
   const [y, m, d] = day.value.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(locale.value, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
 })
 const dayNum = (iso: string) => Number(iso.slice(8, 10))
 </script>
@@ -49,17 +51,17 @@ const dayNum = (iso: string) => Number(iso.slice(8, 10))
     <section class="cal-main">
       <header class="cal-head">
         <div class="cal-nav">
-          <button type="button" class="nav-btn" aria-label="Mês anterior" data-test="cal-prev" @click="prev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
+          <button type="button" class="nav-btn" :aria-label="tr('scheduleCalendar.mesAnterior')" data-test="cal-prev" @click="prev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
           <h2 class="cal-month" data-test="cal-month">{{ monthLabel(month) }}</h2>
-          <button type="button" class="nav-btn" aria-label="Próximo mês" data-test="cal-next" @click="next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
-          <button type="button" class="today-btn" data-test="cal-today" @click="goToday">Hoje</button>
+          <button type="button" class="nav-btn" :aria-label="tr('scheduleCalendar.proximoMes')" data-test="cal-next" @click="next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
+          <button type="button" class="today-btn" data-test="cal-today" @click="goToday">{{ tr('common.hoje') }}</button>
         </div>
-        <div class="cal-filters" role="group" aria-label="Exibir">
-          <button type="button" :class="{ on: filter === 'all' }" @click="filter = 'all'">Tudo</button>
-          <button type="button" :class="{ on: filter === 'due' }" @click="filter = 'due'"><i class="k k--due" />Entregas</button>
-          <button type="button" :class="{ on: filter === 'running' }" @click="filter = 'running'"><i class="k k--run" />Em execução</button>
+        <div class="cal-filters" role="group" :aria-label="tr('scheduleCalendar.exibir')">
+          <button type="button" :class="{ on: filter === 'all' }" @click="filter = 'all'">{{ tr('scheduleCalendar.tudo') }}</button>
+          <button type="button" :class="{ on: filter === 'due' }" @click="filter = 'due'"><i class="k k--due" />{{ tr('scheduleCalendar.entregas') }}</button>
+          <button type="button" :class="{ on: filter === 'running' }" @click="filter = 'running'"><i class="k k--run" />{{ tr('scheduleCalendar.emExecucao') }}</button>
         </div>
-        <p class="cal-stat"><b>{{ monthTotals.due }}</b> {{ monthTotals.due === 1 ? 'entrega' : 'entregas' }} no mês</p>
+        <p class="cal-stat"><b>{{ monthTotals.due }}</b> {{ trn('scheduleCalendar.deliveries', monthTotals.due) }}</p>
       </header>
 
       <div class="cal-grid" role="grid">
@@ -68,19 +70,19 @@ const dayNum = (iso: string) => Number(iso.slice(8, 10))
           <button
             v-for="d in week" :key="d.date" type="button" role="gridcell" class="cell"
             :class="{ out: !d.inMonth, weekend: d.weekend, today: d.date === today, sel: d.date === day, hasdue: d.due.length > 0 }"
-            :data-test="`day-${d.date}`" :aria-label="`${formatBR(d.date)}: ${d.due.length} entregas, ${d.running.length} em execução`" :aria-selected="d.date === day" @click="day = d.date"
+            :data-test="`day-${d.date}`" :aria-label="tr('scheduleCalendar.nLengthEntregasLength2Em', { n: formatBR(d.date), length: d.due.length, length2: d.running.length })" :aria-selected="d.date === day" @click="day = d.date"
           >
             <span class="cell-top">
-              <span class="num">{{ dayNum(d.date) }}<template v-if="dayNum(d.date) === 1"> {{ MONTHS_SHORT[Number(d.date.slice(5, 7)) - 1] }}</template></span>
+              <span class="num">{{ dayNum(d.date) }}<template v-if="dayNum(d.date) === 1">{{ ' ' + MONTHS_SHORT[Number(d.date.slice(5, 7)) - 1] }}</template></span>
               <span v-if="d.due.length" class="badge-due" :title="`${d.due.length} entrega(s)`"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h11l-2-4 2-4H7V3z" /></svg>{{ d.due.length }}</span>
             </span>
             <span class="lines">
               <template v-for="l in lines(d).items" :key="l.t.id + (l.due ? 'd' : 'r')">
-                <span class="chip" :class="[l.due ? 'chip--due' : 'chip--run', `tone-${toneOf(l.t, today)}`, { pick: l.t.id === selectedId }]" :title="`${l.t.name} — ${l.due ? 'entrega' : 'em execução'}`" @click.stop="day = d.date; emit('select', l.t.id)">
+                <span class="chip" :class="[l.due ? 'chip--due' : 'chip--run', `tone-${toneOf(l.t, today)}`, { pick: l.t.id === selectedId }]" :title="`${l.t.name} — ${l.due ? tr('scheduleCalendar.dueWord') : tr('scheduleCalendar.runningWord')}`" @click.stop="day = d.date; emit('select', l.t.id)">
                   <svg v-if="l.due" width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h11l-2-4 2-4H7V3z" /></svg>{{ l.t.name }}
                 </span>
               </template>
-              <span v-if="lines(d).more" class="more">+{{ lines(d).more }} mais</span>
+              <span v-if="lines(d).more" class="more">{{ tr('scheduleCalendar.nMais', { n: lines(d).more }) }}</span>
             </span>
           </button>
         </div>
@@ -88,31 +90,31 @@ const dayNum = (iso: string) => Number(iso.slice(8, 10))
     </section>
 
     <aside class="cal-side" data-test="cal-day-panel">
-      <p class="side-kicker">{{ day === today ? 'Hoje' : formatBR(day) }}</p>
+      <p class="side-kicker">{{ day === today ? tl('Hoje') : formatBR(day) }}</p>
       <h3 class="side-title">{{ dayTitle }}</h3>
 
       <section class="side-block side-block--due">
-        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h11l-2-4 2-4H7V3z" /></svg>Entregas do dia <span>{{ selected.due.length }}</span></h4>
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3v18h2v-7h11l-2-4 2-4H7V3z" /></svg>{{ tr('scheduleCalendar.entregasDoDia') }} <span>{{ selected.due.length }}</span></h4>
         <ul v-if="selected.due.length">
           <li v-for="t in selected.due" :key="t.id" :class="{ pick: t.id === selectedId }" :data-test="`due-${t.id}`" @click="emit('select', t.id)">
             <span class="dot" :class="`tone-${toneOf(t, today)}`" />
-            <span class="li-main"><b>{{ t.name }}</b><small>{{ t.resourceNames || 'Sem responsável' }} · {{ TONE_LABEL[toneOf(t, today)] }}</small></span>
+            <span class="li-main"><b>{{ t.name }}</b><small>{{ t.resourceNames || tl('Sem responsável') }} · {{ TONE_LABEL[toneOf(t, today)] }}</small></span>
             <span class="li-pct">{{ t.percentComplete }}%</span>
           </li>
         </ul>
-        <p v-else class="side-empty">Nenhuma entrega neste dia.</p>
+        <p v-else class="side-empty">{{ tr('scheduleCalendar.nenhumaEntregaNesteDia') }}</p>
       </section>
 
       <section class="side-block">
-        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>Em execução <span>{{ selected.running.length }}</span></h4>
+        <h4><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>{{ tr('scheduleCalendar.emExecucao') }} <span>{{ selected.running.length }}</span></h4>
         <ul v-if="selected.running.length">
           <li v-for="t in selected.running" :key="t.id" :class="{ pick: t.id === selectedId }" @click="emit('select', t.id)">
             <span class="dot" :class="`tone-${toneOf(t, today)}`" />
-            <span class="li-main"><b>{{ t.name }}</b><small>{{ formatBR(t.start).slice(0, 5) }} → {{ formatBR(t.finish).slice(0, 5) }} · {{ t.resourceNames || 'Sem responsável' }}</small></span>
+            <span class="li-main"><b>{{ t.name }}</b><small>{{ formatBR(t.start).slice(0, 5) }} → {{ formatBR(t.finish).slice(0, 5) }} · {{ t.resourceNames || tl('Sem responsável') }}</small></span>
             <span class="li-pct">{{ t.percentComplete }}%</span>
           </li>
         </ul>
-        <p v-else class="side-empty">{{ selected.due.length ? 'Nada além das entregas.' : 'Nenhuma atividade em execução.' }}</p>
+        <p v-else class="side-empty">{{ selected.due.length ? tl('Nada além das entregas.') : tl('Nenhuma atividade em execução.') }}</p>
       </section>
     </aside>
   </div>

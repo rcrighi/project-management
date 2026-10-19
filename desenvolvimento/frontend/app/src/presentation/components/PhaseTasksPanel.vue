@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed } from 'vue'
 import { assigneesOf, delayRisk, initials } from '@/domain/boards/Board'
 import { formatBR, todayISO } from '@/domain/schedules/dates'
 import type { BoardColumnDef, ScheduleTask } from '@/domain/schedules/Schedule'
+const { tr, tl } = useI18n()
 
 /** Aba "Tarefas" da fase: todas as tarefas (e subfases) que fazem parte dela, com andamento e atalho para abrir cada uma. */
 const props = defineProps<{ phase: ScheduleTask; tasks: ScheduleTask[]; columns: BoardColumnDef[] }>()
@@ -26,15 +28,15 @@ const isLate = (t: ScheduleTask) => t.percentComplete < 100 && t.finish < today
 <template>
   <section class="pt" data-test="phase-tasks">
     <div class="pt-stats">
-      <div class="pt-stat"><b>{{ stats.total }}</b><span>tarefas</span></div>
-      <div class="pt-stat pt-stat--done"><b>{{ stats.done }}</b><span>concluídas</span></div>
-      <div class="pt-stat pt-stat--doing"><b>{{ stats.doing }}</b><span>em andamento</span></div>
-      <div class="pt-stat"><b>{{ stats.todo }}</b><span>a fazer</span></div>
-      <div class="pt-stat" :class="{ 'pt-stat--risk': stats.risk }"><b>{{ stats.risk }}</b><span>em risco</span></div>
-      <div class="pt-stat" :class="{ 'pt-stat--late': stats.late }"><b>{{ stats.late }}</b><span>atrasadas</span></div>
+      <div class="pt-stat"><b>{{ stats.total }}</b><span>{{ tr('common.tarefas') }}</span></div>
+      <div class="pt-stat pt-stat--done"><b>{{ stats.done }}</b><span>{{ tr('phaseTasksPanel.concluidas') }}</span></div>
+      <div class="pt-stat pt-stat--doing"><b>{{ stats.doing }}</b><span>{{ tr('phaseTasksPanel.emAndamento') }}</span></div>
+      <div class="pt-stat"><b>{{ stats.todo }}</b><span>{{ tr('phaseTasksPanel.aFazer') }}</span></div>
+      <div class="pt-stat" :class="{ 'pt-stat--risk': stats.risk }"><b>{{ stats.risk }}</b><span>{{ tr('phaseTasksPanel.emRisco') }}</span></div>
+      <div class="pt-stat" :class="{ 'pt-stat--late': stats.late }"><b>{{ stats.late }}</b><span>{{ tr('phaseTasksPanel.atrasadas') }}</span></div>
     </div>
 
-    <p v-if="!tasks.length" class="pt-empty" data-test="phase-tasks-empty">Esta fase ainda não tem tarefas.</p>
+    <p v-if="!tasks.length" class="pt-empty" data-test="phase-tasks-empty">{{ tr('phaseTasksPanel.estaFaseAindaNaoTem') }}</p>
 
     <ul v-else class="pt-list">
       <li v-for="t in tasks" :key="t.id" :style="{ '--indent': indent(t) }">
@@ -47,21 +49,21 @@ const isLate = (t: ScheduleTask) => t.percentComplete < 100 && t.finish < today
               <svg v-else-if="t.isMilestone" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l10 10-10 10L2 12z" /></svg>
               <svg v-else width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
               <span class="pt-title">{{ t.name }}</span>
-              <span v-if="riskOf(t)" class="pt-risk" data-test="task-risk" :title="`Risco de atraso: ${riskOf(t)!.expectedPercent}% do prazo já passou e a tarefa está em ${t.percentComplete}% (${riskOf(t)!.gap} pontos abaixo do esperado)`">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>Risco
+              <span v-if="riskOf(t)" class="pt-risk" data-test="task-risk" :title="tr('phaseTasksPanel.riscoDeAtrasoNDo', { n: riskOf(t)!.expectedPercent, percentComplete: t.percentComplete, n2: riskOf(t)!.gap })">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ tr('phaseTasksPanel.risco') }}
               </span>
-              <span v-if="isLate(t)" class="pt-late" data-test="task-late" :title="`Prazo vencido em ${formatBR(t.finish)}`">
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>Atrasada
+              <span v-if="isLate(t)" class="pt-late" data-test="task-late" :title="tr('phaseTasksPanel.prazoVencidoEmN', { n: formatBR(t.finish) })">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ tr('phaseTasksPanel.atrasada') }}
               </span>
             </span>
             <span class="pt-track" aria-hidden="true"><i :style="{ width: `${t.percentComplete}%` }" /></span>
           </span>
           <span class="pt-state" :style="{ '--accent': column(t.columnId)?.color ?? '#b2b2b2' }"><i />{{ column(t.columnId)?.name ?? '—' }}</span>
-          <span class="pt-people" :title="assigneesOf(t.resourceNames).join(', ') || 'Sem responsável'">
+          <span class="pt-people" :title="assigneesOf(t.resourceNames).join(', ') || tl('Sem responsável')">
             <span v-for="a in assigneesOf(t.resourceNames).slice(0, 3)" :key="a" class="pt-avatar">{{ initials(a) }}</span>
             <span v-if="!assigneesOf(t.resourceNames).length" class="pt-avatar pt-avatar--none">–</span>
           </span>
-          <span class="pt-date" :class="{ 'is-late': isLate(t) }" :title="isLate(t) ? 'Prazo vencido' : 'Término'">{{ formatBR(t.finish).slice(0, 5) }}</span>
+          <span class="pt-date" :class="{ 'is-late': isLate(t) }" :title="isLate(t) ? tl('Prazo vencido') : tl('Término')">{{ formatBR(t.finish).slice(0, 5) }}</span>
           <span class="pt-pct">{{ t.percentComplete }}%</span>
         </button>
       </li>
@@ -77,7 +79,7 @@ const isLate = (t: ScheduleTask) => t.percentComplete < 100 && t.finish < today
 .pt-stat span { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-muted); }
 .pt-stat--done b { color: #2b7a2b; }
 .pt-stat--doing b { color: #0a6fb8; }
-.pt-stat--risk { background: #fff8e0; border-color: #f0d27a; }
+.pt-stat--risk { background: #fff8e0; border-color: var(--t-warn-bd); }
 .pt-stat--risk b { color: #a87400; }
 .pt-stat--late { background: var(--c-danger-bg); border-color: var(--c-danger-border); }
 .pt-stat--late b { color: var(--c-danger); }
@@ -90,7 +92,7 @@ const isLate = (t: ScheduleTask) => t.percentComplete < 100 && t.finish < today
 .pt-row.is-late { background: color-mix(in srgb, var(--c-danger-solid) 5%, var(--c-surface)); border-color: var(--c-danger-border); }
 .pt-row.is-late .pt-bar { background: var(--c-danger-solid) !important; }
 .pt-row.is-late .pt-track i { background: var(--c-danger-solid); }
-.pt-row.is-risk { background: color-mix(in srgb, #ffc928 9%, var(--c-surface)); border-color: #f0d27a; }
+.pt-row.is-risk { background: color-mix(in srgb, #ffc928 9%, var(--c-surface)); border-color: var(--t-warn-bd); }
 .pt-row.is-risk .pt-bar { background: #ffc928 !important; }
 .pt-row.is-risk .pt-track i { background: #e6a800; }
 .pt-risk { display: inline-flex; flex: none; align-items: center; gap: 0.25rem; padding: 0.08rem 0.5rem 0.08rem 0.4rem; font-size: 0.64rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: #5c4200; background: #ffc928; border-radius: var(--radius-pill); }

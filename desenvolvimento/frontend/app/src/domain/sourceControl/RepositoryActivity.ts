@@ -1,4 +1,5 @@
 import type { ScmProvider } from './ScmConnection'
+import { L, localized, LF, LP } from '../shared/Localization'
 
 export type RepositoryActivityStatus = 'Ok' | 'Empty' | 'NoConnection' | 'Unsupported' | 'Error'
 
@@ -32,8 +33,8 @@ const DAY = 24 * HOUR
 export function relativeTime(iso: string, now: Date = new Date()): string {
   const diff = now.getTime() - new Date(iso).getTime()
   if (!Number.isFinite(diff)) return ''
-  if (diff < MINUTE) return 'agora há pouco'
-  const plural = (n: number, one: string, many: string) => `há ${n} ${n === 1 ? one : many}`
+  if (diff < MINUTE) return L('agora há pouco')
+  const plural = (n: number, one: string, many: string) => LF('há {n}', { n: LP(n, one, many) })
   if (diff < HOUR) return plural(Math.floor(diff / MINUTE), 'minuto', 'minutos')
   if (diff < DAY) return plural(Math.floor(diff / HOUR), 'hora', 'horas')
   if (diff < 30 * DAY) return plural(Math.floor(diff / DAY), 'dia', 'dias')
@@ -66,7 +67,7 @@ export type ActivityLevel = 'active' | 'attention' | 'stale'
 /** Dias sem envio para o repositório sair de "ativo" e para ser considerado parado. */
 export const ACTIVITY_LIMITS = { attention: 7, stale: 30 } as const
 
-export const ACTIVITY_LEVEL_LABELS: Record<ActivityLevel, string> = { active: 'Ativo', attention: 'Sem envios recentes', stale: 'Parado' }
+export const ACTIVITY_LEVEL_LABELS: Record<ActivityLevel, string> = localized({ active: 'Ativo', attention: 'Sem envios recentes', stale: 'Parado' })
 export const ACTIVITY_LEVEL_COLORS: Record<ActivityLevel, string> = { active: '#2e9e6b', attention: '#e8a013', stale: '#c9302c' }
 
 export function activityLevel(iso: string, now: Date = new Date()): ActivityLevel {

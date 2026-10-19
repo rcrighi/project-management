@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { actionInfo, type ApplyPlanResult, type Decision, type ScheduleAdjustment, type AssistantAction, type AssistantResult } from '@/domain/ai/Assistant'
 import type { Project } from '@/domain/projects/Project'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'runAssistant' | 'applySchedulePlan' | 'applyScheduleAdjustment' | 'listProjects'>
 
@@ -68,7 +69,7 @@ export function useAssistantRun(deps: Deps, getSelection: () => { accountId: str
       targetProjectId.value = projectId.value ?? targetProjectId.value
       reviewProject.value = projectId.value
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Não foi possível executar o assistente.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível executar o assistente.')
     } finally {
       running.value = false
       stopTimer()
@@ -84,7 +85,7 @@ export function useAssistantRun(deps: Deps, getSelection: () => { accountId: str
       const result = await deps.applyScheduleAdjustment.execute(reviewProject.value, adjustment)
       setDecision(adjustment.id, { status: 'applied', result })
     } catch (e) {
-      setDecision(adjustment.id, { status: 'failed', error: e instanceof Error ? e.message : 'Não foi possível aplicar o ajuste.' })
+      setDecision(adjustment.id, { status: 'failed', error: e instanceof Error ? e.message : tl('Não foi possível aplicar o ajuste.') })
     }
   }
 
@@ -100,7 +101,7 @@ export function useAssistantRun(deps: Deps, getSelection: () => { accountId: str
       const done = await deps.applySchedulePlan.execute(target, result.value.plan)
       applied.value = { ...done, projectId: target! }
     } catch (e) {
-      applyError.value = e instanceof Error ? e.message : 'Não foi possível criar o cronograma.'
+      applyError.value = e instanceof Error ? e.message : tl('Não foi possível criar o cronograma.')
     } finally {
       applying.value = false
     }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import type { ImpactInput } from '@/domain/impacts/Impact'
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
 import TaskImpactsPanel from './TaskImpactsPanel.vue'
+const { tr } = useI18n()
 
 defineProps<{ open: boolean; task: ScheduleTask | null; saving?: boolean; error?: string }>()
 const emit = defineEmits<{
@@ -15,13 +17,13 @@ const emit = defineEmits<{
 <template>
   <Teleport to="body">
     <div v-if="open && task" class="dlg-backdrop" data-test="impacts-dialog" @click.self="emit('close')">
-      <div class="dlg" role="dialog" aria-modal="true" :aria-label="`Impactos da atividade ${task.name}`">
+      <div class="dlg" role="dialog" aria-modal="true" :aria-label="tr('impactsDialog.impactosDaAtividadeName', { name: task.name })">
         <header class="dlg-head">
           <div>
-            <p class="dlg-eyebrow">Atividade #{{ task.rowNumber }}</p>
+            <p class="dlg-eyebrow">{{ tr('impactsDialog.atividadeRownumber', { rowNumber: task.rowNumber }) }}</p>
             <h2 data-test="impacts-dialog-title">{{ task.name }}</h2>
           </div>
-          <button type="button" class="dlg-x" aria-label="Fechar" data-test="impacts-dialog-close" @click="emit('close')">
+          <button type="button" class="dlg-x" :aria-label="tr('common.fechar')" data-test="impacts-dialog-close" @click="emit('close')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
         </header>

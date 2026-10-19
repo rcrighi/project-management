@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref } from 'vue'
 import { breakEvenDate, type EvolutionPoint } from '@/domain/resources/CostAnalysis'
 import { formatCurrency } from '@/domain/resources/Resource'
 import { addDays, diffDays, formatBR } from '@/domain/schedules/dates'
+const { tr } = useI18n()
 
 const props = defineProps<{ points: EvolutionPoint[]; today: string; executed: number }>()
 
@@ -45,7 +47,7 @@ const tipLeft = computed(() => (hover.value && sx(hover.value.date) > W * 0.62 ?
 
 <template>
   <div class="ce">
-    <svg ref="svg" class="ce-svg" :viewBox="`0 0 ${W} ${H}`" role="img" aria-label="Evolução dos custos: planejado, estimado e save esperado" @mousemove="onMove" @mouseleave="hover = null">
+    <svg ref="svg" class="ce-svg" :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="tr('costEvolutionChart.evolucaoDosCustosPlanejadoEstimado')" @mousemove="onMove" @mouseleave="hover = null">
       <defs>
         <linearGradient id="ce-est" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8a52a3" stop-opacity="0.14" /><stop offset="100%" stop-color="#8a52a3" stop-opacity="0" /></linearGradient>
       </defs>
@@ -62,19 +64,19 @@ const tipLeft = computed(() => (hover.value && sx(hover.value.date) > W * 0.62 ?
 
       <g v-if="showToday">
         <line :x1="sx(today)" :x2="sx(today)" :y1="M.t" :y2="H - M.b" class="today" />
-        <text :x="sx(today)" :y="M.t - 4" class="axis axis--today" text-anchor="middle">hoje</text>
-        <circle :cx="sx(today)" :cy="sy(executed)" r="5" class="dot dot--exec"><title>Executado até hoje: {{ formatCurrency(executed) }}</title></circle>
+        <text :x="sx(today)" :y="M.t - 4" class="axis axis--today" text-anchor="middle">{{ tr('costEvolutionChart.hoje') }}</text>
+        <circle :cx="sx(today)" :cy="sy(executed)" r="5" class="dot dot--exec"><title>{{ tr('costEvolutionChart.executadoAteHojeN', { n: formatCurrency(executed) }) }}</title></circle>
       </g>
       <g v-if="breakEven">
         <line :x1="sx(breakEven)" :x2="sx(breakEven)" :y1="M.t" :y2="H - M.b" class="be" />
-        <text :x="sx(breakEven)" :y="H - M.b - 6" class="axis axis--be" text-anchor="middle" data-test="ev-breakeven">equilíbrio {{ formatBR(breakEven).slice(0, 5) }}</text>
+        <text :x="sx(breakEven)" :y="H - M.b - 6" class="axis axis--be" text-anchor="middle" data-test="ev-breakeven">{{ tr('costEvolutionChart.equilibrioN', { n: formatBR(breakEven).slice(0, 5) }) }}</text>
       </g>
 
       <!-- rótulos do fim das linhas -->
       <g class="ends">
-        <text v-if="hasSaving" :x="W - M.r - 4" :y="sy(end.saving) - 7" class="end end--saving" text-anchor="end">Save {{ short(end.saving) }}</text>
-        <text v-if="hasPlanned" :x="W - M.r - 4" :y="sy(end.planned) - 7" class="end end--planned" text-anchor="end">Planejado {{ short(end.planned) }}</text>
-        <text :x="W - M.r - 4" :y="sy(end.estimated) + 15" class="end end--estimated" text-anchor="end">Estimado {{ short(end.estimated) }}</text>
+        <text v-if="hasSaving" :x="W - M.r - 4" :y="sy(end.saving) - 7" class="end end--saving" text-anchor="end">{{ tr('costEvolutionChart.saveN', { n: short(end.saving) }) }}</text>
+        <text v-if="hasPlanned" :x="W - M.r - 4" :y="sy(end.planned) - 7" class="end end--planned" text-anchor="end">{{ tr('costEvolutionChart.planejadoN', { n: short(end.planned) }) }}</text>
+        <text :x="W - M.r - 4" :y="sy(end.estimated) + 15" class="end end--estimated" text-anchor="end">{{ tr('costEvolutionChart.estimadoN', { n: short(end.estimated) }) }}</text>
       </g>
 
       <g v-if="hover" class="hov">
@@ -85,17 +87,17 @@ const tipLeft = computed(() => (hover.value && sx(hover.value.date) > W * 0.62 ?
         <g :transform="`translate(${tipLeft}, ${M.t + 2})`" data-test="ev-tip">
           <rect width="176" :height="hasPlanned && hasSaving ? 74 : hasPlanned || hasSaving ? 58 : 42" rx="8" class="tip" />
           <text x="10" y="17" class="tip-date">{{ formatBR(hover.date) }}</text>
-          <text x="10" y="33" class="tip-row"><tspan class="k k--estimated">● </tspan>Estimado: {{ formatCurrency(hover.estimated) }}</text>
-          <text v-if="hasPlanned" x="10" y="49" class="tip-row"><tspan class="k k--planned">● </tspan>Planejado: {{ formatCurrency(hover.planned) }}</text>
-          <text v-if="hasSaving" x="10" :y="hasPlanned ? 65 : 49" class="tip-row"><tspan class="k k--saving">● </tspan>Save: {{ formatCurrency(hover.saving) }}</text>
+          <text x="10" y="33" class="tip-row"><tspan class="k k--estimated">● </tspan>{{ tr('costEvolutionChart.estimadoN2', { n: formatCurrency(hover.estimated) }) }}</text>
+          <text v-if="hasPlanned" x="10" y="49" class="tip-row"><tspan class="k k--planned">● </tspan>{{ tr('costEvolutionChart.planejadoN2', { n: formatCurrency(hover.planned) }) }}</text>
+          <text v-if="hasSaving" x="10" :y="hasPlanned ? 65 : 49" class="tip-row"><tspan class="k k--saving">● </tspan>{{ tr('costEvolutionChart.saveN2', { n: formatCurrency(hover.saving) }) }}</text>
         </g>
       </g>
     </svg>
     <ul class="ce-legend">
-      <li v-if="hasPlanned" title="Orçamento distribuído com o mesmo ritmo do custo previsto pelo cronograma"><i class="lg lg--planned" />Planejado</li>
-      <li title="Custo acumulado calculado pelo cronograma: recursos × duração das tarefas"><i class="lg lg--estimated" />Estimado</li>
-      <li v-if="hasSaving" title="Retorno esperado, crescendo em linha reta ao longo dos dias úteis do cronograma"><i class="lg lg--saving" />Save esperado</li>
-      <li v-if="showToday"><i class="lg lg--exec" />Executado hoje</li>
+      <li v-if="hasPlanned" :title="tr('costEvolutionChart.orcamentoDistribuidoComOMesmo')"><i class="lg lg--planned" />{{ tr('common.planejado') }}</li>
+      <li :title="tr('costEvolutionChart.custoAcumuladoCalculadoPeloCronogram')"><i class="lg lg--estimated" />{{ tr('costEvolutionChart.estimado') }}</li>
+      <li v-if="hasSaving" :title="tr('costEvolutionChart.retornoEsperadoCrescendoEmLinha')"><i class="lg lg--saving" />{{ tr('costEvolutionChart.saveEsperado') }}</li>
+      <li v-if="showToday"><i class="lg lg--exec" />{{ tr('costEvolutionChart.executadoHoje') }}</li>
     </ul>
   </div>
 </template>

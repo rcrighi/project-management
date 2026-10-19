@@ -2,6 +2,7 @@ import { DomainError } from '../shared/DomainError'
 import { addDays, dayOfWeek, daysInMonth, diffDays, monthStart } from '../schedules/dates'
 import type { Resource } from '../resources/Resource'
 import type { ScheduleTask } from '../schedules/Schedule'
+import { L, LF, localized } from '../shared/Localization'
 
 export type CalendarKind = 'Base' | 'Individual'
 export type CalendarEventType = 'Holiday' | 'Vacation' | 'Leave' | 'TimeOff' | 'Other'
@@ -28,37 +29,37 @@ export interface BaseCalendarInput { name: string; workDays: number[]; isDefault
 export interface CalendarEventInput { type: CalendarEventType; title: string; start: string; end: string }
 
 export const MAX_EVENT_SPAN_DAYS = 366
-export const WEEKDAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
-export const WEEKDAY_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+export const WEEKDAY_NAMES = localized(['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'])
+export const WEEKDAY_SHORT = localized(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'])
 export const DEFAULT_WORK_DAYS = [1, 2, 3, 4, 5]
 
 export interface EventTypeInfo { type: CalendarEventType; label: string; hint: string; absence: boolean; forBase: boolean }
-export const EVENT_TYPES: EventTypeInfo[] = [
+export const EVENT_TYPES: EventTypeInfo[] = localized([
   { type: 'Holiday', label: 'Feriado', hint: 'Dia não trabalhado por todos', absence: false, forBase: true },
   { type: 'Other', label: 'Recesso', hint: 'Recesso ou ponto facultativo', absence: false, forBase: true },
   { type: 'Vacation', label: 'Férias', hint: 'Período de férias da pessoa', absence: true, forBase: false },
   { type: 'Leave', label: 'Licença', hint: 'Atestado, licença ou afastamento', absence: true, forBase: false },
   { type: 'TimeOff', label: 'Folga', hint: 'Folga ou banco de horas', absence: true, forBase: false },
-]
+])
 export const eventTypeInfo = (type: CalendarEventType): EventTypeInfo => EVENT_TYPES.find((t) => t.type === type) ?? EVENT_TYPES[1]
 export const isAbsence = (type: CalendarEventType) => eventTypeInfo(type).absence
 
 export function validateBaseCalendar(input: BaseCalendarInput): BaseCalendarInput {
   const name = (input.name ?? '').trim()
-  if (!name) throw new DomainError('O nome do calendário é obrigatório.')
-  if (name.length > 100) throw new DomainError('O nome deve ter no máximo 100 caracteres.')
+  if (!name) throw new DomainError(L('O nome do calendário é obrigatório.'))
+  if (name.length > 100) throw new DomainError(L('O nome deve ter no máximo 100 caracteres.'))
   const workDays = [...new Set(input.workDays)].filter((d) => d >= 0 && d <= 6).sort()
-  if (!workDays.length) throw new DomainError('Selecione ao menos um dia útil na semana.')
+  if (!workDays.length) throw new DomainError(L('Selecione ao menos um dia útil na semana.'))
   return { name, workDays, isDefault: input.isDefault }
 }
 
 export function validateCalendarEvent(input: CalendarEventInput): CalendarEventInput {
   const title = (input.title ?? '').trim()
-  if (!title) throw new DomainError('O título é obrigatório.')
-  if (title.length > 100) throw new DomainError('O título deve ter no máximo 100 caracteres.')
-  if (!input.start || !input.end) throw new DomainError('Informe as datas inicial e final.')
-  if (input.end < input.start) throw new DomainError('A data final não pode ser anterior à inicial.')
-  if (diffDays(input.end, input.start) >= MAX_EVENT_SPAN_DAYS) throw new DomainError(`O período deve ter no máximo ${MAX_EVENT_SPAN_DAYS} dias.`)
+  if (!title) throw new DomainError(L('O título é obrigatório.'))
+  if (title.length > 100) throw new DomainError(L('O título deve ter no máximo 100 caracteres.'))
+  if (!input.start || !input.end) throw new DomainError(L('Informe as datas inicial e final.'))
+  if (input.end < input.start) throw new DomainError(L('A data final não pode ser anterior à inicial.'))
+  if (diffDays(input.end, input.start) >= MAX_EVENT_SPAN_DAYS) throw new DomainError(LF('O período deve ter no máximo {MAX_EVENT_SPAN_DAYS} dias.', { MAX_EVENT_SPAN_DAYS }))
   return { type: input.type, title, start: input.start, end: input.end }
 }
 
@@ -194,7 +195,7 @@ export function taskCalendarLabel(resourceNames: string, resources: Resource[], 
   const byName = new Map(resources.map((r) => [r.name.toLowerCase(), r]))
   const own = [...new Set((resourceNames ?? '').split(/[,;]/).map((n) => n.trim()).filter(Boolean))]
     .flatMap((n) => { const r = byName.get(n.toLowerCase()); return r && calendarOfResource(r.id, all) ? [r.name] : [] })
-  if (own.length) return `Calendário individual: ${own.join(', ')}`
+  if (own.length) return LF('Calendário individual: {own}', { own: own.join(', ') })
   const name = projectDayRules(all).name
   return name ? `Calendário: ${name}` : ''
 }

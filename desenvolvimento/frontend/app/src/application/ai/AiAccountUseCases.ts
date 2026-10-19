@@ -1,6 +1,7 @@
 import { DomainError } from '@/domain/shared/DomainError'
 import { validateAiAccount, type AiAccount, type AiAccountInput, type AiCliStatus, type AiLoginStatus, type AiModels, type AiProvider, type AiTestResult } from '@/domain/ai/AiAccount'
 import type { AiAccountRepository } from '@/domain/ai/AiAccountRepository'
+import { L } from '../../domain/shared/Localization'
 
 export class ListAiAccounts {
   constructor(private readonly repository: AiAccountRepository) {}
@@ -50,7 +51,7 @@ export class AiCliLogin {
   }
   submitCode(id: string, code: string): Promise<AiLoginStatus> {
     const clean = code.trim()
-    if (!clean) throw new DomainError('Cole o código exibido após autorizar o acesso.')
+    if (!clean) throw new DomainError(L('Cole o código exibido após autorizar o acesso.'))
     return this.repository.submitLoginCode(id, clean)
   }
   cancel(id: string): Promise<void> {

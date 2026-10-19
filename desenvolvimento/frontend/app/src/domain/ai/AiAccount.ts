@@ -1,4 +1,5 @@
 import { DomainError } from '../shared/DomainError'
+import { L, localized } from '../shared/Localization'
 
 export type AiProvider = 'OpenAI' | 'Anthropic' | 'Gemini' | 'AzureOpenAI' | 'Mistral' | 'Groq' | 'DeepSeek' | 'Ollama' | 'LmStudio' | 'OpenAiCompatible'
 
@@ -57,7 +58,7 @@ export interface AiProviderInfo {
   cli?: AiCliInfo
 }
 
-export const AI_PROVIDERS: AiProviderInfo[] = [
+export const AI_PROVIDERS: AiProviderInfo[] = localized([
   { id: 'OpenAI', label: 'OpenAI', description: 'GPT-4o, o1 e demais modelos da OpenAI.', local: false, color: '#10a37f', needsKey: true, needsUrl: false, urlPlaceholder: 'https://api.openai.com (padrão)', modelPlaceholder: 'gpt-4o', cli: { command: 'codex', product: 'ChatGPT (Codex CLI)', loginCommand: 'scripts/ai-cli-login.sh codex', setup: ['O CLI já vem instalado na imagem da API.', 'Conecte a sua conta em "Ambiente de assinatura (CLI)", abaixo da lista de contas.'] } },
   { id: 'Anthropic', label: 'Claude (Anthropic)', description: 'Família de modelos Claude.', local: false, color: '#c96442', needsKey: true, needsUrl: false, urlPlaceholder: 'https://api.anthropic.com (padrão)', modelPlaceholder: 'claude-sonnet-5-5', cli: { command: 'claude', product: 'Claude Pro/Max (Claude Code)', loginCommand: 'scripts/ai-cli-login.sh claude', setup: ['O CLI já vem instalado na imagem da API.', 'Conecte a sua conta em "Ambiente de assinatura (CLI)", abaixo da lista de contas.'] } },
   { id: 'Gemini', label: 'Gemini (Google)', description: 'Modelos Gemini via Google AI Studio.', local: false, color: '#4285f4', needsKey: true, needsUrl: false, urlPlaceholder: 'https://generativelanguage.googleapis.com (padrão)', modelPlaceholder: 'gemini-2.0-flash', cli: { command: 'gemini', product: 'Google (Gemini CLI)', loginCommand: 'scripts/ai-cli-login.sh gemini', setup: ['O CLI já vem instalado na imagem da API.', 'Conecte a sua conta em "Ambiente de assinatura (CLI)", abaixo da lista de contas.'] } },
@@ -68,7 +69,7 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   { id: 'Ollama', label: 'Ollama', description: 'IA local rodando no Ollama.', local: true, color: '#3d3935', needsKey: false, needsUrl: true, urlPlaceholder: 'http://localhost:11434', modelPlaceholder: 'llama3.1' },
   { id: 'LmStudio', label: 'LM Studio', description: 'IA local servida pelo LM Studio.', local: true, color: '#6e3f75', needsKey: false, needsUrl: true, urlPlaceholder: 'http://localhost:1234', modelPlaceholder: 'nome-do-modelo' },
   { id: 'OpenAiCompatible', label: 'Outra IA local', description: 'Servidor compatível com a API da OpenAI (vLLM, LocalAI, llama.cpp…).', local: true, color: '#6f6962', needsKey: false, needsUrl: true, urlPlaceholder: 'http://servidor:8000', modelPlaceholder: 'nome-do-modelo' },
-]
+])
 
 export const providerInfo = (id: AiProvider): AiProviderInfo => AI_PROVIDERS.find((p) => p.id === id)!
 
@@ -118,19 +119,19 @@ export interface AiTestResult {
 export function validateAiAccount(input: AiAccountInput, editing: AiAccount | null): AiAccountInput {
   const info = providerInfo(input.provider)
   const name = input.name.trim()
-  if (!name) throw new DomainError('O nome da conta é obrigatório.')
-  if (name.length > 100) throw new DomainError('O nome deve ter no máximo 100 caracteres.')
+  if (!name) throw new DomainError(L('O nome da conta é obrigatório.'))
+  if (name.length > 100) throw new DomainError(L('O nome deve ter no máximo 100 caracteres.'))
   if (input.authMode === 'Subscription') {
-    if (!info.cli) throw new DomainError('Este provedor não oferece uso por assinatura; use a chave de API.')
-    if (input.isDefault && !input.active) throw new DomainError('A conta padrão precisa estar ativa.')
+    if (!info.cli) throw new DomainError(L('Este provedor não oferece uso por assinatura; use a chave de API.'))
+    if (input.isDefault && !input.active) throw new DomainError(L('A conta padrão precisa estar ativa.'))
     return { ...input, name, baseUrl: null, apiKey: null, model: (input.model ?? '').trim() || null }
   }
   const baseUrl = (input.baseUrl ?? '').trim()
-  if (info.needsUrl && !baseUrl) throw new DomainError(info.local ? 'Informe o endereço do servidor da IA local.' : 'Informe o endpoint do recurso.')
-  if (baseUrl && !/^https?:\/\/\S+$/i.test(baseUrl)) throw new DomainError('O endereço deve começar com http:// ou https://.')
+  if (info.needsUrl && !baseUrl) throw new DomainError(info.local ? L('Informe o endereço do servidor da IA local.') : L('Informe o endpoint do recurso.'))
+  if (baseUrl && !/^https?:\/\/\S+$/i.test(baseUrl)) throw new DomainError(L('O endereço deve começar com http:// ou https://.'))
   const apiKey = (input.apiKey ?? '').trim()
   const keepsKey = editing && editing.provider === input.provider && editing.hasApiKey && editing.authMode === 'ApiKey'
-  if (info.needsKey && !apiKey && !keepsKey) throw new DomainError('Informe a chave de API.')
-  if (input.isDefault && !input.active) throw new DomainError('A conta padrão precisa estar ativa.')
+  if (info.needsKey && !apiKey && !keepsKey) throw new DomainError(L('Informe a chave de API.'))
+  if (input.isDefault && !input.active) throw new DomainError(L('A conta padrão precisa estar ativa.'))
   return { ...input, name, baseUrl: baseUrl || null, model: (input.model ?? '').trim() || null, apiKey: apiKey || null }
 }

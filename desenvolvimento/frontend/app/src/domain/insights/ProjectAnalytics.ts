@@ -4,18 +4,19 @@ import {
 } from '../schedules/dates'
 import type { BoardColumnDef, Schedule, ScheduleTask } from '../schedules/Schedule'
 import type { ProgressPoint } from './ProgressPoint'
+import { L, LF, localized, LP } from '../shared/Localization'
 
 export type TaskHealth = 'done' | 'onTrack' | 'notStarted' | 'risk' | 'overdue'
 export type ProjectHealth = 'empty' | 'done' | 'healthy' | 'attention' | 'risk' | 'late'
 
-export const HEALTH_LABELS: Record<ProjectHealth, string> = {
+export const HEALTH_LABELS: Record<ProjectHealth, string> = localized({
   empty: 'Sem tarefas',
   done: 'Concluído',
   healthy: 'Saudável',
   attention: 'Atenção',
   risk: 'Em risco',
   late: 'Atrasado',
-}
+})
 
 /** Pontos percentuais de atraso a partir dos quais cada nível é atingido. */
 export const THRESHOLDS = { attentionGap: 5, riskGap: 15, taskBehind: 25, nearDeadlineDays: 3, nearDeadlineMaxPercent: 80, nearDeadlineBehind: 10 }
@@ -171,22 +172,22 @@ function analyzeTasks(schedule: Schedule, today: string): TaskInsight[] {
     } else if (t.finish < today) {
       health = 'overdue'
       daysLate = diffDays(today, t.finish)
-      reasons.push(`Prazo venceu em ${formatBR(t.finish)} (${daysLate} ${daysLate === 1 ? 'dia' : 'dias'} de atraso)`)
+      reasons.push(LF('Prazo venceu em {date} ({days} de atraso)', { date: formatBR(t.finish), days: LP(daysLate, 'dia', 'dias') }))
     } else {
       if (t.start < today && t.percentComplete === 0 && !t.isMilestone) {
-        reasons.push(`Não iniciada — estava prevista para ${formatBR(t.start)}`)
+        reasons.push(LF('Não iniciada — estava prevista para {n}', { n: formatBR(t.start) }))
       } else if (t.start < today && planned - t.percentComplete >= THRESHOLDS.taskBehind) {
-        reasons.push(`Ritmo abaixo do planejado: ${planned}% esperado, ${t.percentComplete}% realizado`)
+        reasons.push(LF('Ritmo abaixo do planejado: {planned}% esperado, {percentComplete}% realizado', { planned, percentComplete: t.percentComplete }))
       }
       const left = diffDays(t.finish, today)
       // Perto do prazo e abaixo do ritmo: o que falta provavelmente não cabe no tempo que resta.
       const behind = planned - t.percentComplete
       if (left <= THRESHOLDS.nearDeadlineDays && t.percentComplete < THRESHOLDS.nearDeadlineMaxPercent && behind >= THRESHOLDS.nearDeadlineBehind && !t.isMilestone && t.start < today && t.percentComplete > 0) {
-        reasons.push(`Prazo próximo (${formatBR(t.finish)}) com só ${t.percentComplete}% concluído`)
+        reasons.push(LF('Prazo próximo ({n}) com só {percentComplete}% concluído', { n: formatBR(t.finish), percentComplete: t.percentComplete }))
       }
       for (const dep of t.predecessors) {
         const pred = byId.get(dep.taskId)
-        if (pred && isOverdue(pred)) reasons.push(`Depende de #${pred.rowNumber} "${pred.name}", que está atrasada`)
+        if (pred && isOverdue(pred)) reasons.push(LF('Depende de #{rowNumber} "{name}", que está atrasada', { rowNumber: pred.rowNumber, name: pred.name }))
       }
       health = reasons.length ? 'risk' : t.start >= today && t.percentComplete === 0 ? 'notStarted' : 'onTrack'
     }
@@ -235,30 +236,30 @@ function summarize(insights: TaskInsight[]): Analytics['counts'] {
 }
 
 function buildMessage(health: ProjectHealth, gap: number, counts: Analytics['counts'], forecast: Forecast): string {
-  const late = counts.overdue === 1 ? '1 tarefa atrasada' : `${counts.overdue} tarefas atrasadas`
-  const risk = counts.risk === 1 ? '1 tarefa em risco' : `${counts.risk} tarefas em risco`
+  const late = counts.overdue === 1 ? L('1 tarefa atrasada') : LF('{overdue} tarefas atrasadas', { overdue: counts.overdue })
+  const risk = counts.risk === 1 ? L('1 tarefa em risco') : LF('{risk} tarefas em risco', { risk: counts.risk })
   const pts = Math.round(Math.abs(gap))
   switch (health) {
-    case 'empty': return 'Ainda não há tarefas no cronograma deste projeto.'
-    case 'done': return 'Todas as tarefas foram concluídas. Projeto entregue!'
-    case 'late': return `O prazo do projeto venceu e ainda há trabalho em aberto. ${late}.`
-    case 'risk': return `O projeto está ${pts} pontos abaixo do planejado, com ${late} e ${risk}. ${forecast.delayWorkdays > 0 ? `No ritmo atual, termina ${forecast.delayWorkdays} dias úteis depois do previsto.` : 'Ação imediata recomendada.'}`
-    case 'attention': return `O projeto está próximo do plano, mas pede atenção: ${late} e ${risk}.`
-    default: return gap < -2 ? `O projeto está ${pts} pontos à frente do planejado. Nenhuma tarefa atrasada.` : 'O projeto está caminhando conforme o planejado. Nenhuma tarefa atrasada ou em risco.'
+    case 'empty': return L('Ainda não há tarefas no cronograma deste projeto.')
+    case 'done': return L('Todas as tarefas foram concluídas. Projeto entregue!')
+    case 'late': return LF('O prazo do projeto venceu e ainda há trabalho em aberto. {late}.', { late })
+    case 'risk': return LF('O projeto está {pts} pontos abaixo do planejado, com {late} e {risk}. {tail}', { pts, late, risk, tail: forecast.delayWorkdays > 0 ? LF('No ritmo atual, termina {days} dias úteis depois do previsto.', { days: forecast.delayWorkdays }) : L('Ação imediata recomendada.') })
+    case 'attention': return LF('O projeto está próximo do plano, mas pede atenção: {late} e {risk}.', { late, risk })
+    default: return gap < -2 ? LF('O projeto está {pts} pontos à frente do planejado. Nenhuma tarefa atrasada.', { pts }) : L('O projeto está caminhando conforme o planejado. Nenhuma tarefa atrasada ou em risco.')
   }
 }
 
 function loadByAssignee(insights: TaskInsight[]): AssigneeLoad[] {
   const map = new Map<string, AssigneeLoad>()
   for (const i of insights) {
-    for (const name of i.assignees.length ? i.assignees : ['Sem responsável']) {
+    for (const name of i.assignees.length ? i.assignees : [L('Sem responsável')]) {
       const row = map.get(name) ?? { name, total: 0, done: 0, onTrack: 0, notStarted: 0, risk: 0, overdue: 0 }
       row.total++
       row[i.health]++
       map.set(name, row)
     }
   }
-  return [...map.values()].sort((a, b) => (a.name === 'Sem responsável' ? 1 : b.name === 'Sem responsável' ? -1 : b.total - a.total || a.name.localeCompare(b.name, 'pt-BR')))
+  return [...map.values()].sort((a, b) => (a.name === L('Sem responsável') ? 1 : b.name === L('Sem responsável') ? -1 : b.total - a.total || a.name.localeCompare(b.name, 'pt-BR')))
 }
 
 /** Uma linha por fase (resumo de nível 0); tarefas soltas no nível 0 formam "Sem fase". */
@@ -291,7 +292,7 @@ function progressByPhase(schedule: Schedule, insights: TaskInsight[], today: str
   if (loose.length) {
     const list = loose.map((i) => i.task)
     phases.push({
-      id: 'loose', name: phases.length ? 'Sem fase' : 'Tarefas', total: list.length, actual: Math.round(weighted(list, (t) => t.percentComplete)),
+      id: 'loose', name: phases.length ? L('Sem fase') : L('Tarefas'), total: list.length, actual: Math.round(weighted(list, (t) => t.percentComplete)),
       planned: Math.round(weighted(list, (t) => plannedPercentOfTask(t, today))),
       overdue: loose.filter((i) => i.health === 'overdue').length, risk: loose.filter((i) => i.health === 'risk').length,
     })

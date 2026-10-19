@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import type { ProjectTemplate } from '@/domain/templates/Template'
 import { filterTemplates, templateContents } from '@/domain/templates/TemplateRules'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; templates: ProjectTemplate[]; loading?: boolean; error?: string }>()
 const emit = defineEmits<{ close: []; choose: [template: ProjectTemplate | null]; delete: [template: ProjectTemplate] }>()
@@ -18,22 +20,22 @@ watch(() => props.open, (open) => {
 
 const visible = computed(() => filterTemplates(props.templates, search.value))
 const selected = computed(() => props.templates.find((t) => t.id === selectedId.value) ?? null)
-const date = (iso: string) => new Date(iso).toLocaleDateString('pt-BR')
+const date = (iso: string) => new Date(iso).toLocaleDateString(locale.value)
 const proceed = () => emit('choose', selected.value)
 </script>
 
 <template>
   <Teleport to="body">
     <div v-if="open" class="np-backdrop" data-test="new-project-panel" @click.self="emit('close')">
-      <section class="np" role="dialog" aria-modal="true" aria-label="Novo projeto">
-        <button type="button" class="np-x" aria-label="Fechar" data-test="np-close" @click="emit('close')">
+      <section class="np" role="dialog" aria-modal="true" :aria-label="tr('newProjectPanel.novoProjeto')">
+        <button type="button" class="np-x" :aria-label="tr('common.fechar')" data-test="np-close" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
 
         <header class="np-hero">
           <span class="np-glow" aria-hidden="true" />
-          <h2 class="np-title">Novo projeto</h2>
-          <p class="np-sub">Comece do zero ou reaproveite o cronograma, o quadro e as despesas de um modelo salvo.</p>
+          <h2 class="np-title">{{ tr('newProjectPanel.novoProjeto') }}</h2>
+          <p class="np-sub">{{ tr('newProjectPanel.comeceDoZeroOuReaproveite') }}</p>
         </header>
 
         <div class="np-body">
@@ -41,40 +43,40 @@ const proceed = () => emit('choose', selected.value)
             <span class="np-blank-ico" aria-hidden="true">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
             </span>
-            <span class="np-blank-text"><b>Projeto em branco</b><small>Cadastre o projeto e monte o cronograma, o quadro e as despesas do zero.</small></span>
+            <span class="np-blank-text"><b>{{ tr('newProjectPanel.projetoEmBranco') }}</b><small>{{ tr('newProjectPanel.cadastreOProjetoEMonte') }}</small></span>
             <span class="np-radio" aria-hidden="true" />
           </button>
 
           <div class="np-section">
-            <h3>Modelos salvos <small data-test="np-count">{{ templates.length }}</small></h3>
+            <h3>{{ tr('newProjectPanel.modelosSalvos') }} <small data-test="np-count">{{ templates.length }}</small></h3>
             <label v-if="templates.length > 3" class="np-search">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              <input v-model="search" type="search" placeholder="Buscar modelo" aria-label="Buscar modelo" data-test="np-search" />
+              <input v-model="search" type="search" :placeholder="tr('newProjectPanel.buscarModelo')" :aria-label="tr('newProjectPanel.buscarModelo')" data-test="np-search" />
             </label>
           </div>
 
           <p v-if="error" class="np-error" role="alert" data-test="np-error">{{ error }}</p>
-          <p v-else-if="loading" class="np-empty">Carregando modelos...</p>
+          <p v-else-if="loading" class="np-empty">{{ tr('newProjectPanel.carregandoModelos') }}</p>
           <div v-else-if="!templates.length" class="np-empty" data-test="np-empty">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M3 9h18" /><path d="M9 21V9" /></svg>
-            <b>Nenhum modelo salvo ainda</b>
-            <span>Em um projeto pronto, use o ícone “Salvar como modelo” na lista para reaproveitá-lo depois.</span>
+            <b>{{ tr('newProjectPanel.nenhumModeloSalvoAinda') }}</b>
+            <span>{{ tr('newProjectPanel.emUmProjetoProntoUse') }}</span>
           </div>
-          <p v-else-if="!visible.length" class="np-empty" data-test="np-no-match">Nenhum modelo encontrado.</p>
+          <p v-else-if="!visible.length" class="np-empty" data-test="np-no-match">{{ tr('newProjectPanel.nenhumModeloEncontrado') }}</p>
 
           <ul v-if="visible.length" class="np-grid">
             <li v-for="t in visible" :key="t.id">
               <div class="np-card" :class="{ 'is-selected': selectedId === t.id }" data-test="np-template">
                 <button type="button" class="np-card-main" :aria-pressed="selectedId === t.id" data-test="np-pick" @click="selectedId = t.id" @dblclick="proceed">
                   <span class="np-card-top"><b :title="t.name">{{ t.name }}</b><span class="np-radio" aria-hidden="true" /></span>
-                  <small class="np-desc">{{ t.description || `Baseado em “${t.sourceProjectName}”` }}</small>
+                  <small class="np-desc">{{ t.description || tr('newProjectPanel.baseadoEmSourceprojectname', { sourceProjectName: t.sourceProjectName }) }}</small>
                   <span class="np-chips">
                     <span v-for="c in templateContents(t)" :key="c.key" class="np-chip" :class="`np-chip--${c.key}`">{{ c.label }}</span>
-                    <span v-if="!templateContents(t).length" class="np-chip">Só o cadastro</span>
+                    <span v-if="!templateContents(t).length" class="np-chip">{{ tr('newProjectPanel.soOCadastro') }}</span>
                   </span>
                   <small class="np-meta">{{ date(t.createdAt) }}<template v-if="t.createdBy"> · {{ t.createdBy }}</template></small>
                 </button>
-                <button type="button" class="np-del" :title="`Excluir o modelo ${t.name}`" :aria-label="`Excluir o modelo ${t.name}`" data-test="np-delete" @click="emit('delete', t)">
+                <button type="button" class="np-del" :title="tr('newProjectPanel.excluirOModeloName', { name: t.name })" :aria-label="tr('newProjectPanel.excluirOModeloName', { name: t.name })" data-test="np-delete" @click="emit('delete', t)">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
                 </button>
               </div>
@@ -83,9 +85,9 @@ const proceed = () => emit('choose', selected.value)
         </div>
 
         <footer class="np-footer">
-          <span class="np-choice" data-test="np-choice">{{ selected ? `Modelo: ${selected.name}` : 'Projeto em branco' }}</span>
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="button" class="app-btn app-btn--primary" data-test="np-continue" @click="proceed">Continuar</button>
+          <span class="np-choice" data-test="np-choice">{{ selected ? `Modelo: ${selected.name}` : tl('Projeto em branco') }}</span>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="button" class="app-btn app-btn--primary" data-test="np-continue" @click="proceed">{{ tr('newProjectPanel.continuar') }}</button>
         </footer>
       </section>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { container } from '@/infrastructure/di/container'
@@ -11,6 +12,7 @@ import DonutChart, { type DonutSegment } from '../components/DonutChart.vue'
 import RadialGauge from '../components/RadialGauge.vue'
 import { usePortfolio } from '../composables/usePortfolio'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, trn, tl } = useI18n()
 
 const router = useRouter()
 const { overview: o, loading, loaded, error, updatedAt, refresh, startAutoRefresh } = usePortfolio(container)
@@ -21,25 +23,25 @@ const HEALTH_COLORS: Record<ProjectHealth, string> = {
 }
 const HEALTH_ORDER: ProjectHealth[] = ['late', 'risk', 'attention', 'healthy', 'done', 'empty']
 
-const stamp = computed(() => (updatedAt.value ? updatedAt.value.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : ''))
+const stamp = computed(() => (updatedAt.value ? updatedAt.value.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) : ''))
 const color = computed(() => HEALTH_COLORS[o.value.health])
 const hasProjects = computed(() => o.value.rows.length > 0)
 
 const heroMessage = computed(() => {
   const v = o.value
-  if (!hasProjects.value) return 'Nenhum projeto com cronograma ainda. Cadastre projetos e tarefas para acompanhar o portfólio.'
+  if (!hasProjects.value) return tl('Nenhum projeto com cronograma ainda. Cadastre projetos e tarefas para acompanhar o portfólio.')
   const pts = Math.round(Math.abs(v.gap))
   const trouble = v.healthCounts.late + v.healthCounts.risk
-  const lead = pts === 0 ? 'O portfólio está exatamente no plano' : v.gap > 0 ? `O portfólio está ${pts} pts abaixo do planejado` : `O portfólio está ${pts} pts à frente do planejado`
+  const lead = pts === 0 ? tl('O portfólio está exatamente no plano') : v.gap > 0 ? tr('home.oPortfolioEstaPtsPts', { pts }) : tr('home.oPortfolioEstaPtsPts2', { pts })
   const tail = trouble > 0
-    ? `${trouble} ${trouble === 1 ? 'projeto exige' : 'projetos exigem'} ação imediata.`
-    : v.tasks.overdue > 0 ? `${v.tasks.overdue} ${v.tasks.overdue === 1 ? 'tarefa atrasada' : 'tarefas atrasadas'} no total.` : 'Nenhum projeto crítico.'
+    ? trn('home.needAction', trouble)
+    : v.tasks.overdue > 0 ? trn('home.overdueTotal', v.tasks.overdue) : tl('Nenhum projeto crítico.')
   return `${lead}. ${tail}`
 })
 
 const gapChip = computed(() => {
   const pts = Math.round(o.value.gap)
-  return pts > 0 ? { text: `−${pts} pts vs. plano`, tone: 'bad' } : { text: pts === 0 ? 'No plano' : `+${Math.abs(pts)} pts vs. plano`, tone: 'good' }
+  return pts > 0 ? { text: `−${pts} pts vs. plano`, tone: 'bad' } : { text: pts === 0 ? tl('No plano') : `+${Math.abs(pts)} pts vs. plano`, tone: 'good' }
 })
 
 const healthDonut = computed<DonutSegment[]>(() =>
@@ -47,11 +49,11 @@ const healthDonut = computed<DonutSegment[]>(() =>
 )
 
 const TASK_BUCKETS = [
-  { key: 'done', label: 'Concluídas', color: '#6e3f75' },
-  { key: 'inProgress', label: 'No prazo', color: '#2e9e6b' },
+  { key: 'done', label: tl('Concluídas'), color: '#6e3f75' },
+  { key: 'inProgress', label: tl('No prazo'), color: '#2e9e6b' },
   { key: 'notStarted', label: 'A iniciar', color: '#b8b2ab' },
-  { key: 'risk', label: 'Em risco', color: '#e8a013' },
-  { key: 'overdue', label: 'Atrasadas', color: '#c9302c' },
+  { key: 'risk', label: tl('Em risco'), color: '#e8a013' },
+  { key: 'overdue', label: tl('Atrasadas'), color: '#c9302c' },
 ] as const
 const taskBar = computed(() => TASK_BUCKETS.map((b) => ({ ...b, value: o.value.tasks[b.key], pct: o.value.tasks.total ? (o.value.tasks[b.key] / o.value.tasks.total) * 100 : 0 })))
 
@@ -62,7 +64,7 @@ const maxLoad = computed(() => Math.max(1, ...o.value.assignees.slice(0, 8).map(
 const filter = ref<ProjectHealth | 'all'>('all')
 const search = ref('')
 const filters = computed(() => [
-  { key: 'all' as const, label: 'Todos', count: o.value.rows.length, color: 'var(--c-primary)' },
+  { key: 'all' as const, label: tl('Todos'), count: o.value.rows.length, color: 'var(--c-primary)' },
   ...HEALTH_ORDER.filter((h) => o.value.healthCounts[h] > 0).map((h) => ({ key: h, label: HEALTH_LABELS[h], count: o.value.healthCounts[h], color: HEALTH_COLORS[h] })),
 ])
 const rows = computed(() => {
@@ -75,9 +77,9 @@ const open = (id: string) => router.push({ name: 'project-dashboard', params: { 
 const nextFinishText = computed(() => {
   const n = o.value.nextFinish
   if (!n) return '—'
-  return n.days === 0 ? 'Hoje' : n.days === 1 ? 'Amanhã' : `${n.days} dias`
+  return n.days === 0 ? tl('Hoje') : n.days === 1 ? tl('Amanhã') : `${n.days} dias`
 })
-const forecastText = (d: number) => (d > 0 ? `+${d} d úteis` : d < 0 ? `${d} d úteis` : 'No prazo')
+const forecastText = (d: number) => (d > 0 ? tr('home.dDUteis', { d }) : d < 0 ? tr('home.dDUteis2', { d }) : tl('No prazo'))
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
 </script>
 
@@ -86,15 +88,15 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
     <div class="ex">
       <header class="ex-head">
         <div>
-          <h1 class="ex-title">Painel executivo</h1>
+          <h1 class="ex-title">{{ tr('home.painelExecutivo') }}</h1>
           <p class="ex-sub">
-            Visão consolidada do portfólio de projetos
-            <span v-if="stamp" class="ex-live" data-test="stamp"><i class="live-dot" />atualizado às {{ stamp }} · atualização automática</span>
+            {{ tr('home.visaoConsolidadaDoPortfolioDe') }}
+            <span v-if="stamp" class="ex-live" data-test="stamp"><i class="live-dot" />{{ tr('home.atualizadoAsStampAtualizacaoAutomati', { stamp }) }}</span>
           </p>
         </div>
         <button class="btn-outline" data-test="refresh" :disabled="loading" @click="refresh">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="{ spin: loading }"><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /><path d="M3 21v-5h5" /></svg>
-          {{ loading ? 'Atualizando…' : 'Atualizar' }}
+          {{ loading ? 'Atualizando…' : tl('Atualizar') }}
         </button>
       </header>
 
@@ -105,57 +107,57 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
       <template v-else>
         <!-- Resumo executivo -->
         <section class="hero" :class="`hero--${o.health}`" :style="{ '--hc': color }" data-test="hero">
-          <RadialGauge :value="o.actualPercent" :planned="hasProjects ? o.plannedPercent : null" :color="color" :size="176" label="concluído" />
+          <RadialGauge :value="o.actualPercent" :planned="hasProjects ? o.plannedPercent : null" :color="color" :size="176" :label="tr('home.concluido')" />
           <div class="hero-main">
-            <span class="badge" data-test="health-badge"><i class="pulse" />Portfólio · {{ HEALTH_LABELS[o.health] }}</span>
+            <span class="badge" data-test="health-badge"><i class="pulse" />{{ tr('home.portfolioN', { n: HEALTH_LABELS[o.health] }) }}</span>
             <p class="hero-msg" data-test="health-message">{{ heroMessage }}</p>
             <div v-if="hasProjects" class="chips">
               <span class="chip" :class="`chip--${gapChip.tone}`">{{ gapChip.text }}</span>
-              <span class="chip">Planejado {{ Math.round(o.plannedPercent) }}%</span>
-              <span v-if="o.forecastDelayed" class="chip chip--bad">{{ o.forecastDelayed }} {{ o.forecastDelayed === 1 ? 'projeto' : 'projetos' }} com previsão de atraso</span>
-              <span v-if="o.unavailable.length" class="chip chip--bad" :title="o.unavailable.map((p) => p.name).join(', ')">{{ o.unavailable.length }} sem dados</span>
+              <span class="chip">{{ tr('home.planejadoN', { n: Math.round(o.plannedPercent) }) }}</span>
+              <span v-if="o.forecastDelayed" class="chip chip--bad">{{ trn('home.forecastDelayed', o.forecastDelayed) }}</span>
+              <span v-if="o.unavailable.length" class="chip chip--bad" :title="o.unavailable.map((p) => p.name).join(', ')">{{ tr('home.lengthSemDados', { length: o.unavailable.length }) }}</span>
             </div>
           </div>
           <dl class="hero-stats">
-            <div><dt>Projetos</dt><dd><CountUp :value="o.projectCount" /></dd></div>
-            <div><dt>Tarefas</dt><dd><CountUp :value="o.tasks.total" /></dd></div>
-            <div><dt>Próx. entrega</dt><dd class="sm">{{ nextFinishText }}</dd></div>
+            <div><dt>{{ tr('common.projetos') }}</dt><dd><CountUp :value="o.projectCount" /></dd></div>
+            <div><dt>{{ tr('common.tarefas2') }}</dt><dd><CountUp :value="o.tasks.total" /></dd></div>
+            <div><dt>{{ tr('home.proxEntrega') }}</dt><dd class="sm">{{ nextFinishText }}</dd></div>
           </dl>
         </section>
 
         <!-- KPIs -->
         <section class="kpis">
           <button class="kpi" style="--k: #2e9e6b" @click="filter = 'healthy'">
-            <span class="kpi-label">Projetos saudáveis</span>
+            <span class="kpi-label">{{ tr('home.projetosSaudaveis') }}</span>
             <strong class="kpi-value"><CountUp :value="o.healthCounts.healthy + o.healthCounts.done" /><small>/ {{ o.rows.length }}</small></strong>
-            <span class="kpi-hint">{{ o.healthCounts.done }} concluídos</span>
+            <span class="kpi-hint">{{ tr('home.doneConcluidos', { done: o.healthCounts.done }) }}</span>
           </button>
           <button class="kpi" style="--k: #e05a2b" @click="filter = 'risk'">
-            <span class="kpi-label">Em risco ou atrasados</span>
+            <span class="kpi-label">{{ tr('home.emRiscoOuAtrasados') }}</span>
             <strong class="kpi-value"><CountUp :value="o.healthCounts.risk + o.healthCounts.late" /></strong>
-            <span class="kpi-hint">{{ o.healthCounts.attention }} pedem atenção</span>
+            <span class="kpi-hint">{{ tr('home.attentionPedemAtencao', { attention: o.healthCounts.attention }) }}</span>
           </button>
           <div class="kpi" style="--k: #c9302c">
-            <span class="kpi-label">Tarefas atrasadas</span>
+            <span class="kpi-label">{{ tr('home.tarefasAtrasadas') }}</span>
             <strong class="kpi-value"><CountUp :value="o.tasks.overdue" /></strong>
-            <span class="kpi-hint">{{ o.tasks.risk }} em risco</span>
+            <span class="kpi-hint">{{ tr('home.riskEmRisco', { risk: o.tasks.risk }) }}</span>
           </div>
           <div class="kpi" style="--k: #6e3f75">
-            <span class="kpi-label">Tarefas concluídas</span>
+            <span class="kpi-label">{{ tr('home.tarefasConcluidas') }}</span>
             <strong class="kpi-value"><CountUp :value="o.tasks.total ? (o.tasks.done / o.tasks.total) * 100 : 0" /><small>%</small></strong>
-            <span class="kpi-hint">{{ o.tasks.done }} de {{ o.tasks.total }}</span>
+            <span class="kpi-hint">{{ tr('home.doneDeTotal', { done: o.tasks.done, total: o.tasks.total }) }}</span>
           </div>
           <div class="kpi" style="--k: #f0a13a">
-            <span class="kpi-label">Impactos abertos</span>
+            <span class="kpi-label">{{ tr('home.impactosAbertos') }}</span>
             <strong class="kpi-value"><CountUp :value="o.impacts.open" /></strong>
-            <span class="kpi-hint">{{ o.impacts.delayDays }} dias de atraso declarados</span>
+            <span class="kpi-hint">{{ tr('home.delaydaysDiasDeAtrasoDeclarados', { delayDays: o.impacts.delayDays }) }}</span>
           </div>
         </section>
 
         <!-- Análises -->
         <section class="grid3">
           <article class="card">
-            <h2 class="card-title">Saúde dos projetos</h2>
+            <h2 class="card-title">{{ tr('home.saudeDosProjetos') }}</h2>
             <div v-if="hasProjects" class="donut-row">
               <DonutChart :segments="healthDonut" center-label="projetos" :size="160" />
               <ul class="legend">
@@ -164,11 +166,11 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 </li>
               </ul>
             </div>
-            <p v-else class="empty">Sem projetos para analisar.</p>
+            <p v-else class="empty">{{ tr('home.semProjetosParaAnalisar') }}</p>
           </article>
 
           <article class="card">
-            <h2 class="card-title">Tarefas do portfólio</h2>
+            <h2 class="card-title">{{ tr('home.tarefasDoPortfolio') }}</h2>
             <template v-if="o.tasks.total">
               <div class="stack" role="img" :aria-label="taskBar.map((b) => `${b.label} ${b.value}`).join(', ')">
                 <span v-for="b in taskBar" :key="b.key" :style="{ width: `${b.pct}%`, background: b.color }" :title="`${b.label}: ${b.value}`" />
@@ -177,11 +179,11 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 <li v-for="b in taskBar" :key="b.key"><i :style="{ background: b.color }" />{{ b.label }}<b>{{ b.value }}</b></li>
               </ul>
             </template>
-            <p v-else class="empty">Nenhuma tarefa cadastrada.</p>
+            <p v-else class="empty">{{ tr('home.nenhumaTarefaCadastrada') }}</p>
           </article>
 
           <article class="card">
-            <h2 class="card-title">Causas de atraso <span class="tag">impactos abertos</span></h2>
+            <h2 class="card-title">{{ tr('home.causasDeAtraso') }} <span class="tag">{{ tr('home.impactosAbertos2') }}</span></h2>
             <ul v-if="o.impacts.byCategory.length" class="bars">
               <li v-for="c in o.impacts.byCategory.slice(0, 5)" :key="c.category">
                 <span class="bars-label">{{ IMPACT_CATEGORY_LABELS[c.category] }}</span>
@@ -189,30 +191,30 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 <b>{{ c.open }}</b>
               </li>
             </ul>
-            <p v-else class="empty">Nenhum impacto aberto.</p>
-            <p v-if="o.impacts.unexplainedOverdue" class="note">{{ o.impacts.unexplainedOverdue }} {{ o.impacts.unexplainedOverdue === 1 ? 'tarefa atrasada sem' : 'tarefas atrasadas sem' }} motivo registrado.</p>
+            <p v-else class="empty">{{ tr('home.nenhumImpactoAberto') }}</p>
+            <p v-if="o.impacts.unexplainedOverdue" class="note">{{ trn('home.unexplainedOverdue', o.impacts.unexplainedOverdue) }}</p>
           </article>
         </section>
 
         <!-- Tabela de projetos -->
         <section class="card card--flush" data-test="projects">
           <div class="table-head">
-            <h2 class="card-title">Portfólio de projetos</h2>
+            <h2 class="card-title">{{ tr('home.portfolioDeProjetos') }}</h2>
             <div class="table-tools">
               <div class="pills">
                 <button v-for="f in filters" :key="f.key" class="pill" :class="{ on: filter === f.key }" :style="{ '--p': f.color }" @click="filter = f.key">{{ f.label }} <b>{{ f.count }}</b></button>
               </div>
-              <input v-model="search" class="app-field-input search" type="search" placeholder="Buscar projeto ou grupo…" aria-label="Buscar projeto" />
+              <input v-model="search" class="app-field-input search" type="search" :placeholder="tr('home.buscarProjetoOuGrupo')" :aria-label="tr('home.buscarProjeto')" />
             </div>
           </div>
           <div class="table-wrap">
             <table v-if="rows.length" class="tbl">
-              <thead><tr><th>Projeto</th><th>Situação</th><th class="col-progress">Progresso (real × plano)</th><th>Previsão</th><th>Atrasadas</th><th>Em risco</th><th>Término</th></tr></thead>
+              <thead><tr><th>{{ tr('common.projeto') }}</th><th>{{ tr('common.situacao') }}</th><th class="col-progress">{{ tr('home.progressoRealPlano') }}</th><th>{{ tr('home.previsao') }}</th><th>{{ tr('home.atrasadas') }}</th><th>{{ tr('home.emRisco') }}</th><th>{{ tr('home.termino') }}</th></tr></thead>
               <tbody>
                 <tr v-for="r in rows" :key="r.project.id" tabindex="0" :data-test="`row-${r.project.id}`" @click="open(r.project.id)" @keydown.enter="open(r.project.id)">
                   <td>
                     <span class="pname">{{ r.project.name }}</span>
-                    <span class="psub">{{ r.project.groupName ?? 'Sem grupo' }} · {{ PROJECT_STATUS_LABELS[r.project.status] }}</span>
+                    <span class="psub">{{ r.project.groupName ?? tl('Sem grupo') }} · {{ PROJECT_STATUS_LABELS[r.project.status] }}</span>
                   </td>
                   <td><span class="hb" :style="{ '--hc': HEALTH_COLORS[r.analytics.health] }"><i />{{ HEALTH_LABELS[r.analytics.health] }}</span></td>
                   <td class="col-progress">
@@ -228,47 +230,47 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
                 </tr>
               </tbody>
             </table>
-            <p v-else class="empty">{{ hasProjects ? 'Nenhum projeto corresponde ao filtro.' : 'Nenhum projeto cadastrado.' }}</p>
+            <p v-else class="empty">{{ hasProjects ? tl('Nenhum projeto corresponde ao filtro.') : tl('Nenhum projeto cadastrado.') }}</p>
           </div>
         </section>
 
         <!-- Ação -->
         <section class="grid3">
           <article class="card">
-            <h2 class="card-title">Atenção imediata <span class="tag tag--bad">{{ o.overdueTasks.length }}</span></h2>
+            <h2 class="card-title">{{ tr('home.atencaoImediata') }} <span class="tag tag--bad">{{ o.overdueTasks.length }}</span></h2>
             <ul v-if="o.overdueTasks.length" class="feed" data-test="overdue">
               <li v-for="t in o.overdueTasks.slice(0, 6)" :key="t.insight.task.id" @click="open(t.projectId)">
                 <span class="feed-main"><b>{{ t.insight.task.name }}</b><small>{{ t.projectName }}</small></span>
-                <span class="feed-side bad">{{ t.insight.daysLate }} {{ t.insight.daysLate === 1 ? 'dia' : 'dias' }}</span>
+                <span class="feed-side bad">{{ trn('common.days', t.insight.daysLate) }}</span>
               </li>
             </ul>
-            <p v-else class="empty">Nenhuma tarefa atrasada.</p>
+            <p v-else class="empty">{{ tr('home.nenhumaTarefaAtrasada') }}</p>
           </article>
 
           <article class="card">
-            <h2 class="card-title">Próximas entregas <span class="tag">14 dias</span></h2>
+            <h2 class="card-title">{{ tr('home.proximasEntregas') }} <span class="tag">{{ tr('home.14Dias') }}</span></h2>
             <ul v-if="o.upcomingTasks.length" class="feed">
               <li v-for="t in o.upcomingTasks.slice(0, 6)" :key="t.insight.task.id" @click="open(t.projectId)">
                 <span class="feed-main"><b>{{ t.insight.task.name }}</b><small>{{ t.projectName }}</small></span>
                 <span class="feed-side">{{ formatBR(t.insight.task.finish).slice(0, 5) }}</span>
               </li>
             </ul>
-            <p v-else class="empty">Sem entregas nos próximos 14 dias.</p>
+            <p v-else class="empty">{{ tr('home.semEntregasNosProximos14') }}</p>
           </article>
 
           <article class="card">
-            <h2 class="card-title">Carga da equipe <span class="tag">tarefas em aberto</span></h2>
+            <h2 class="card-title">{{ tr('home.cargaDaEquipe') }} <span class="tag">{{ tr('home.tarefasEmAberto') }}</span></h2>
             <ul v-if="o.assignees.length" class="team">
               <li v-for="p in o.assignees.slice(0, 8)" :key="p.name">
                 <span class="avatar">{{ initials(p.name) }}</span>
                 <span class="team-main">
-                  <span class="team-name">{{ p.name }}<small v-if="p.overdue" class="bad">{{ p.overdue }} atrasada{{ p.overdue > 1 ? 's' : '' }}</small></span>
+                  <span class="team-name">{{ p.name }}<small v-if="p.overdue" class="bad">{{ tr('home.overdueAtrasadaN', { overdue: p.overdue, n: p.overdue > 1 ? 's' : '' }) }}</small></span>
                   <span class="bars-track"><i :class="{ hot: p.overdue > 0 }" :style="{ width: `${(p.open / maxLoad) * 100}%` }" /></span>
                 </span>
                 <b>{{ p.open }}</b>
               </li>
             </ul>
-            <p v-else class="empty">Nenhum responsável atribuído.</p>
+            <p v-else class="empty">{{ tr('home.nenhumResponsavelAtribuido') }}</p>
           </article>
         </section>
       </template>

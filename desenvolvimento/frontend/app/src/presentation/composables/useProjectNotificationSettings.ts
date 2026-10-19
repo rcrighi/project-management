@@ -4,6 +4,7 @@ import {
 } from '@/domain/projectNotifications/ProjectNotificationSettings'
 import { ALL_CATEGORIES, type NotificationCategory } from '@/domain/projectNotifications/ProjectNotifications'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'getProjectNotificationSettings' | 'saveProjectNotificationSettings' | 'getNotificationSettings' | 'getTaskUpdates' | 'sendTaskUpdateReminder'>
 
@@ -44,7 +45,7 @@ export function useProjectNotificationSettings(deps: Deps, projectId: string) {
     try {
       adopt(await deps.getProjectNotificationSettings.execute(projectId))
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar a configuração de notificação.')
+      error.value = message(e, tl('Não foi possível carregar a configuração de notificação.'))
     } finally {
       loading.value = false
     }
@@ -58,10 +59,10 @@ export function useProjectNotificationSettings(deps: Deps, projectId: string) {
     notice.value = ''
     try {
       adopt(await deps.saveProjectNotificationSettings.execute(projectId, draft.value))
-      notice.value = 'Configuração salva.'
+      notice.value = tl('Configuração salva.')
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível salvar a configuração.')
+      error.value = message(e, tl('Não foi possível salvar a configuração.'))
       return false
     } finally {
       saving.value = false
@@ -91,7 +92,7 @@ export function useProjectNotificationSettings(deps: Deps, projectId: string) {
       const report = await deps.getTaskUpdates.execute(projectId, days)
       if (mine === seq) preview.value = report
     } catch (e) {
-      if (mine === seq) previewError.value = message(e, 'Não foi possível consultar as atividades.')
+      if (mine === seq) previewError.value = message(e, tl('Não foi possível consultar as atividades.'))
     } finally {
       if (mine === seq) previewLoading.value = false
     }
@@ -114,7 +115,7 @@ export function useProjectNotificationSettings(deps: Deps, projectId: string) {
     try {
       sendResult.value = await deps.sendTaskUpdateReminder.execute(projectId)
     } catch (e) {
-      sendError.value = message(e, 'Não foi possível enviar o lembrete.')
+      sendError.value = message(e, tl('Não foi possível enviar o lembrete.'))
     } finally {
       sending.value = false
     }

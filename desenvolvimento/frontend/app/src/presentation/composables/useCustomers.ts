@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import type { Customer } from '@/domain/customers/Customer'
 import type { CustomerData } from '@/domain/customers/CustomerRepository'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type CustomerUseCases = Pick<
   Container,
@@ -19,7 +20,7 @@ export function useCustomers(useCases: CustomerUseCases) {
     try {
       return await action()
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Erro inesperado.'
+      error.value = e instanceof Error ? e.message : tl('Erro inesperado.')
       return undefined
     } finally {
       loading.value = false

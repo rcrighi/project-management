@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed } from 'vue'
 import { formatBR } from '@/domain/schedules/dates'
 import {
@@ -7,6 +8,7 @@ import {
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
 import { finishVariance, formatVariance } from '@/domain/schedules/Baseline'
 import { formatDuration } from '@/domain/schedules/ScheduleRules'
+const { tr, trn } = useI18n()
 
 const props = defineProps<{ tasks: ScheduleTask[]; timeline: Timeline; selectedId: string | null; today: string; showBaseline?: boolean; showCritical?: boolean; calendarLabel?: (t: ScheduleTask) => string }>()
 const emit = defineEmits<{ select: [id: string]; open: [id: string] }>()
@@ -39,13 +41,13 @@ const links = computed(() => {
 const center = (t: ScheduleTask) => bars.value.get(t.id)!.x + props.timeline.pixelsPerDay / 2
 
 const tip = (t: ScheduleTask) => {
-  let text = `${t.name}\nInício: ${formatBR(t.start)}  Término: ${formatBR(t.finish)}\nDuração: ${formatDuration(t.durationDays)}  Concluído: ${t.percentComplete}%`
+  let text = tr('ganttChart.nameNinicioNTerminoN2', { name: t.name, n: formatBR(t.start), n2: formatBR(t.finish), n3: formatDuration(t.durationDays), percentComplete: t.percentComplete })
   if (props.showBaseline && t.baselineStart && t.baselineFinish) {
-    text += `\nBaseline: ${formatBR(t.baselineStart)} – ${formatBR(t.baselineFinish)}  (término ${formatVariance(finishVariance(t))})`
+    text += tr('ganttChart.nbaselineNN2TerminoN3', { n: formatBR(t.baselineStart), n2: formatBR(t.baselineFinish), n3: formatVariance(finishVariance(t)) })
   }
   const calendar = props.calendarLabel?.(t)
   if (calendar) text += `\n${calendar}`
-  if (props.showCritical) text += t.isCritical ? '\nCaminho crítico: sem folga' : `\nFolga: ${t.slackDays} ${t.slackDays === 1 ? 'dia útil' : 'dias úteis'}`
+  if (props.showCritical) text += t.isCritical ? `\n${tr('ganttChart.criticalNoSlack')}` : `\n${tr('ganttChart.slack', { days: trn('common.workdays', t.slackDays) })}`
   return text
 }
 </script>
@@ -61,7 +63,7 @@ const tip = (t: ScheduleTask) => {
       </div>
     </div>
 
-    <svg class="gantt-body" :width="timeline.width" :height="height" role="img" aria-label="Gráfico de Gantt">
+    <svg class="gantt-body" :width="timeline.width" :height="height" role="img" :aria-label="tr('ganttChart.graficoDeGantt')">
       <defs>
         <linearGradient id="gantt-bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c79ad3" /><stop offset="100%" stop-color="#a672b3" /></linearGradient>
         <linearGradient id="gantt-done-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8a52a3" /><stop offset="100%" stop-color="#5a2f66" /></linearGradient>

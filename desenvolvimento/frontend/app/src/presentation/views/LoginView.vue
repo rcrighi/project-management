@@ -6,7 +6,10 @@ import logo from '../assets/logo.png'
 import background from '../assets/plano-fundo.jpg'
 import { useLogin } from '../composables/useLogin'
 import { usePublicSettings } from '../composables/usePublicSettings'
+import PreferencesMenu from '../components/PreferencesMenu.vue'
+import { useI18n } from '../i18n'
 
+const { tr } = useI18n()
 const router = useRouter()
 const { loading, error, info, submit, restoreEndpoint } = useLogin(container)
 const { settings: publicSettings } = usePublicSettings(container)
@@ -24,6 +27,7 @@ async function onSubmit() {
 
 <template>
   <div class="auth-page" :style="{ backgroundImage: `url(&quot;${bgImage}&quot;)` }">
+    <PreferencesMenu variant="floating" />
     <form class="auth-card" novalidate data-test="login-form" @submit.prevent="onSubmit">
       <div class="brand-row">
         <img class="kronyx-logo" :src="logo" alt="Kronyx — Automate | Augment | Accelerate" />
@@ -35,37 +39,37 @@ async function onSubmit() {
 
       <template v-if="showPassword">
         <div class="form-group">
-          <label for="login" class="form-label">Login:</label>
+          <label for="login" class="form-label">{{ tr('login.login') }}</label>
           <input id="login" v-model="login" data-test="login" type="text" class="form-control" autocomplete="username" :disabled="loading" />
         </div>
         <div class="form-group">
-          <label for="senha" class="form-label">Senha:</label>
+          <label for="senha" class="form-label">{{ tr('login.password') }}</label>
           <input id="senha" v-model="password" data-test="password" type="password" class="form-control" autocomplete="current-password" :disabled="loading" />
         </div>
 
         <button type="submit" class="btn-brand" data-test="submit" :disabled="loading">
-          {{ loading ? 'Autenticando...' : 'Efetuar login' }}
+          {{ loading ? tr('login.authenticating') : tr('login.submit') }}
         </button>
         <div class="forgot-row">
-          <a href="#" class="link-light" data-test="forgot" @click.prevent>Esqueci minha senha</a>
+          <a href="#" class="link-light" data-test="forgot" @click.prevent>{{ tr('login.forgot') }}</a>
         </div>
 
       </template>
 
-      <div v-if="showPassword && showSso" class="auth-divider"><span>ou</span></div>
+      <div v-if="showPassword && showSso" class="auth-divider"><span>{{ tr('login.or') }}</span></div>
 
       <div v-if="showSso" class="sso-block" data-test="sso-block">
-        <button v-for="p in publicSettings.ssoProviders" :key="p.id" type="button" class="btn-brand btn-brand--sso" data-test="sso-button" @click="ssoNotice = `O login via ${p.name} ainda não está disponível nesta versão.`">
-          Entrar com {{ p.name }}
+        <button v-for="p in publicSettings.ssoProviders" :key="p.id" type="button" class="btn-brand btn-brand--sso" data-test="sso-button" @click="ssoNotice = tr('login.ssoUnavailable', { name: p.name })">
+          {{ tr('login.ssoWith', { name: p.name }) }}
         </button>
-        <p v-if="!publicSettings.ssoProviders.length" class="auth-status">Nenhum provedor de SSO ativo.</p>
+        <p v-if="!publicSettings.ssoProviders.length" class="auth-status">{{ tr('login.noSso') }}</p>
         <p v-if="ssoNotice" class="auth-status" data-test="sso-notice">{{ ssoNotice }}</p>
       </div>
 
       <div class="versao-block">
-        <span class="versao">Versão: 1.0.0</span>
+        <span class="versao">{{ tr('shell.version', { v: '1.0.0' }) }}</span>
         <a href="#" class="link-restaurar" data-test="restore" @click.prevent="restoreEndpoint">
-          Problemas para conectar? Restaurar endpoint padrão
+          {{ tr('login.restore') }}
         </a>
       </div>
     </form>

@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { reactive, watch } from 'vue'
 import { DEFAULT_WORK_DAYS, WEEKDAY_NAMES, WEEKDAY_SHORT, type ProjectCalendar } from '@/domain/calendars/ProjectCalendar'
 import type { BaseCalendarInput } from '@/domain/calendars/ProjectCalendar'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; calendar: ProjectCalendar | null; error?: string; saving?: boolean }>()
 const emit = defineEmits<{ close: []; save: [input: BaseCalendarInput] }>()
@@ -27,31 +29,31 @@ const submit = () => emit('save', { name: form.name, workDays: [...form.workDays
   <Teleport to="body">
     <div v-if="open" class="bc-backdrop" data-test="base-modal" @click.self="emit('close')">
       <form class="bc" novalidate @submit.prevent="submit">
-        <button type="button" class="bc-x" aria-label="Fechar" @click="emit('close')">
+        <button type="button" class="bc-x" :aria-label="tr('common.fechar')" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="bc-hero">
-          <span class="bc-title">{{ calendar ? 'Editar calendário base' : 'Novo calendário base' }}</span>
-          <p class="bc-subtitle">Define a semana útil e os feriados que os calendários individuais seguem.</p>
+          <span class="bc-title">{{ calendar ? tl('Editar calendário base') : tl('Novo calendário base') }}</span>
+          <p class="bc-subtitle">{{ tr('baseCalendarModal.defineASemanaUtilE') }}</p>
         </div>
         <div class="bc-body">
-          <FormField label="Nome" required>
-            <input v-model="form.name" class="app-field-input" type="text" maxlength="100" placeholder="ex.: Calendário São Paulo" data-test="base-name" />
+          <FormField :label="tr('common.nome')" required>
+            <input v-model="form.name" class="app-field-input" type="text" maxlength="100" :placeholder="tr('baseCalendarModal.exCalendarioSaoPaulo')" data-test="base-name" />
           </FormField>
-          <FormField label="Dias úteis da semana">
+          <FormField :label="tr('baseCalendarModal.diasUteisDaSemana')">
             <div class="bc-days">
               <button v-for="(d, i) in WEEKDAY_SHORT" :key="d" type="button" class="bc-day" :class="{ 'is-on': form.workDays.includes(i) }" :aria-pressed="form.workDays.includes(i)" :title="WEEKDAY_NAMES[i]" :data-test="`base-day-${i}`" @click="toggle(i)">{{ d }}</button>
             </div>
           </FormField>
           <label class="bc-check">
             <input v-model="form.isDefault" type="checkbox" :disabled="calendar?.isDefault" data-test="base-default" />
-            <span>Usar como calendário padrão do projeto <small>(seguido por quem não escolher outro)</small></span>
+            <span>{{ tr('baseCalendarModal.usarComoCalendarioPadraoDo') }} <small>{{ tr('baseCalendarModal.seguidoPorQuemNaoEscolher') }}</small></span>
           </label>
           <p v-if="error" class="bc-erro" role="alert" data-test="base-error">{{ error }}</p>
         </div>
         <div class="bc-footer">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="base-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="base-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </div>
       </form>
     </div>

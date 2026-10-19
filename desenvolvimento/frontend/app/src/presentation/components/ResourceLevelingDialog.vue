@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { formatCurrency } from '@/domain/resources/Resource'
 import type { LevelingReport, PersonLoad, Suggestion } from '@/domain/resources/ResourceLeveling'
 import { formatBR } from '@/domain/schedules/dates'
+const { tr, trn, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; report: LevelingReport; projectName: string; busy: boolean; error: string }>()
 const emit = defineEmits<{ close: []; apply: [suggestions: Suggestion[]] }>()
@@ -17,11 +19,11 @@ const projectedOver = computed(() => props.report.projected.filter((p) => p.isOv
 
 const weekLabel = (w: string) => `${w.slice(8, 10)}/${w.slice(5, 7)}`
 const level = (peak: number) => (peak === 0 ? 'none' : peak <= 100 ? 'ok' : peak <= 150 ? 'warn' : 'bad')
-const days = (n: number) => `${n} ${n === 1 ? 'dia útil' : 'dias úteis'}`
+const days = (n: number) => trn('common.workdays', n)
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
 const cost = (n: number) => `${n > 0 ? '+' : ''}${formatCurrency(n)}`
 const cellTitle = (p: PersonLoad, c: { week: string; peak: number; overDays: number }) =>
-  c.peak ? `${p.name} · semana de ${weekLabel(c.week)} · pico de ${c.peak}%${c.overDays ? ` · ${days(c.overDays)} acima da capacidade` : ''}` : `${p.name} · semana de ${weekLabel(c.week)} · livre`
+  c.peak ? tr('resourceLeveling.cellPeak', { name: p.name, week: weekLabel(c.week), peak: c.peak }) + (c.overDays ? tr('resourceLeveling.cellOver', { days: days(c.overDays) }) : '') : tr('resourceLevelingDialog.nameSemanaDeNLivre', { name: p.name, n: weekLabel(c.week) })
 
 function onKey(e: KeyboardEvent) { if (e.key === 'Escape') emit('close') }
 watch(() => props.open, (o) => {
@@ -34,55 +36,55 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 <template>
   <Teleport to="body">
     <div v-if="open" class="lv-backdrop" data-test="leveling-dialog" @click.self="emit('close')">
-      <div class="lv" role="dialog" aria-modal="true" aria-label="Nivelamento de recursos">
+      <div class="lv" role="dialog" aria-modal="true" :aria-label="tr('resourceLevelingDialog.nivelamentoDeRecursos')">
         <header class="lv-head">
           <div>
-            <p class="lv-eyebrow">Nivelamento de recursos</p>
+            <p class="lv-eyebrow">{{ tr('resourceLevelingDialog.nivelamentoDeRecursos') }}</p>
             <h2>{{ projectName }}</h2>
-            <p class="lv-sub">Cada pessoa citada numa tarefa ocupa 100% do dia durante a tarefa. Acima disso — duas tarefas ao mesmo tempo, por exemplo — ela está sobrecarregada.</p>
+            <p class="lv-sub">{{ tr('resourceLevelingDialog.cadaPessoaCitadaNumaTarefa') }}</p>
           </div>
-          <button type="button" class="lv-x" aria-label="Fechar" data-test="leveling-close" @click="emit('close')">
+          <button type="button" class="lv-x" :aria-label="tr('common.fechar')" data-test="leveling-close" @click="emit('close')">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
           </button>
           <dl class="lv-kpis">
-            <div class="kpi" :class="{ 'is-bad': hasConflict }"><dt>Pessoas sobrecarregadas</dt><dd data-test="kpi-overloaded">{{ overloaded.length }}<small> / {{ report.current.length }}</small></dd></div>
-            <div class="kpi"><dt>Pico de alocação</dt><dd data-test="kpi-peak">{{ report.peak }}%</dd></div>
-            <div class="kpi"><dt>Dias úteis em sobrecarga</dt><dd data-test="kpi-days">{{ report.totalOverDays }}</dd></div>
-            <div class="kpi"><dt>Tarefas em conflito</dt><dd data-test="kpi-tasks">{{ report.tasksInConflict }}</dd></div>
+            <div class="kpi" :class="{ 'is-bad': hasConflict }"><dt>{{ tr('resourceLevelingDialog.pessoasSobrecarregadas') }}</dt><dd data-test="kpi-overloaded">{{ overloaded.length }}<small> / {{ report.current.length }}</small></dd></div>
+            <div class="kpi"><dt>{{ tr('resourceLevelingDialog.picoDeAlocacao') }}</dt><dd data-test="kpi-peak">{{ report.peak }}%</dd></div>
+            <div class="kpi"><dt>{{ tr('resourceLevelingDialog.diasUteisEmSobrecarga') }}</dt><dd data-test="kpi-days">{{ report.totalOverDays }}</dd></div>
+            <div class="kpi"><dt>{{ tr('resourceLevelingDialog.tarefasEmConflito') }}</dt><dd data-test="kpi-tasks">{{ report.tasksInConflict }}</dd></div>
           </dl>
         </header>
 
         <div class="lv-bar">
-          <div class="seg" role="group" aria-label="Situação exibida no mapa de carga">
-            <button type="button" class="seg-btn" :class="{ 'is-on': view === 'current' }" data-test="view-current" @click="view = 'current'">Situação atual</button>
-            <button type="button" class="seg-btn" :class="{ 'is-on': view === 'projected' }" :disabled="!report.suggestions.length" data-test="view-projected" @click="view = 'projected'">Após redistribuição</button>
+          <div class="seg" role="group" :aria-label="tr('resourceLevelingDialog.situacaoExibidaNoMapaDe')">
+            <button type="button" class="seg-btn" :class="{ 'is-on': view === 'current' }" data-test="view-current" @click="view = 'current'">{{ tr('resourceLevelingDialog.situacaoAtual') }}</button>
+            <button type="button" class="seg-btn" :class="{ 'is-on': view === 'projected' }" :disabled="!report.suggestions.length" data-test="view-projected" @click="view = 'projected'">{{ tr('resourceLevelingDialog.aposRedistribuicao') }}</button>
           </div>
           <span class="legend" aria-hidden="true">
-            <i class="sw sw--none" />livre <i class="sw sw--ok" />até 100% <i class="sw sw--warn" />até 150% <i class="sw sw--bad" />acima
+            <i class="sw sw--none" />{{ tr('resourceLevelingDialog.livre') }} <i class="sw sw--ok" />{{ tr('resourceLevelingDialog.ate100') }} <i class="sw sw--warn" />{{ tr('resourceLevelingDialog.ate150') }} <i class="sw sw--bad" />{{ tr('resourceLevelingDialog.acima') }}
           </span>
           <span class="lv-grow" />
           <button v-if="report.suggestions.length" type="button" class="lv-apply" :disabled="busy" data-test="apply-all" @click="emit('apply', report.suggestions)">
-            {{ busy ? 'Aplicando...' : `Aplicar todas (${report.suggestions.length})` }}
+            {{ busy ? tl('Aplicando...') : tr('resourceLevelingDialog.aplicarTodasLength', { length: report.suggestions.length }) }}
           </button>
         </div>
 
         <div class="lv-body">
           <p v-if="error" class="lv-err" role="alert" data-test="leveling-error">{{ error }}</p>
-          <p v-if="!report.weeks.length" class="lv-empty" data-test="leveling-empty">Vincule recursos às tarefas do cronograma para analisar a carga de trabalho.</p>
+          <p v-if="!report.weeks.length" class="lv-empty" data-test="leveling-empty">{{ tr('resourceLevelingDialog.vinculeRecursosAsTarefasDo') }}</p>
 
           <template v-else>
-            <section class="panel" aria-label="Mapa de carga por semana">
-              <h3>Mapa de carga <small>pico de alocação em cada semana</small></h3>
+            <section class="panel" :aria-label="tr('resourceLevelingDialog.mapaDeCargaPorSemana')">
+              <h3>{{ tr('resourceLevelingDialog.mapaDeCarga') }} <small>{{ tr('resourceLevelingDialog.picoDeAlocacaoEmCada') }}</small></h3>
               <div class="heat-scroll">
                 <table class="heat" data-test="heatmap">
                   <thead>
-                    <tr><th class="who">Pessoa</th><th v-for="w in report.weeks" :key="w" class="wk">{{ weekLabel(w) }}</th></tr>
+                    <tr><th class="who">{{ tr('resourceLevelingDialog.pessoa') }}</th><th v-for="w in report.weeks" :key="w" class="wk">{{ weekLabel(w) }}</th></tr>
                   </thead>
                   <tbody>
                     <tr v-for="p in people" :key="p.key" data-test="heat-row" :class="{ 'is-over': p.isOverloaded }">
                       <th class="who" scope="row">
                         <span class="avatar" :class="{ 'is-over': p.isOverloaded }">{{ initials(p.name) }}</span>
-                        <span class="who-name"><strong>{{ p.name }}</strong><small>{{ p.role || (p.registered ? 'Sem função' : 'Não cadastrado') }}</small></span>
+                        <span class="who-name"><strong>{{ p.name }}</strong><small>{{ p.role || (p.registered ? tl('Sem função') : tl('Não cadastrado')) }}</small></span>
                       </th>
                       <td v-for="c in p.cells" :key="c.week" class="cell">
                         <span class="chip" :class="`chip--${level(c.peak)}`" :title="cellTitle(p, c)">{{ c.peak ? `${c.peak}%` : '' }}</span>
@@ -95,18 +97,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
             <section v-if="!hasConflict" class="ok-card" data-test="no-overload">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-              <div><strong>Ninguém está acima da capacidade.</strong><p>Todas as pessoas têm no máximo uma tarefa por vez no cronograma atual.</p></div>
+              <div><strong>{{ tr('resourceLevelingDialog.ninguemEstaAcimaDaCapacidade') }}</strong><p>{{ tr('resourceLevelingDialog.todasAsPessoasTemNo') }}</p></div>
             </section>
 
-            <section v-else class="people" aria-label="Sobrecargas detectadas">
-              <h3>Sobrecargas detectadas <small>{{ overloaded.length }} {{ overloaded.length === 1 ? 'pessoa' : 'pessoas' }}<template v-if="report.suggestions.length"> · {{ projectedOver === 0 ? 'todas resolvidas com a redistribuição' : `${projectedOver} restante(s) após a redistribuição` }}</template></small></h3>
+            <section v-else class="people" :aria-label="tr('resourceLevelingDialog.sobrecargasDetectadas')">
+              <h3>{{ tr('resourceLevelingDialog.sobrecargasDetectadas') }} <small>{{ overloaded.length }} {{ overloaded.length === 1 ? 'pessoa' : 'pessoas' }}<template v-if="report.suggestions.length"> · {{ projectedOver === 0 ? tl('todas resolvidas com a redistribuição') : tr('resourceLevelingDialog.projectedoverRestanteSAposA', { projectedOver }) }}</template></small></h3>
 
               <article v-for="p in overloaded" :key="p.key" class="card" data-test="overload-card">
                 <header class="card-head">
                   <span class="avatar is-over">{{ initials(p.name) }}</span>
-                  <div class="card-who"><strong>{{ p.name }}</strong><small>{{ p.role || (p.registered ? 'Sem função' : 'Não cadastrado') }}</small></div>
-                  <span class="badge badge--bad" data-test="person-peak">Pico {{ p.peak }}%</span>
-                  <span class="badge">{{ days(p.overDays) }} acima</span>
+                  <div class="card-who"><strong>{{ p.name }}</strong><small>{{ p.role || (p.registered ? tl('Sem função') : tl('Não cadastrado')) }}</small></div>
+                  <span class="badge badge--bad" data-test="person-peak">{{ tr('resourceLevelingDialog.picoPeak', { peak: p.peak }) }}</span>
+                  <span class="badge">{{ tr('resourceLevelingDialog.nAcima', { n: days(p.overDays) }) }}</span>
                 </header>
                 <ul class="periods">
                   <li v-for="per in p.periods" :key="per.start" data-test="period">{{ formatBR(per.start) }}<template v-if="per.finish !== per.start"> → {{ formatBR(per.finish) }}</template> · {{ per.peak }}%</li>
@@ -122,19 +124,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                         <span class="who-tag who-tag--to" data-test="suggestion-to">{{ s.to }}</span>
                       </span>
                       <span class="sug-info">
-                        {{ formatBR(s.start) }} → {{ formatBR(s.finish) }} · {{ days(s.workdays) }} · alivia {{ days(s.relievedDays) }} de sobrecarga
-                        <template v-if="s.toRole"> · {{ s.toRole }}<b v-if="s.sameRole"> (mesma função)</b></template>
-                        · {{ s.to }} fica com {{ s.targetPeakAfter }}%
-                        <template v-if="Math.abs(s.costDelta) >= 0.5"> · custo {{ cost(s.costDelta) }}</template>
+                        {{ tr('resourceLevelingDialog.nN2N3AliviaN4', { n: formatBR(s.start), n2: formatBR(s.finish), n3: days(s.workdays), n4: days(s.relievedDays) }) }}
+                        <template v-if="s.toRole"> · {{ s.toRole }}<b v-if="s.sameRole"> {{ tr('resourceLevelingDialog.mesmaFuncao') }}</b></template>
+                        {{ tr('resourceLevelingDialog.toFicaComTargetpeakafter', { to: s.to, targetPeakAfter: s.targetPeakAfter }) }}
+                        <template v-if="Math.abs(s.costDelta) >= 0.5"> {{ tr('resourceLevelingDialog.custoN', { n: cost(s.costDelta) }) }}</template>
                       </span>
                     </div>
-                    <button type="button" class="lv-btn" :disabled="busy" data-test="apply-one" @click="emit('apply', [s])">Aplicar</button>
+                    <button type="button" class="lv-btn" :disabled="busy" data-test="apply-one" @click="emit('apply', [s])">{{ tr('resourceLevelingDialog.aplicar') }}</button>
                   </li>
                 </ul>
 
                 <p v-if="unresolvedOf(p.key)" class="warn" data-test="unresolved">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4" /><path d="M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
-                  <span>Sem recurso livre para absorver {{ days(unresolvedOf(p.key)!.remainingDays) }} de sobrecarga. Cadastre outro recurso ou reprograme tarefas no cronograma.</span>
+                  <span>{{ tr('resourceLevelingDialog.semRecursoLivreParaAbsorver', { n: days(unresolvedOf(p.key)!.remainingDays) }) }}</span>
                 </p>
               </article>
             </section>
@@ -198,11 +200,11 @@ h3 small { margin-left: 0.5rem; font-size: var(--fs-xs); font-weight: 600; color
 .avatar.is-over { background: linear-gradient(135deg, #ee7b6f, #c9473f); }
 .chip { display: grid; place-items: center; height: 2rem; font-size: 0.68rem; font-weight: 800; border-radius: 6px; }
 .chip--none { background: var(--c-surface-3); }
-.chip--ok { color: #2f6b45; background: #b9d4be; }
+.chip--ok { color: var(--t-ok-fg); background: #b9d4be; }
 .chip--warn { color: #6b4300; background: #f2c27b; }
 .chip--bad { color: #fff; background: var(--c-danger-solid); }
 
-.ok-card { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.2rem; color: #2f6b45; background: var(--c-success-bg); border-radius: var(--radius-lg); }
+.ok-card { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.2rem; color: var(--t-ok-fg); background: var(--c-success-bg); border-radius: var(--radius-lg); }
 .ok-card p { margin: 0.1rem 0 0; font-size: var(--fs-sm); }
 
 .card { display: grid; gap: 0.7rem; margin-bottom: 0.8rem; padding: 1rem; background: linear-gradient(180deg, #fff, #fff8f7); border: 1px solid var(--c-border); border-left: 5px solid var(--c-danger-solid); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
@@ -211,7 +213,7 @@ h3 small { margin-left: 0.5rem; font-size: var(--fs-xs); font-weight: 600; color
 .badge { padding: 0.15rem 0.6rem; font-size: var(--fs-xs); font-weight: 700; color: var(--c-text-muted); background: var(--c-surface-3); border-radius: var(--radius-pill); }
 .badge--bad { color: #fff; background: var(--c-danger-solid); }
 .periods { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.periods li { padding: 0.15rem 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: #9b1c17; background: var(--c-danger-bg); border-radius: var(--radius-pill); }
+.periods li { padding: 0.15rem 0.6rem; font-size: var(--fs-xs); font-weight: 600; color: var(--t-bad-fg); background: var(--c-danger-bg); border-radius: var(--radius-pill); }
 
 .sugs { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .sug { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.7rem 0.9rem; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius-md); }
@@ -220,13 +222,13 @@ h3 small { margin-left: 0.5rem; font-size: var(--fs-xs); font-weight: 600; color
 .sug-main strong { color: var(--c-ink); }
 .sug-id { font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-faint); }
 .move { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--c-text-faint); }
-.who-tag { padding: 0.1rem 0.65rem; font-size: var(--fs-sm); font-weight: 700; color: #9b1c17; background: var(--c-danger-bg); border-radius: var(--radius-pill); }
-.who-tag--to { color: #2f6b45; background: var(--c-success-bg); }
+.who-tag { padding: 0.1rem 0.65rem; font-size: var(--fs-sm); font-weight: 700; color: var(--t-bad-fg); background: var(--c-danger-bg); border-radius: var(--radius-pill); }
+.who-tag--to { color: var(--t-ok-fg); background: var(--c-success-bg); }
 .sug-info { font-size: var(--fs-xs); color: var(--c-text-muted); }
 .sug-info b { color: var(--c-success); }
-.lv-btn { padding: 0.4rem 1rem; font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary); cursor: pointer; background: #fff; border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); }
+.lv-btn { padding: 0.4rem 1rem; font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--c-primary); cursor: pointer; background: var(--c-surface); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); }
 .lv-btn:hover:not(:disabled) { color: #fff; background: var(--c-primary); border-color: var(--c-primary); }
-.warn { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--fs-sm); color: #8a5a00; background: #fbf0e2; border-radius: var(--radius-md); }
+.warn { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; padding: 0.6rem 0.8rem; font-size: var(--fs-sm); color: var(--t-warn-fg); background: var(--t-warn-bg); border-radius: var(--radius-md); }
 .warn svg { flex: none; margin-top: 0.1rem; }
 
 .seg-btn:focus-visible, .lv-apply:focus-visible, .lv-btn:focus-visible, .lv-x:focus-visible { outline: none; box-shadow: var(--ring); }

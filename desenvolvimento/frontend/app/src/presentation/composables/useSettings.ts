@@ -4,6 +4,7 @@ import type {
 } from '@/domain/settings/Settings'
 import type { Container } from '@/infrastructure/di/container'
 import { useAppIdentity } from './useAppIdentity'
+import { translate as tr, translateLiteral as tl } from '../i18n'
 
 type SettingsDeps = Pick<
   Container,
@@ -29,7 +30,7 @@ export function useSettings(deps: SettingsDeps) {
       settings.value = await deps.getSettings.execute()
       setAppName(settings.value.general.appName)
     } catch (e) {
-      loadError.value = message(e, 'Não foi possível carregar as configurações do sistema.')
+      loadError.value = message(e, tl('Não foi possível carregar as configurações do sistema.'))
     } finally {
       loading.value = false
     }
@@ -53,39 +54,39 @@ export function useSettings(deps: SettingsDeps) {
   }
 
   const saveGeneral = (data: GeneralSettings) =>
-    save('general', 'As configurações gerais foram salvas.', 'Não foi possível salvar as configurações gerais.', async () => {
+    save('general', tl('As configurações gerais foram salvas.'), tl('Não foi possível salvar as configurações gerais.'), async () => {
       const saved = await deps.updateGeneralSettings.execute(data)
       if (settings.value) settings.value.general = saved
       setAppName(saved.appName)
     })
 
   const saveLoginType = (loginType: LoginType) =>
-    save('loginType', 'O tipo de login foi salvo.', 'Não foi possível salvar o tipo de login.', async () => {
+    save('loginType', tl('O tipo de login foi salvo.'), tl('Não foi possível salvar o tipo de login.'), async () => {
       await deps.updateLoginSettings.execute(loginType, settings.value?.login.backgroundImageUrl ?? null)
       if (settings.value) settings.value.login.loginType = loginType
     })
 
   const saveBackground = (loginType: LoginType, imageUrl: string | null) =>
-    save('background', 'A imagem de fundo do login foi salva.', 'Não foi possível salvar a imagem de fundo.', async () => {
+    save('background', tl('A imagem de fundo do login foi salva.'), tl('Não foi possível salvar a imagem de fundo.'), async () => {
       await deps.updateLoginSettings.execute(loginType, imageUrl)
       if (settings.value) settings.value.login.backgroundImageUrl = imageUrl?.trim() || null
     })
 
   const saveSecurity = (data: SecuritySettings) =>
-    save('security', 'As regras de segurança foram salvas.', 'Não foi possível salvar as regras de segurança.', async () => {
+    save('security', tl('As regras de segurança foram salvas.'), tl('Não foi possível salvar as regras de segurança.'), async () => {
       const saved = await deps.updateSecuritySettings.execute(data)
       if (settings.value) settings.value.login.security = saved
     })
 
   /** `id` nulo cria um novo provedor; caso contrário, atualiza. A lista é recarregada em seguida. */
   const saveProvider = (id: string | null, data: SsoProviderInput) =>
-    save('provider', `O provedor de SSO "${data.name.trim()}" foi ${id ? 'atualizado' : 'cadastrado'}.`, 'Não foi possível salvar o provedor de SSO.', async () => {
+    save('provider', tr(id ? 'settings.ssoUpdatedMsg' : 'settings.ssoCreatedMsg', { name: data.name.trim() }), tl('Não foi possível salvar o provedor de SSO.'), async () => {
       await deps.saveSsoProvider.execute(id, data)
       await reloadSilently()
     })
 
   const removeProvider = (id: string) =>
-    save('provider', 'O provedor de SSO foi excluído.', 'Não foi possível excluir o provedor de SSO.', async () => {
+    save('provider', tl('O provedor de SSO foi excluído.'), tl('Não foi possível excluir o provedor de SSO.'), async () => {
       await deps.deleteSsoProvider.execute(id)
       await reloadSilently()
     })

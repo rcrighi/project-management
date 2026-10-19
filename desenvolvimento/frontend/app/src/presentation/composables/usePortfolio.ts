@@ -2,6 +2,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import { todayISO } from '@/domain/schedules/dates'
 import { emptyPortfolio } from '@/domain/dashboard/PortfolioOverview'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 const AUTO_REFRESH_MS = 60_000
 
@@ -22,7 +23,7 @@ export function usePortfolio(deps: Pick<Container, 'getPortfolioOverview'>) {
       updatedAt.value = new Date()
       loaded.value = true
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Não foi possível carregar o portfólio.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível carregar o portfólio.')
     } finally {
       loading.value = false
     }

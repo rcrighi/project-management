@@ -1,5 +1,6 @@
 import { DomainError } from '../shared/DomainError'
 import type { AiProvider } from './AiAccount'
+import { L, LF, localized } from '../shared/Localization'
 
 export type AssistantAction = 'CreateSchedule' | 'ReviewSchedule' | 'AnalyzeDelays' | 'ProcessInsights' | 'CorrectiveActions' | 'ExecutiveSummary' | 'Ask' | 'FinancialAnalysis' | 'CostReduction' | 'ProfitMaximization' | 'FinancialScenarios' | 'CodeReview' | 'ArchitectureAnalysis' | 'SecurityReview' | 'TechnicalDebt' | 'RepositoryHealth' | 'DependenciesAnalysis' | 'TestsAndPipeline' | 'TechnicalOnboarding'
 
@@ -21,7 +22,7 @@ export interface AssistantActionInfo {
   repositories?: boolean
 }
 
-export const ASSISTANT_ACTIONS: AssistantActionInfo[] = [
+export const ASSISTANT_ACTIONS: AssistantActionInfo[] = localized([
   {
     id: 'CreateSchedule', group: 'management', title: 'Criar cronograma', description: 'Gera fases, tarefas, durações e dependências a partir do escopo. Você revisa e cria no projeto.',
     icon: ['M3 5h8', 'M7 12h10', 'M13 19h8', 'M3 3v18'], color: '#6e3f75', project: 'none', input: 'required',
@@ -117,13 +118,13 @@ export const ASSISTANT_ACTIONS: AssistantActionInfo[] = [
     icon: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20', 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'], color: '#e05a2b', project: 'required', input: 'optional', repositories: true,
     inputLabel: 'Perfil de quem vai ler (opcional)', inputPlaceholder: 'Ex.: desenvolvedor pleno que não conhece .NET, ou analista de QA…', runLabel: 'Gerar guia',
   },
-]
+])
 
-export const ACTION_GROUPS = [
+export const ACTION_GROUPS = localized([
   { id: 'management' as const, title: 'Gestão do projeto' },
   { id: 'financial' as const, title: 'Financeiro' },
   { id: 'technical' as const, title: 'Análise técnica dos repositórios' },
-]
+])
 
 export const actionInfo = (id: AssistantAction): AssistantActionInfo => ASSISTANT_ACTIONS.find((a) => a.id === id)!
 
@@ -157,10 +158,10 @@ export interface AssistantRunInput {
 export type ReviewSeverity = 'Low' | 'Medium' | 'High'
 export type AdjustmentType = 'ChangeDuration' | 'ChangeStart' | 'AssignResource' | 'AddDependency' | 'RemoveDependency' | 'AddTask'
 
-export const ADJUSTMENT_LABELS: Record<AdjustmentType, string> = {
+export const ADJUSTMENT_LABELS: Record<AdjustmentType, string> = localized({
   ChangeDuration: 'Duração', ChangeStart: 'Início', AssignResource: 'Responsável', AddDependency: 'Nova dependência', RemoveDependency: 'Remover dependência', AddTask: 'Nova tarefa',
-}
-export const SEVERITY_LABELS: Record<ReviewSeverity, string> = { Low: 'Baixo', Medium: 'Médio', High: 'Alto' }
+})
+export const SEVERITY_LABELS: Record<ReviewSeverity, string> = localized({ Low: 'Baixo', Medium: 'Médio', High: 'Alto' })
 export const SEVERITY_COLORS: Record<ReviewSeverity, string> = { Low: '#2e9e6b', Medium: '#e8a013', High: '#c9302c' }
 
 export interface ScheduleRisk {
@@ -261,12 +262,12 @@ export const MAX_ASSISTANT_INPUT = 20000
 export function validateAssistantRun(input: AssistantRunInput): AssistantRunInput {
   const info = actionInfo(input.action)
   const text = (input.input ?? '').trim()
-  if (!input.accountId) throw new DomainError('Escolha a conta de IA.')
-  if (!(input.model ?? '').trim()) throw new DomainError('Escolha o modelo.')
-  if (info.project === 'required' && !input.projectId) throw new DomainError('Escolha o projeto.')
-  if (info.input === 'required' && !text) throw new DomainError(`Preencha: ${info.inputLabel.toLowerCase()}.`)
-  if (input.action === 'CreateSchedule' && text.length < 20) throw new DomainError('Descreva o escopo com mais detalhes (algumas frases) para gerar um bom cronograma.')
-  if (text.length > MAX_ASSISTANT_INPUT) throw new DomainError(`O texto deve ter no máximo ${MAX_ASSISTANT_INPUT} caracteres.`)
+  if (!input.accountId) throw new DomainError(L('Escolha a conta de IA.'))
+  if (!(input.model ?? '').trim()) throw new DomainError(L('Escolha o modelo.'))
+  if (info.project === 'required' && !input.projectId) throw new DomainError(L('Escolha o projeto.'))
+  if (info.input === 'required' && !text) throw new DomainError(LF('Preencha: {campo}.', { campo: info.inputLabel.toLowerCase() }))
+  if (input.action === 'CreateSchedule' && text.length < 20) throw new DomainError(L('Descreva o escopo com mais detalhes (algumas frases) para gerar um bom cronograma.'))
+  if (text.length > MAX_ASSISTANT_INPUT) throw new DomainError(LF('O texto deve ter no máximo {MAX_ASSISTANT_INPUT} caracteres.', { MAX_ASSISTANT_INPUT }))
   return {
     ...input, input: text || null, model: input.model!.trim(), projectId: info.project === 'none' ? null : input.projectId,
     repositoryUrl: info.repositories ? (input.repositoryUrl ?? '').trim() || null : null,

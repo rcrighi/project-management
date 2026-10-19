@@ -8,6 +8,7 @@ import { useImpactActions } from './useImpactActions'
 import type { useSchedule } from './useSchedule'
 import { useTaskComments } from './useTaskComments'
 import { useTaskHistory } from './useTaskHistory'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'listTaskChecklist' | 'addChecklistItem' | 'updateChecklistItem' | 'deleteChecklistItem' | 'listTaskAttachments' | 'addTaskAttachment' | 'updateTaskAttachment' | 'deleteTaskAttachment' | 'downloadTaskAttachment' | 'listTaskComments' | 'addTaskComment' | 'updateTaskComment' | 'deleteTaskComment' | 'listMentionableUsers' | 'getTaskHistory' | 'addTaskImpact' | 'updateTaskImpact' | 'deleteTaskImpact' | 'listImpactReasons' | 'addImpactReason' | 'updateImpactReason' | 'deleteImpactReason'>
 
@@ -58,7 +59,7 @@ export function useTaskDetails(deps: Deps, projectId: string, s: ReturnType<type
       if (ok) close()
       else error.value = s.error.value
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Valor inválido.'
+      error.value = e instanceof Error ? e.message : tl('Valor inválido.')
     }
   }
 

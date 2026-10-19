@@ -1,12 +1,13 @@
 import { DomainError } from '../shared/DomainError'
+import { L, LF, localized } from '../shared/Localization'
 
 export type AttachmentKind = 'Document' | 'Specification' | 'Evidence' | 'Contract' | 'Minutes' | 'Report' | 'Image' | 'Other'
 
 export const ATTACHMENT_KINDS: AttachmentKind[] = ['Document', 'Specification', 'Evidence', 'Contract', 'Minutes', 'Report', 'Image', 'Other']
 
-export const ATTACHMENT_KIND_LABELS: Record<AttachmentKind, string> = {
+export const ATTACHMENT_KIND_LABELS: Record<AttachmentKind, string> = localized({
   Document: 'Documento', Specification: 'Especificação', Evidence: 'Evidência', Contract: 'Contrato', Minutes: 'Ata', Report: 'Relatório', Image: 'Imagem', Other: 'Outro',
-}
+})
 
 export const ATTACHMENT_KIND_COLORS: Record<AttachmentKind, string> = {
   Document: '#3f5fae', Specification: '#6e3f75', Evidence: '#2e7d5c', Contract: '#c9810f', Minutes: '#00828a', Report: '#c65d3b', Image: '#8a2be2', Other: '#6f6962',
@@ -58,19 +59,19 @@ export function suggestKind(fileName: string, contentType: string): AttachmentKi
 }
 
 export function validateFile(file: { name: string; size: number }): void {
-  if (!file.name.trim()) throw new DomainError('Informe o nome do arquivo.')
-  if (file.size === 0) throw new DomainError('O arquivo está vazio.')
-  if (file.size > MAX_ATTACHMENT_BYTES) throw new DomainError(`O arquivo deve ter no máximo ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB (o escolhido tem ${formatSize(file.size)}).`)
+  if (!file.name.trim()) throw new DomainError(L('Informe o nome do arquivo.'))
+  if (file.size === 0) throw new DomainError(L('O arquivo está vazio.'))
+  if (file.size > MAX_ATTACHMENT_BYTES) throw new DomainError(LF('O arquivo deve ter no máximo {n} MB (o escolhido tem {n2}).', { n: MAX_ATTACHMENT_BYTES / 1024 / 1024, n2: formatSize(file.size) }))
 }
 
 export function validateDescription(description: string): string {
   const text = (description ?? '').trim()
-  if (text.length > MAX_ATTACHMENT_DESCRIPTION) throw new DomainError(`A descrição deve ter no máximo ${MAX_ATTACHMENT_DESCRIPTION} caracteres.`)
+  if (text.length > MAX_ATTACHMENT_DESCRIPTION) throw new DomainError(LF('A descrição deve ter no máximo {MAX_ATTACHMENT_DESCRIPTION} caracteres.', { MAX_ATTACHMENT_DESCRIPTION }))
   return text
 }
 
 export function validateAttachment(input: AttachmentInput): AttachmentInput {
-  if (!input.file) throw new DomainError('Escolha um arquivo para anexar.')
+  if (!input.file) throw new DomainError(L('Escolha um arquivo para anexar.'))
   validateFile(input.file)
   return { ...input, description: validateDescription(input.description) }
 }

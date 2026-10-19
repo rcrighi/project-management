@@ -34,14 +34,14 @@ const emit = defineEmits<{ pick: [date: string] }>()
 .cm-cell:focus-visible { outline: none; box-shadow: var(--ring); }
 .cm-cell--out { opacity: 0.38; }
 .cm-cell--off { background: repeating-linear-gradient(135deg, var(--c-surface-2), var(--c-surface-2) 6px, var(--c-surface-3) 6px, var(--c-surface-3) 7px); }
-.cm-cell--holiday { background-color: #fdf3e1; border-color: #f3d9a8; }
+.cm-cell--holiday { background-color: var(--t-warn-bg); border-color: var(--t-warn-bd); }
 .cm-cell--absence { background-color: var(--c-primary-50); border-color: var(--c-primary-200); }
 .cm-cell--today { border-color: var(--c-primary); box-shadow: 0 0 0 2px var(--c-primary); }
 .cm-num { font-size: var(--fs-sm); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-ink); }
 .cm-cell--today .cm-num { display: inline-grid; place-items: center; width: 1.45rem; height: 1.45rem; color: #fff; background: var(--c-primary); border-radius: 50%; }
 .cm-pill { display: block; padding: 1px 6px; overflow: hidden; font-size: 0.68rem; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--radius-pill); }
 .cm-more { font-size: 0.68rem; font-weight: 700; color: var(--c-text-muted); }
-.ev--Holiday { color: #8a5a12; background-color: #f8dfae; }
+.ev--Holiday { color: var(--t-warn-fg); background-color: #f8dfae; }
 .ev--Other { color: #6f5a35; background-color: #ecdfc6; }
 .ev--Vacation { color: #fff; background-color: var(--c-primary); }
 .ev--Leave { color: #fff; background-color: var(--c-danger-solid); }

@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed } from 'vue'
+const { tr } = useI18n()
 
-const props = withDefaults(defineProps<{ value: number; planned?: number | null; color: string; size?: number; label?: string }>(), { size: 168, planned: null, label: 'concluído' })
+const props = withDefaults(defineProps<{ value: number; planned?: number | null; color: string; size?: number; label?: string }>(), { size: 168, planned: null })
 
 const stroke = 14
 const r = computed(() => (props.size - stroke) / 2)
@@ -19,7 +21,7 @@ const marker = computed(() => {
 
 <template>
   <div class="gauge" :style="{ width: `${size}px`, height: `${size}px` }" data-test="gauge">
-    <svg :width="size" :height="size" :viewBox="`0 0 ${size} ${size}`" role="img" :aria-label="`${Math.round(value)}% ${label}${planned !== null ? `, planejado ${Math.round(planned)}%` : ''}`">
+    <svg :width="size" :height="size" :viewBox="`0 0 ${size} ${size}`" role="img" :aria-label="`${Math.round(value)}% ${label ?? tr('gauge.done')}${planned !== null ? `, ${tr('gauge.planned', { pct: Math.round(planned) })}` : ''}`">
       <defs>
         <linearGradient id="gauge-grad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" :stop-color="color" stop-opacity="0.65" />
@@ -35,7 +37,7 @@ const marker = computed(() => {
     </svg>
     <div class="center">
       <strong data-test="gauge-value">{{ Math.round(value) }}<small>%</small></strong>
-      <span>{{ label }}</span>
+      <span>{{ label ?? tr('gauge.done') }}</span>
     </div>
   </div>
 </template>

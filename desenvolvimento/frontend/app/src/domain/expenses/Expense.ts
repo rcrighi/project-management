@@ -1,4 +1,5 @@
 import { DomainError } from '../shared/DomainError'
+import { L, localized } from '../shared/Localization'
 
 /** Capex = investimento (aquisição, implantação); Opex = custo operacional (licenças, hospedagem, suporte). */
 export type ExpenseNature = 'Capex' | 'Opex'
@@ -24,16 +25,16 @@ export const monthlyEquivalent = (total: number, recurrence: ExpenseRecurrence |
 export type ExpenseStatus = 'Planned' | 'Incurred'
 
 export const NATURE_LABELS: Record<ExpenseNature, string> = { Capex: 'Capex', Opex: 'Opex' }
-export const NATURE_HINTS: Record<ExpenseNature, string> = {
+export const NATURE_HINTS: Record<ExpenseNature, string> = localized({
   Capex: 'Investimento: compra de equipamento, implantação, desenvolvimento adquirido.',
   Opex: 'Operacional: licenças, hospedagem, suporte e outros gastos recorrentes.',
-}
-export const BEHAVIOR_LABELS: Record<ExpenseBehavior, string> = { Fixed: 'Fixo', Variable: 'Variável' }
-export const BEHAVIOR_HINTS: Record<ExpenseBehavior, string> = {
+})
+export const BEHAVIOR_LABELS: Record<ExpenseBehavior, string> = localized({ Fixed: 'Fixo', Variable: 'Variável' })
+export const BEHAVIOR_HINTS: Record<ExpenseBehavior, string> = localized({
   Fixed: 'Valor único, que não muda com o uso.',
   Variable: 'Valor unitário × quantidade (muda com o volume).',
-}
-export const STATUS_LABELS: Record<ExpenseStatus, string> = { Planned: 'Previsto', Incurred: 'Realizado' }
+})
+export const STATUS_LABELS: Record<ExpenseStatus, string> = localized({ Planned: 'Previsto', Incurred: 'Realizado' })
 
 export interface ExpenseInput {
   name: string
@@ -94,22 +95,22 @@ export const expenseTotal = (unitValue: number, quantity: number, behavior: Expe
 /** Valida e normaliza o custo antes de enviá-lo à API (fixo sempre tem quantidade 1 e nenhuma unidade). */
 export function validateExpense(input: ExpenseInput): ExpenseInput {
   const name = (input.name ?? '').trim()
-  if (!name) throw new DomainError('A descrição do custo é obrigatória.')
-  if (name.length > 150) throw new DomainError('A descrição deve ter no máximo 150 caracteres.')
-  if (!['Capex', 'Opex'].includes(input.nature)) throw new DomainError('Escolha o tipo do custo: Capex ou Opex.')
-  if (!['Fixed', 'Variable'].includes(input.behavior)) throw new DomainError('Escolha se o custo é fixo ou variável.')
+  if (!name) throw new DomainError(L('A descrição do custo é obrigatória.'))
+  if (name.length > 150) throw new DomainError(L('A descrição deve ter no máximo 150 caracteres.'))
+  if (!['Capex', 'Opex'].includes(input.nature)) throw new DomainError(L('Escolha o tipo do custo: Capex ou Opex.'))
+  if (!['Fixed', 'Variable'].includes(input.behavior)) throw new DomainError(L('Escolha se o custo é fixo ou variável.'))
   const unitValue = Number(input.unitValue)
-  if (!Number.isFinite(unitValue) || unitValue < 0 || unitValue > MAX_EXPENSE_VALUE) throw new DomainError('Informe um valor entre 0 e 1.000.000.000.')
+  if (!Number.isFinite(unitValue) || unitValue < 0 || unitValue > MAX_EXPENSE_VALUE) throw new DomainError(L('Informe um valor entre 0 e 1.000.000.000.'))
   const quantity = input.behavior === 'Fixed' ? 1 : Number(input.quantity)
-  if (!Number.isFinite(quantity) || quantity <= 0 || quantity > MAX_EXPENSE_QUANTITY) throw new DomainError('A quantidade deve ser maior que 0 e no máximo 1.000.000.')
-  if (expenseTotal(unitValue, quantity) > MAX_EXPENSE_VALUE) throw new DomainError('O valor total do custo ultrapassa 1.000.000.000.')
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? '')) throw new DomainError('Informe a data do custo.')
+  if (!Number.isFinite(quantity) || quantity <= 0 || quantity > MAX_EXPENSE_QUANTITY) throw new DomainError(L('A quantidade deve ser maior que 0 e no máximo 1.000.000.'))
+  if (expenseTotal(unitValue, quantity) > MAX_EXPENSE_VALUE) throw new DomainError(L('O valor total do custo ultrapassa 1.000.000.000.'))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date ?? '')) throw new DomainError(L('Informe a data do custo.'))
   const unit = input.behavior === 'Fixed' ? '' : (input.unit ?? '').trim()
-  if (unit.length > 30) throw new DomainError('A unidade deve ter no máximo 30 caracteres.')
+  if (unit.length > 30) throw new DomainError(L('A unidade deve ter no máximo 30 caracteres.'))
   const notes = (input.notes ?? '').trim()
-  if (notes.length > 500) throw new DomainError('As observações devem ter no máximo 500 caracteres.')
+  if (notes.length > 500) throw new DomainError(L('As observações devem ter no máximo 500 caracteres.'))
   const isRecurring = input.behavior === 'Variable' && !!input.isRecurring
-  if (isRecurring && !RECURRENCES.includes(input.recurrence as ExpenseRecurrence)) throw new DomainError('Informe a recorrência do custo: semanal, mensal, trimestral, semestral ou anual.')
+  if (isRecurring && !RECURRENCES.includes(input.recurrence as ExpenseRecurrence)) throw new DomainError(L('Informe a recorrência do custo: semanal, mensal, trimestral, semestral ou anual.'))
   return {
     name, nature: input.nature, behavior: input.behavior, unitValue: Math.round(unitValue * 100) / 100, quantity, unit, date: input.date, status: input.status, notes,
     isRecurring, recurrence: isRecurring ? input.recurrence : null,

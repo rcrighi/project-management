@@ -1,0 +1,35 @@
+/** Catálogo base (idioma de origem). Os demais idiomas caem nele quando faltar uma chave. */
+export const ptBRMessages: Record<string, string> = {
+  'prefs.title': 'Idioma e tema',
+  'prefs.language': 'Idioma',
+  'prefs.theme': 'Tema',
+  'prefs.themeLight': 'Claro',
+  'prefs.themeDark': 'Escuro',
+  'prefs.themeSystem': 'Sistema',
+
+  'nav.home': 'Início',
+  'nav.projects': 'Projetos',
+  'nav.ai': 'IA',
+  'nav.users': 'Usuários',
+  'nav.settings': 'Configurações',
+
+  'shell.openMenu': 'Abrir menu',
+  'shell.logout': 'Sair',
+  'shell.collapse': 'Recolher menu',
+  'shell.expand': 'Expandir menu',
+  'shell.version': 'Versão: {v}',
+  'shell.copyright': 'Copyright © 2026 Kronyx. Todos os direitos reservados.',
+
+  'login.login': 'Login:',
+  'login.password': 'Senha:',
+  'login.submit': 'Efetuar login',
+  'login.authenticating': 'Autenticando...',
+  'login.forgot': 'Esqueci minha senha',
+  'login.or': 'ou',
+  'login.ssoWith': 'Entrar com {name}',
+  'login.ssoUnavailable': 'O login via {name} ainda não está disponível nesta versão.',
+  'login.noSso': 'Nenhum provedor de SSO ativo.',
+  'login.restore': 'Problemas para conectar? Restaurar endpoint padrão',
+  'login.unexpected': 'Erro inesperado.',
+  'login.endpointRestored': 'Endpoint padrão restaurado.',
+}

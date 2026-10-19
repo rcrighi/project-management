@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import type { Resource } from '@/domain/resources/Resource'
 import type { BoardColumnDef } from '@/domain/schedules/Schedule'
 import type { TaskDetails } from '../composables/useTaskDetails'
 import ConfirmDialog from './ConfirmDialog.vue'
 import TaskDialog from './TaskDialog.vue'
+const { tr, tl } = useI18n()
 
 /** Diálogo de cadastro da tarefa com tudo ligado (salvar, estado, excluir, diário, impactos, histórico). */
 const emit = defineEmits<{ 'manage-resources': [] }>()
@@ -23,8 +25,8 @@ defineProps<{ d: TaskDetails; columns: BoardColumnDef[]; saving?: boolean; resou
     @attachment-add="d.attachments.add" @attachment-update="d.attachments.update" @attachment-remove="d.attachments.remove" @attachment-download="d.attachments.download"
   />
   <ConfirmDialog
-    :open="d.confirmDelete.value" :message="`Excluir &quot;${d.task.value?.name}&quot;?`"
-    :detail="d.task.value?.isSummary ? 'As subtarefas também serão excluídas.' : 'A tarefa também sai do cronograma.'"
+    :open="d.confirmDelete.value" :message="tr('taskDetails.excluirQuotNameQuot', { name: d.task.value?.name })"
+    :detail="d.task.value?.isSummary ? tl('As subtarefas também serão excluídas.') : tl('A tarefa também sai do cronograma.')"
     @cancel="d.confirmDelete.value = false" @confirm="d.remove()"
   />
 </template>

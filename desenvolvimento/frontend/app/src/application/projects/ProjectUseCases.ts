@@ -3,6 +3,7 @@ import type { ProjectRepository } from '@/domain/projects/ProjectRepository'
 import { DomainError } from '@/domain/shared/DomainError'
 import { validateShiftDays } from '@/domain/shared/DateShift'
 import { validateGroupName, validateProject } from '@/domain/projects/ProjectRules'
+import { L } from '../../domain/shared/Localization'
 
 export class ListProjects {
   constructor(private readonly repository: ProjectRepository) {}
@@ -31,7 +32,7 @@ export class DuplicateProject {
   constructor(private readonly repository: ProjectRepository) {}
   execute(id: string, name: string | null, shiftDays: number): Promise<Project> {
     const trimmed = name?.trim() ?? ''
-    if (trimmed.length > 200) throw new DomainError('O nome do projeto deve ter no máximo 200 caracteres.')
+    if (trimmed.length > 200) throw new DomainError(L('O nome do projeto deve ter no máximo 200 caracteres.'))
     return this.repository.duplicate(id, trimmed || null, validateShiftDays(shiftDays))
   }
 }

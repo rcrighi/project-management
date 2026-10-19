@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProjectNotificationSettingsPanel from '../components/ProjectNotificationSettingsPanel.vue'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -11,7 +13,7 @@ const projectName = ref('')
 
 /** Como na configuração do sistema: categorias à esquerda, o painel da categoria escolhida à direita. */
 const categories = [
-  { id: 'notifications', label: 'Configuração de notificação', description: 'Avisos por e-mail, tipos de alteração e alertas de prazo deste projeto.' },
+  { id: 'notifications', label: tl('Configuração de notificação'), description: tl('Avisos por e-mail, tipos de alteração e alertas de prazo deste projeto.') },
 ] as const
 type CategoryId = (typeof categories)[number]['id']
 const active = ref<CategoryId>('notifications')
@@ -22,14 +24,14 @@ const current = computed(() => categories.find((c) => c.id === active.value)!)
   <AppShell active-nav="projetos">
     <section class="app-panel cfg" data-test="project-settings">
       <header class="app-panel-header">
-        <button type="button" class="cfg-back" data-test="back" aria-label="Voltar para Projetos" title="Voltar para Projetos" @click="router.push('/projetos')">
+        <button type="button" class="cfg-back" data-test="back" :aria-label="tr('common.voltarParaProjetos')" :title="tr('common.voltarParaProjetos')" @click="router.push('/projetos')">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
         </button>
         <h1 class="app-panel-title">
           <span class="app-panel-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.4 7.4 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.76.66 1.64 1.17 2.6 1.5l.5 2.6h4l.5-2.6a7.4 7.4 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4z" /></svg>
           </span>
-          Configurações do Projeto
+          {{ tr('projectSettings.configuracoesDoProjeto') }}
         </h1>
         <span v-if="projectName" class="cfg-project" data-test="project-name" :title="projectName">{{ projectName }}</span>
       </header>
@@ -37,8 +39,8 @@ const current = computed(() => categories.find((c) => c.id === active.value)!)
       <div class="app-panel-body">
         <div class="cfgsis-layout">
           <aside class="cfgsis-categorias">
-            <h2 class="cfgsis-categorias-titulo">Configurações</h2>
-            <p class="cfgsis-categorias-subtitulo">Ajuste as preferências deste projeto.</p>
+            <h2 class="cfgsis-categorias-titulo">{{ tr('projectSettings.configuracoes') }}</h2>
+            <p class="cfgsis-categorias-subtitulo">{{ tr('projectSettings.ajusteAsPreferenciasDesteProjeto') }}</p>
             <nav class="cfgsis-categorias-lista">
               <button v-for="c in categories" :key="c.id" type="button" class="cfgsis-categoria-item" :class="{ 'is-active': active === c.id }" :data-test="`category-${c.id}`" @click="active = c.id">
                 <span class="cfgsis-categoria-textos">

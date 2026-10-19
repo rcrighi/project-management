@@ -6,6 +6,7 @@ import type { ScheduleRepository } from '@/domain/schedules/ScheduleRepository'
 import { validateImpact, validateImpactReason, type ImpactInput, type ImpactReason } from '@/domain/impacts/Impact'
 import { validateColumns, type ColumnDraft } from '@/domain/boards/BoardRules'
 import { validatePercent, validateTaskName } from '@/domain/schedules/ScheduleRules'
+import { L, LF } from '../../domain/shared/Localization'
 
 export class GetSchedule {
   constructor(private readonly repository: ScheduleRepository) {}
@@ -17,7 +18,7 @@ export class GetSchedule {
 export class AddScheduleTask {
   constructor(private readonly repository: ScheduleRepository) {}
   async execute(projectId: string, task: NewTask): Promise<Schedule> {
-    if (task.durationDays < 0 || task.durationDays > MAX_DURATION_DAYS) throw new DomainError(`A duração deve estar entre 0 e ${MAX_DURATION_DAYS} dias.`)
+    if (task.durationDays < 0 || task.durationDays > MAX_DURATION_DAYS) throw new DomainError(LF('A duração deve estar entre 0 e {MAX_DURATION_DAYS} dias.', { MAX_DURATION_DAYS }))
     return this.repository.addTask(projectId, task)
   }
 }
@@ -26,8 +27,8 @@ export class UpdateScheduleTask {
   constructor(private readonly repository: ScheduleRepository) {}
   async execute(projectId: string, taskId: string, update: TaskUpdate): Promise<Schedule> {
     const valid = { ...update, name: validateTaskName(update.name), percentComplete: validatePercent(update.percentComplete) }
-    if (valid.durationDays < 0 || valid.durationDays > MAX_DURATION_DAYS) throw new DomainError(`A duração deve estar entre 0 e ${MAX_DURATION_DAYS} dias.`)
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(valid.start)) throw new DomainError('Data de início inválida.')
+    if (valid.durationDays < 0 || valid.durationDays > MAX_DURATION_DAYS) throw new DomainError(LF('A duração deve estar entre 0 e {MAX_DURATION_DAYS} dias.', { MAX_DURATION_DAYS }))
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(valid.start)) throw new DomainError(L('Data de início inválida.'))
     return this.repository.updateTask(projectId, taskId, valid)
   }
 }

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, nextTick, ref } from 'vue'
 import {
   CHECKLIST_STATUS_LABELS, MAX_CHECKLIST_TITLE, checklistProgress, elapsedLabel, stampLabel,
   type ChecklistInput, type ChecklistItem, type ChecklistStatus,
 } from '@/domain/checklists/Checklist'
+const { tr, tl } = useI18n()
 
 /** Aba "Sub-tarefas": checklist da tarefa, mostrando o que foi iniciado, quando começou e quando terminou. */
 const props = defineProps<{ items: ChecklistItem[]; loading?: boolean; saving?: boolean; error?: string }>()
@@ -24,7 +26,7 @@ const newInput = ref<HTMLInputElement | null>(null)
 const progress = computed(() => checklistProgress(props.items))
 const visible = computed(() => (filter.value === 'all' ? props.items : props.items.filter((i) => i.status === filter.value)))
 const filters = computed<{ key: Filter; label: string; count: number }[]>(() => [
-  { key: 'all', label: 'Todas', count: progress.value.total },
+  { key: 'all', label: tl('Todas'), count: progress.value.total },
   { key: 'Todo', label: CHECKLIST_STATUS_LABELS.Todo, count: progress.value.todo },
   { key: 'Doing', label: CHECKLIST_STATUS_LABELS.Doing, count: progress.value.doing },
   { key: 'Done', label: CHECKLIST_STATUS_LABELS.Done, count: progress.value.done },
@@ -62,16 +64,16 @@ function saveEdit(item: ChecklistItem) {
 <template>
   <section class="cl" data-test="checklist-panel">
     <header class="cl-hero">
-      <svg class="cl-ring" width="64" height="64" viewBox="0 0 64 64" role="img" :aria-label="`${progress.percent}% das sub-tarefas concluídas`">
+      <svg class="cl-ring" width="64" height="64" viewBox="0 0 64 64" role="img" :aria-label="tr('taskChecklistPanel.percentDasSubTarefasConcluidas', { percent: progress.percent })">
         <circle cx="32" cy="32" r="26" class="cl-ring-track" />
         <circle v-if="progress.percent > 0" cx="32" cy="32" r="26" class="cl-ring-fill" :stroke-dasharray="dash" transform="rotate(-90 32 32)" />
         <text x="32" y="37" text-anchor="middle" class="cl-ring-text">{{ progress.percent }}%</text>
       </svg>
       <div class="cl-hero-info">
-        <h3>Sub-tarefas</h3>
+        <h3>{{ tr('taskChecklistPanel.subTarefas') }}</h3>
         <p data-test="checklist-summary">
-          <template v-if="progress.total"><b>{{ progress.done }}</b> de <b>{{ progress.total }}</b> {{ progress.total === 1 ? 'concluída' : 'concluídas' }}</template>
-          <template v-else>Quebre a tarefa em passos e acompanhe cada um.</template>
+          <template v-if="progress.total"><b>{{ progress.done }}</b> {{ tr('taskChecklistPanel.de') }} <b>{{ progress.total }}</b> {{ progress.total === 1 ? tl('concluída') : tl('concluídas') }}</template>
+          <template v-else>{{ tr('taskChecklistPanel.quebreATarefaEmPassos') }}</template>
         </p>
         <div v-if="progress.total" class="cl-bar" aria-hidden="true">
           <i class="cl-bar-done" :style="{ width: `${(progress.done / progress.total) * 100}%` }" />
@@ -79,36 +81,36 @@ function saveEdit(item: ChecklistItem) {
         </div>
       </div>
       <ul v-if="progress.total" class="cl-kpis">
-        <li class="cl-kpi cl-kpi--todo"><b>{{ progress.todo }}</b><span>a fazer</span></li>
-        <li class="cl-kpi cl-kpi--doing"><b>{{ progress.doing }}</b><span>em andamento</span></li>
-        <li class="cl-kpi cl-kpi--done"><b>{{ progress.done }}</b><span>concluídas</span></li>
+        <li class="cl-kpi cl-kpi--todo"><b>{{ progress.todo }}</b><span>{{ tr('taskChecklistPanel.aFazer') }}</span></li>
+        <li class="cl-kpi cl-kpi--doing"><b>{{ progress.doing }}</b><span>{{ tr('taskChecklistPanel.emAndamento') }}</span></li>
+        <li class="cl-kpi cl-kpi--done"><b>{{ progress.done }}</b><span>{{ tr('taskChecklistPanel.concluidas') }}</span></li>
       </ul>
     </header>
 
     <form class="cl-add" @submit.prevent.stop="add">
       <span class="cl-add-plus"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg></span>
-      <input ref="newInput" v-model="newTitle" class="cl-add-input" data-test="checklist-new" :maxlength="MAX_CHECKLIST_TITLE" placeholder="Adicionar sub-tarefa e pressionar Enter" aria-label="Nova sub-tarefa" />
-      <button type="submit" class="cl-add-btn" data-test="checklist-add" :disabled="!canAdd">Adicionar</button>
+      <input ref="newInput" v-model="newTitle" class="cl-add-input" data-test="checklist-new" :maxlength="MAX_CHECKLIST_TITLE" :placeholder="tr('taskChecklistPanel.adicionarSubTarefaEPressionar')" :aria-label="tr('taskChecklistPanel.novaSubTarefa')" />
+      <button type="submit" class="cl-add-btn" data-test="checklist-add" :disabled="!canAdd">{{ tr('common.adicionar') }}</button>
     </form>
     <p v-if="error" class="cl-error" role="alert" data-test="checklist-error">{{ error }}</p>
 
-    <div v-if="items.length" class="cl-filters" role="group" aria-label="Filtrar sub-tarefas">
+    <div v-if="items.length" class="cl-filters" role="group" :aria-label="tr('taskChecklistPanel.filtrarSubTarefas')">
       <button v-for="f in filters" :key="f.key" type="button" class="cl-filter" :class="[{ on: filter === f.key }, `cl-filter--${f.key}`]" @click="filter = f.key">{{ f.label }} <b>{{ f.count }}</b></button>
     </div>
 
-    <p v-if="loading" class="cl-empty">Carregando sub-tarefas...</p>
+    <p v-if="loading" class="cl-empty">{{ tr('taskChecklistPanel.carregandoSubTarefas') }}</p>
     <div v-else-if="!items.length" class="cl-empty cl-empty--hero" data-test="checklist-empty">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m7.5 12 2.5 2.5 5-5.5" /></svg>
-      <b>Nenhuma sub-tarefa ainda</b>
-      <span>Adicione os passos desta tarefa. Cada um registra quando foi iniciado e concluído.</span>
+      <b>{{ tr('taskChecklistPanel.nenhumaSubTarefaAinda') }}</b>
+      <span>{{ tr('taskChecklistPanel.adicioneOsPassosDestaTarefa') }}</span>
     </div>
-    <p v-else-if="!visible.length" class="cl-empty">Nenhuma sub-tarefa neste estado.</p>
+    <p v-else-if="!visible.length" class="cl-empty">{{ tr('taskChecklistPanel.nenhumaSubTarefaNesteEstado') }}</p>
 
     <ul v-else class="cl-list" data-test="checklist-list">
       <li v-for="item in visible" :key="item.id" class="cl-item" :class="[`is-${item.status.toLowerCase()}`, { editing: item.id === editingId }]" :data-status="item.status" data-test="checklist-item">
         <button
-          type="button" class="cl-check" :aria-label="item.status === 'Done' ? 'Desmarcar sub-tarefa' : 'Marcar como concluída'" :aria-pressed="item.status === 'Done'"
-          :title="item.status === 'Done' ? 'Voltar para a fazer' : 'Concluir'" data-test="checklist-toggle" @click="toggle(item)"
+          type="button" class="cl-check" :aria-label="item.status === 'Done' ? tl('Desmarcar sub-tarefa') : tl('Marcar como concluída')" :aria-pressed="item.status === 'Done'"
+          :title="item.status === 'Done' ? tl('Voltar para a fazer') : tl('Concluir')" data-test="checklist-toggle" @click="toggle(item)"
         >
           <svg v-if="item.status === 'Done'" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
           <i v-else-if="item.status === 'Doing'" class="cl-pulse" />
@@ -116,35 +118,35 @@ function saveEdit(item: ChecklistItem) {
 
         <div class="cl-body">
           <input
-            v-if="item.id === editingId" v-model="editTitle" class="cl-edit" data-test="checklist-edit-input" :maxlength="MAX_CHECKLIST_TITLE" aria-label="Título da sub-tarefa"
+            v-if="item.id === editingId" v-model="editTitle" class="cl-edit" data-test="checklist-edit-input" :maxlength="MAX_CHECKLIST_TITLE" :aria-label="tr('taskChecklistPanel.tituloDaSubTarefa')"
             @keydown.enter.prevent="saveEdit(item)" @keydown.esc.stop.prevent="editingId = null" @blur="saveEdit(item)"
           />
           <p v-else class="cl-title" data-test="checklist-title" @dblclick="startEdit(item)">{{ item.title }}</p>
 
-          <ol class="cl-trail" aria-label="Linha do tempo">
-            <li class="cl-step"><i /><span>Criada <time :datetime="item.createdAt">{{ stampLabel(item.createdAt) }}</time></span></li>
-            <li v-if="item.startedAt" class="cl-step cl-step--start" data-test="checklist-started"><i /><span>Iniciada <time :datetime="item.startedAt">{{ stampLabel(item.startedAt) }}</time></span></li>
-            <li v-if="item.completedAt" class="cl-step cl-step--done" data-test="checklist-completed"><i /><span>Concluída <time :datetime="item.completedAt">{{ stampLabel(item.completedAt) }}</time></span></li>
-            <li v-if="elapsedLabel(item)" class="cl-elapsed" data-test="checklist-elapsed" title="Tempo entre o início e a conclusão">{{ elapsedLabel(item) }}</li>
+          <ol class="cl-trail" :aria-label="tr('taskChecklistPanel.linhaDoTempo')">
+            <li class="cl-step"><i /><span>{{ tr('taskChecklistPanel.criada') }} <time :datetime="item.createdAt">{{ stampLabel(item.createdAt) }}</time></span></li>
+            <li v-if="item.startedAt" class="cl-step cl-step--start" data-test="checklist-started"><i /><span>{{ tr('taskChecklistPanel.iniciada') }} <time :datetime="item.startedAt">{{ stampLabel(item.startedAt) }}</time></span></li>
+            <li v-if="item.completedAt" class="cl-step cl-step--done" data-test="checklist-completed"><i /><span>{{ tr('taskChecklistPanel.concluida') }} <time :datetime="item.completedAt">{{ stampLabel(item.completedAt) }}</time></span></li>
+            <li v-if="elapsedLabel(item)" class="cl-elapsed" data-test="checklist-elapsed" :title="tr('taskChecklistPanel.tempoEntreOInicioE')">{{ elapsedLabel(item) }}</li>
           </ol>
         </div>
 
         <div class="cl-tools">
           <template v-if="deletingId === item.id">
-            <span class="cl-confirm">Excluir?</span>
-            <button type="button" class="cl-ico cl-ico--danger" data-test="checklist-delete-confirm" @click="emit('remove', item.id); deletingId = null">Sim</button>
-            <button type="button" class="cl-ico" @click="deletingId = null">Não</button>
+            <span class="cl-confirm">{{ tr('common.excluir2') }}</span>
+            <button type="button" class="cl-ico cl-ico--danger" data-test="checklist-delete-confirm" @click="emit('remove', item.id); deletingId = null">{{ tr('common.sim') }}</button>
+            <button type="button" class="cl-ico" @click="deletingId = null">{{ tr('common.nao') }}</button>
           </template>
           <template v-else>
             <button v-if="item.status === 'Todo'" type="button" class="cl-act cl-act--start" data-test="checklist-start" @click="setStatus(item, 'Doing')">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>Iniciar
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>{{ tr('taskChecklistPanel.iniciar') }}
             </button>
             <button v-else-if="item.status === 'Doing'" type="button" class="cl-act cl-act--finish" data-test="checklist-finish" @click="setStatus(item, 'Done')">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>Concluir
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>{{ tr('common.concluir') }}
             </button>
-            <button v-else type="button" class="cl-act" data-test="checklist-reopen" @click="setStatus(item, 'Doing')">Reabrir</button>
-            <button type="button" class="cl-ico" title="Editar título" aria-label="Editar" data-test="checklist-edit" @click="startEdit(item)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></button>
-            <button type="button" class="cl-ico cl-ico--danger" title="Excluir" aria-label="Excluir" data-test="checklist-delete" @click="deletingId = item.id"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
+            <button v-else type="button" class="cl-act" data-test="checklist-reopen" @click="setStatus(item, 'Doing')">{{ tr('taskChecklistPanel.reabrir') }}</button>
+            <button type="button" class="cl-ico" :title="tr('taskChecklistPanel.editarTitulo')" :aria-label="tr('common.editar')" data-test="checklist-edit" @click="startEdit(item)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></button>
+            <button type="button" class="cl-ico cl-ico--danger" :title="tr('common.excluir')" :aria-label="tr('common.excluir')" data-test="checklist-delete" @click="deletingId = item.id"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
           </template>
         </div>
       </li>
@@ -179,7 +181,7 @@ function saveEdit(item: ChecklistItem) {
 
 /* adicionar */
 .cl-add { display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.6rem; background: var(--c-surface); border: 1.5px dashed var(--c-primary-200); border-radius: var(--radius-pill); transition: border-color var(--dur-1), box-shadow var(--dur-1), background-color var(--dur-1); }
-.cl-add:focus-within { background: #fff; border-style: solid; border-color: var(--c-primary); box-shadow: var(--ring); }
+.cl-add:focus-within { background: var(--c-surface); border-style: solid; border-color: var(--c-primary); box-shadow: var(--ring); }
 .cl-add-plus { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem; color: #fff; background: linear-gradient(135deg, #8a52a3, var(--c-primary)); border-radius: 50%; }
 .cl-add-input { flex: 1; min-width: 0; padding: 0.35rem 0; font: inherit; font-size: var(--fs-sm); color: var(--c-text); background: none; border: none; outline: none; }
 .cl-add-btn { padding: 0.4rem 1rem; font: inherit; font-size: var(--fs-xs); font-weight: 800; color: #fff; cursor: pointer; background: linear-gradient(135deg, #8a52a3, var(--c-primary)); border: 0; border-radius: var(--radius-pill); transition: filter var(--dur-1), opacity var(--dur-1); }

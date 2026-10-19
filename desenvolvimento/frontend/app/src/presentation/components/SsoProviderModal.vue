@@ -1,15 +1,17 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import type { SsoProvider, SsoProviderInput, SsoProviderType } from '@/domain/settings/Settings'
 import ToggleSwitch from './ToggleSwitch.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; provider: SsoProvider | null; saving?: boolean; error?: string }>()
 const emit = defineEmits<{ close: []; save: [data: SsoProviderInput]; delete: [] }>()
 
 const types: { value: SsoProviderType; label: string; description: string; icon: string[] }[] = [
-  { value: 'ActiveDirectory', label: 'Active Directory', description: 'Autenticação via LDAP em um Active Directory local.', icon: ['M12 5c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3Z', 'M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5', 'M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'] },
-  { value: 'MicrosoftEntraId', label: 'Microsoft EntraID', description: 'Login via OAuth2/OIDC com um tenant do Microsoft Entra ID.', icon: ['M3 3h8v8H3z', 'M13 3h8v8h-8z', 'M3 13h8v8H3z', 'M13 13h8v8h-8z'] },
-  { value: 'Federation', label: 'Federação', description: 'Federação via SAML com um provedor de identidade externo.', icon: ['M4 5h16v14H4z', 'M4 10h16', 'M9 15h6'] },
+  { value: 'ActiveDirectory', label: tl('Active Directory'), description: tl('Autenticação via LDAP em um Active Directory local.'), icon: ['M12 5c4.4 0 8-1.3 8-3s-3.6-3-8-3-8 1.3-8 3 3.6 3 8 3Z', 'M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5', 'M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6'] },
+  { value: 'MicrosoftEntraId', label: tl('Microsoft EntraID'), description: tl('Login via OAuth2/OIDC com um tenant do Microsoft Entra ID.'), icon: ['M3 3h8v8H3z', 'M13 3h8v8h-8z', 'M3 13h8v8H3z', 'M13 13h8v8h-8z'] },
+  { value: 'Federation', label: tl('Federação'), description: tl('Federação via SAML com um provedor de identidade externo.'), icon: ['M4 5h16v14H4z', 'M4 10h16', 'M9 15h6'] },
 ]
 
 const name = ref('')
@@ -48,20 +50,20 @@ function submit() {
   <Teleport to="body">
     <div v-if="open" class="psm-backdrop" data-test="sso-modal" @click.self="emit('close')">
       <form class="psm" novalidate @submit.prevent="submit">
-        <button type="button" class="psm-x" aria-label="Fechar" data-test="sso-close" @click="emit('close')">
+        <button type="button" class="psm-x" :aria-label="tr('common.fechar')" data-test="sso-close" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="psm-hero">
           <span class="psm-hero-glow" aria-hidden="true" />
           <span class="psm-badge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></svg></span>
           <div class="psm-hero-txt">
-            <span class="psm-title">{{ isEdit ? 'Editar provedor de SSO' : 'Novo provedor de SSO' }}</span>
-            <span class="psm-subtitle">Configure a integração do sistema com um provedor de identidade externo.</span>
+            <span class="psm-title">{{ isEdit ? tl('Editar provedor de SSO') : tl('Novo provedor de SSO') }}</span>
+            <span class="psm-subtitle">{{ tr('ssoProviderModal.configureAIntegracaoDoSistema') }}</span>
           </div>
         </div>
 
         <div class="psm-body">
-          <label class="psm-field"><span>Nome do provedor</span><input v-model="name" data-test="sso-name" type="text" class="psm-input" placeholder="ex.: AD Corporativo" /></label>
+          <label class="psm-field"><span>{{ tr('ssoProviderModal.nomeDoProvedor') }}</span><input v-model="name" data-test="sso-name" type="text" class="psm-input" :placeholder="tr('ssoProviderModal.exAdCorporativo')" /></label>
 
           <div class="psm-tipos">
             <button v-for="t in types" :key="t.value" type="button" class="psm-tipo" :class="{ 'is-sel': type === t.value }" :data-test="`sso-type-${t.value}`" @click="type = t.value">
@@ -72,45 +74,45 @@ function submit() {
 
           <template v-if="type === 'ActiveDirectory'">
             <div class="psm-grid">
-              <label class="psm-field"><span>Servidor</span><input v-model="ad.server" data-test="ad-server" type="text" class="psm-input" placeholder="ldap://ad.empresa.local" /></label>
-              <label class="psm-field"><span>Porta</span><input v-model.number="ad.port" type="number" class="psm-input" placeholder="389" /></label>
+              <label class="psm-field"><span>{{ tr('ssoProviderModal.servidor') }}</span><input v-model="ad.server" data-test="ad-server" type="text" class="psm-input" :placeholder="tr('ssoProviderModal.ldapAdEmpresaLocal')" /></label>
+              <label class="psm-field"><span>{{ tr('ssoProviderModal.porta') }}</span><input v-model.number="ad.port" type="number" class="psm-input" placeholder="389" /></label>
             </div>
-            <label class="psm-field"><span>Base DN</span><input v-model="ad.baseDn" type="text" class="psm-input" placeholder="DC=empresa,DC=local" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.baseDn') }}</span><input v-model="ad.baseDn" type="text" class="psm-input" :placeholder="tr('ssoProviderModal.dcEmpresaDcLocal')" /></label>
             <div class="psm-grid psm-grid--eq">
-              <label class="psm-field"><span>Domínio</span><input v-model="ad.domain" type="text" class="psm-input" placeholder="empresa.local" /></label>
-              <label class="psm-field"><span>Atributo de login</span><input v-model="ad.loginAttribute" type="text" class="psm-input" placeholder="sAMAccountName" /></label>
+              <label class="psm-field"><span>{{ tr('ssoProviderModal.dominio') }}</span><input v-model="ad.domain" type="text" class="psm-input" :placeholder="tr('ssoProviderModal.empresaLocal')" /></label>
+              <label class="psm-field"><span>{{ tr('ssoProviderModal.atributoDeLogin') }}</span><input v-model="ad.loginAttribute" type="text" class="psm-input" :placeholder="tr('ssoProviderModal.samaccountname')" /></label>
             </div>
             <div class="psm-grid psm-grid--eq">
-              <label class="psm-field"><span>Usuário de bind</span><input v-model="ad.bindUser" type="text" class="psm-input" /></label>
-              <label class="psm-field"><span>Senha de bind <em v-if="isEdit">(deixe em branco para manter)</em></span><input v-model="ad.bindPassword" data-test="ad-password" type="password" class="psm-input" autocomplete="new-password" /></label>
+              <label class="psm-field"><span>{{ tr('ssoProviderModal.usuarioDeBind') }}</span><input v-model="ad.bindUser" type="text" class="psm-input" /></label>
+              <label class="psm-field"><span>{{ tr('ssoProviderModal.senhaDeBind') }} <em v-if="isEdit">{{ tr('ssoProviderModal.deixeEmBrancoParaManter') }}</em></span><input v-model="ad.bindPassword" data-test="ad-password" type="password" class="psm-input" autocomplete="new-password" /></label>
             </div>
-            <ToggleSwitch v-model="ad.useSsl" label="Usar SSL (LDAPS)" />
+            <ToggleSwitch v-model="ad.useSsl" :label="tr('ssoProviderModal.usarSslLdaps')" />
           </template>
 
           <template v-else-if="type === 'MicrosoftEntraId'">
-            <label class="psm-field"><span>Tenant ID</span><input v-model="entra.tenantId" type="text" class="psm-input" /></label>
-            <label class="psm-field"><span>Client ID</span><input v-model="entra.clientId" type="text" class="psm-input" /></label>
-            <label class="psm-field"><span>Client Secret <em v-if="isEdit">(deixe em branco para manter)</em></span><input v-model="entra.clientSecret" type="password" class="psm-input" autocomplete="new-password" /></label>
-            <label class="psm-field"><span>URL de redirecionamento <em>(opcional)</em></span><input v-model="entra.redirectUrl" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.tenantId') }}</span><input v-model="entra.tenantId" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.clientId') }}</span><input v-model="entra.clientId" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.clientSecret') }} <em v-if="isEdit">{{ tr('ssoProviderModal.deixeEmBrancoParaManter') }}</em></span><input v-model="entra.clientSecret" type="password" class="psm-input" autocomplete="new-password" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.urlDeRedirecionamento') }} <em>{{ tr('common.opcional') }}</em></span><input v-model="entra.redirectUrl" type="text" class="psm-input" /></label>
           </template>
 
           <template v-else>
-            <label class="psm-field"><span>Entity ID do serviço</span><input v-model="fed.serviceEntityId" type="text" class="psm-input" /></label>
-            <label class="psm-field"><span>Entity ID do provedor</span><input v-model="fed.providerEntityId" type="text" class="psm-input" /></label>
-            <label class="psm-field"><span>URL de login do provedor</span><input v-model="fed.providerLoginUrl" type="text" class="psm-input" /></label>
-            <label class="psm-field"><span>URL de metadados <em>(opcional)</em></span><input v-model="fed.metadataUrl" type="text" class="psm-input" /></label>
-            <label class="psm-field"><span>Certificado</span><textarea v-model="fed.certificate" rows="4" class="psm-input psm-textarea" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.entityIdDoServico') }}</span><input v-model="fed.serviceEntityId" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.entityIdDoProvedor') }}</span><input v-model="fed.providerEntityId" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.urlDeLoginDoProvedor') }}</span><input v-model="fed.providerLoginUrl" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.urlDeMetadados') }} <em>{{ tr('common.opcional') }}</em></span><input v-model="fed.metadataUrl" type="text" class="psm-input" /></label>
+            <label class="psm-field"><span>{{ tr('ssoProviderModal.certificado') }}</span><textarea v-model="fed.certificate" rows="4" class="psm-input psm-textarea" /></label>
           </template>
 
-          <ToggleSwitch v-model="active" label="Provedor ativo" />
+          <ToggleSwitch v-model="active" :label="tr('ssoProviderModal.provedorAtivo')" />
           <p v-if="error" class="psm-erro" role="alert" data-test="sso-error">{{ error }}</p>
         </div>
 
         <div class="psm-footer">
-          <button v-if="isEdit" type="button" class="psm-link-danger" data-test="sso-delete" @click="emit('delete')">Excluir provedor</button>
+          <button v-if="isEdit" type="button" class="psm-link-danger" data-test="sso-delete" @click="emit('delete')">{{ tr('ssoProviderModal.excluirProvedor') }}</button>
           <span v-else class="psm-footer-sp" />
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="sso-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="sso-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </div>
       </form>
     </div>

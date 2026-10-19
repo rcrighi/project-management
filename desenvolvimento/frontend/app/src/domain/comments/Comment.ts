@@ -1,12 +1,13 @@
 import { DomainError } from '../shared/DomainError'
+import { LF, localized } from '../shared/Localization'
 
 export type CommentKind = 'Daily' | 'Checkpoint' | 'Decision' | 'Risk' | 'Learning' | 'Note'
 
 export const COMMENT_KINDS: CommentKind[] = ['Daily', 'Checkpoint', 'Decision', 'Risk', 'Learning', 'Note']
 
-export const COMMENT_KIND_LABELS: Record<CommentKind, string> = {
+export const COMMENT_KIND_LABELS: Record<CommentKind, string> = localized({
   Daily: 'Daily', Checkpoint: 'Checkpoint', Decision: 'Decisão', Risk: 'Risco', Learning: 'Aprendizado', Note: 'Nota',
-}
+})
 
 export const COMMENT_KIND_COLORS: Record<CommentKind, string> = {
   Daily: '#3f5fae', Checkpoint: '#6e3f75', Decision: '#2e7d5c', Risk: '#c9302c', Learning: '#c9810f', Note: '#6f6962',
@@ -36,7 +37,7 @@ export interface CommentInput {
 export function validateComment(input: CommentInput): CommentInput {
   const content = (input.content ?? '').trim()
   if (!content) throw new DomainError('Escreva o comentário.')
-  if (content.length > MAX_COMMENT_LENGTH) throw new DomainError(`O comentário deve ter no máximo ${MAX_COMMENT_LENGTH} caracteres.`)
+  if (content.length > MAX_COMMENT_LENGTH) throw new DomainError(LF('O comentário deve ter no máximo {MAX_COMMENT_LENGTH} caracteres.', { MAX_COMMENT_LENGTH }))
   return { ...input, content }
 }
 

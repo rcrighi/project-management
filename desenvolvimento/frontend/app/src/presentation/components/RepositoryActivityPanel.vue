@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -9,6 +10,7 @@ import { scmProviderInfo } from '@/domain/sourceControl/ScmConnection'
 import { initials } from '@/domain/boards/Board'
 import { container } from '@/infrastructure/di/container'
 import { useRepositoryActivity } from '../composables/useRepositoryActivity'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ projectId: string; alwaysShow?: boolean }>()
 const router = useRouter()
@@ -44,31 +46,31 @@ defineExpose({ reload: activity.load })
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7" /><path d="M18 10.5c0 4-6 3-11 6" /></svg>
         </span>
         <div>
-          <h2>Repositórios de código</h2>
-          <p>Última atualização, quem publicou e em qual branch</p>
+          <h2>{{ tr('repositoryActivityPanel.repositoriosDeCodigo') }}</h2>
+          <p>{{ tr('repositoryActivityPanel.ultimaAtualizacaoQuemPublicouE') }}</p>
         </div>
       </div>
-      <ul v-if="items.length" class="rap-chips" data-test="repo-summary" aria-label="Resumo dos repositórios">
+      <ul v-if="items.length" class="rap-chips" data-test="repo-summary" :aria-label="tr('repositoryActivityPanel.resumoDosRepositorios')">
         <li v-if="summary.active" style="--cc: #2e9e6b"><b>{{ summary.active }}</b> {{ summary.active === 1 ? 'ativo' : 'ativos' }}</li>
-        <li v-if="summary.attention" style="--cc: #e8a013"><b>{{ summary.attention }}</b> em atenção</li>
+        <li v-if="summary.attention" style="--cc: #e8a013"><b>{{ summary.attention }}</b> {{ tr('repositoryActivityPanel.emAtencao') }}</li>
         <li v-if="summary.stale" style="--cc: #c9302c"><b>{{ summary.stale }}</b> {{ summary.stale === 1 ? 'parado' : 'parados' }}</li>
-        <li v-if="summary.unknown" style="--cc: #8d8782"><b>{{ summary.unknown }}</b> sem dados</li>
+        <li v-if="summary.unknown" style="--cc: #8d8782"><b>{{ summary.unknown }}</b> {{ tr('repositoryActivityPanel.semDados') }}</li>
       </ul>
-      <button type="button" class="rap-refresh" data-test="repo-refresh" :disabled="activity.loading.value" title="Consultar novamente" aria-label="Consultar repositórios novamente" @click="activity.load">
+      <button type="button" class="rap-refresh" data-test="repo-refresh" :disabled="activity.loading.value" :title="tr('repositoryActivityPanel.consultarNovamente')" :aria-label="tr('repositoryActivityPanel.consultarRepositoriosNovamente')" @click="activity.load">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" :class="{ spin: activity.loading.value }"><path d="M3 12a9 9 0 0 1 15-6.7L21 8" /><path d="M21 3v5h-5" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" /><path d="M3 21v-5h5" /></svg>
       </button>
     </header>
 
     <p v-if="activity.error.value" class="rap-msg rap-msg--bad" role="alert" data-test="repo-error">{{ activity.error.value }}</p>
 
-    <ul v-else-if="activity.loading.value && !items.length" class="rap-grid" data-test="repo-loading" aria-label="Consultando os repositórios">
+    <ul v-else-if="activity.loading.value && !items.length" class="rap-grid" data-test="repo-loading" :aria-label="tr('repositoryActivityPanel.consultandoOsRepositorios')">
       <li v-for="n in 2" :key="n" class="rap-card rap-card--skeleton"><i /><i /><i /></li>
     </ul>
 
     <div v-else-if="!items.length" class="rap-empty" data-test="repo-empty">
       <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7" /><path d="M18 10.5c0 4-6 3-11 6" /></svg>
-      <h3>Nenhum repositório cadastrado neste projeto</h3>
-      <p>Informe os repositórios de código no cadastro do projeto e conecte o serviço em Configurações para acompanhar as atualizações aqui.</p>
+      <h3>{{ tr('repositoryActivityPanel.nenhumRepositorioCadastradoNesteProj') }}</h3>
+      <p>{{ tr('repositoryActivityPanel.informeOsRepositoriosDeCodigo') }}</p>
     </div>
 
     <ul v-else class="rap-grid" data-test="repo-list">
@@ -77,7 +79,7 @@ defineExpose({ reload: activity.load })
           <span class="rap-logo" aria-hidden="true">{{ r.provider ? scmProviderInfo(r.provider).label[0] : '?' }}</span>
           <div class="rap-name">
             <b :title="r.url">{{ r.name }}</b>
-            <small>{{ r.provider ? scmProviderInfo(r.provider).label : 'Sem conexão' }}<template v-if="r.connectionName"> · {{ r.connectionName }}</template></small>
+            <small>{{ r.provider ? scmProviderInfo(r.provider).label : tl('Sem conexão') }}<template v-if="r.connectionName"> · {{ r.connectionName }}</template></small>
           </div>
           <span v-if="levelOf(r)" class="rap-status" :class="`is-${levelOf(r)}`" data-test="repo-level"><i />{{ ACTIVITY_LEVEL_LABELS[levelOf(r)!] }}</span>
         </header>
@@ -90,11 +92,11 @@ defineExpose({ reload: activity.load })
 
           <dl class="rap-meta">
             <div data-test="repo-author">
-              <dt>Publicado por</dt>
+              <dt>{{ tr('repositoryActivityPanel.publicadoPor') }}</dt>
               <dd class="rap-who"><span class="rap-avatar" aria-hidden="true">{{ initials(r.lastPush.author) }}</span><span>{{ r.lastPush.author }}</span></dd>
             </div>
             <div data-test="repo-branch">
-              <dt>Branch</dt>
+              <dt>{{ tr('repositoryActivityPanel.branch') }}</dt>
               <dd>
                 <span class="rap-branch">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="9" r="2" /><path d="M6 7v10" /><path d="M18 11c0 4-12 2-12 6" /></svg>
@@ -106,7 +108,7 @@ defineExpose({ reload: activity.load })
           </dl>
 
           <p v-if="r.lastPush.message" class="rap-commit" data-test="repo-message" :title="r.lastPush.message">{{ r.lastPush.message }}</p>
-          <small v-if="r.branch" class="rap-follow">Acompanhando somente a branch <b>{{ r.branch }}</b></small>
+          <small v-if="r.branch" class="rap-follow">{{ tr('repositoryActivityPanel.acompanhandoSomenteABranch') }} <b>{{ r.branch }}</b></small>
         </template>
 
         <p v-else class="rap-note" :class="{ 'rap-note--bad': r.status === 'Error' }" data-test="repo-note">
@@ -118,12 +120,12 @@ defineExpose({ reload: activity.load })
 
     <footer v-if="items.length" class="rap-foot">
       <p v-if="newest?.lastPush" data-test="repo-newest">
-        Envio mais recente do projeto: <b>{{ newest.name }}</b> · {{ newest.lastPush.branch }} · {{ relativeTime(newest.lastPush.at) }}
+        {{ tr('repositoryActivityPanel.envioMaisRecenteDoProjeto') }} <b>{{ newest.name }}</b> · {{ newest.lastPush.branch }} · {{ relativeTime(newest.lastPush.at) }}
       </p>
-      <p class="rap-legend">Ativo: menos de {{ ACTIVITY_LIMITS.attention }} dias · Atenção: {{ ACTIVITY_LIMITS.attention }} a {{ ACTIVITY_LIMITS.stale - 1 }} dias · Parado: {{ ACTIVITY_LIMITS.stale }} dias ou mais</p>
+      <p class="rap-legend">{{ tr('repositoryActivityPanel.ativoMenosDeAttentionDias', { attention: ACTIVITY_LIMITS.attention, attention2: ACTIVITY_LIMITS.attention, n: ACTIVITY_LIMITS.stale - 1, stale: ACTIVITY_LIMITS.stale }) }}</p>
       <p v-if="hasConnectionIssue" class="rap-help" data-test="repo-help">
-        Para acompanhar um repositório sem conexão, cadastre os dados de acesso em
-        <button type="button" class="rap-link" @click="router.push('/configuracoes')">Configurações → Repositórios de código</button>.
+        {{ tr('repositoryActivityPanel.paraAcompanharUmRepositorioSem') }}
+        <button type="button" class="rap-link" @click="router.push('/configuracoes')">{{ tr('common.configuracoesRepositoriosDeCodigo') }}</button>.
       </p>
     </footer>
   </section>

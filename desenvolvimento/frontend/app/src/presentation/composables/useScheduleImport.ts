@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue'
 import type { ImportedTask } from '@/domain/schedules/Interchange'
 import type { Schedule } from '@/domain/schedules/Schedule'
 import type { Container } from '@/infrastructure/di/container'
+import { translate as tr, translateLiteral as tl } from '../i18n'
 
 type ImportDeps = Pick<Container, 'addScheduleTask' | 'updateScheduleTask' | 'deleteScheduleTask' | 'indentScheduleTask' | 'outdentScheduleTask'>
 
@@ -36,23 +37,23 @@ export function useScheduleImport(deps: ImportDeps, projectId: string, schedule:
     try {
       if (mode === 'replace') {
         for (const t of current().filter((x) => x.level === 0)) {
-          if (cancelled) throw new Error('Importação cancelada.')
+          if (cancelled) throw new Error(tl('Importação cancelada.'))
           schedule.value = await deps.deleteScheduleTask.execute(projectId, t.id)
-          step('Removendo o cronograma atual')
+          step(tl('Removendo o cronograma atual'))
         }
       }
 
       // 1) cria as tarefas no fim, sempre no nível 0, e recua até o nível do arquivo
       const ids: string[] = []
       for (const [i, t] of tasks.entries()) {
-        if (cancelled) throw new Error('Importação cancelada.')
+        if (cancelled) throw new Error(tl('Importação cancelada.'))
         const before = new Set(current().map((x) => x.id))
         const lastRoot = [...current()].reverse().find((x) => x.level === 0)
         schedule.value = await deps.addScheduleTask.execute(projectId, { name: t.name, afterTaskId: lastRoot?.id ?? null, durationDays: t.durationDays })
         const created = current().find((x) => !before.has(x.id))
-        if (!created) throw new Error('Não foi possível criar a tarefa importada.')
+        if (!created) throw new Error(tl('Não foi possível criar a tarefa importada.'))
         ids.push(created.id)
-        step(`Criando tarefas (${i + 1}/${tasks.length})`)
+        step(tr('scheduleImport.criandoTarefasNLength', { n: i + 1, length: tasks.length }))
         for (let l = 0; l < t.level; l++) {
           schedule.value = await deps.indentScheduleTask.execute(projectId, created.id)
           step('Ajustando a hierarquia')
@@ -61,7 +62,7 @@ export function useScheduleImport(deps: ImportDeps, projectId: string, schedule:
 
       // 2) preenche os dados e as predecessoras
       for (const [i, t] of tasks.entries()) {
-        if (cancelled) throw new Error('Importação cancelada.')
+        if (cancelled) throw new Error(tl('Importação cancelada.'))
         const row = current().find((x) => x.id === ids[i])
         if (!row) continue
         const base = {
@@ -72,20 +73,20 @@ export function useScheduleImport(deps: ImportDeps, projectId: string, schedule:
         try {
           schedule.value = await deps.updateScheduleTask.execute(projectId, row.id, { ...base, predecessors })
         } catch (e) {
-          if (!predecessors.length) { warnings.value.push(`"${t.name}": ${e instanceof Error ? e.message : 'não foi possível salvar.'}`); step('Preenchendo os dados'); continue }
+          if (!predecessors.length) { warnings.value.push(tr('scheduleImport.saveFailed', { name: t.name, reason: e instanceof Error ? e.message : tl('não foi possível salvar.') })); step(tl('Preenchendo os dados')); continue }
           try {
             schedule.value = await deps.updateScheduleTask.execute(projectId, row.id, { ...base, predecessors: [] })
-            warnings.value.push(`"${t.name}": predecessoras não aplicadas (${e instanceof Error ? e.message : 'vínculo inválido'}).`)
+            warnings.value.push(tr('scheduleImport.predecessorsNotApplied', { name: t.name, reason: e instanceof Error ? e.message : tl('vínculo inválido') }))
           } catch (e2) {
-            warnings.value.push(`"${t.name}": ${e2 instanceof Error ? e2.message : 'não foi possível salvar.'}`)
+            warnings.value.push(tr('scheduleImport.saveFailed', { name: t.name, reason: e2 instanceof Error ? e2.message : tl('não foi possível salvar.') }))
           }
         }
-        step(`Preenchendo os dados (${i + 1}/${tasks.length})`)
+        step(tr('scheduleImport.preenchendoOsDadosNLength', { n: i + 1, length: tasks.length }))
       }
       finished.value = true
       return true
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Não foi possível concluir a importação.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível concluir a importação.')
       return false
     } finally {
       running.value = false

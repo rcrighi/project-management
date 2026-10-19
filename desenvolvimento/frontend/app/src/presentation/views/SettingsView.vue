@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import { onMounted } from 'vue'
 import type { LoginType, SsoProvider, SsoProviderInput, SsoProviderType } from '@/domain/settings/Settings'
@@ -16,31 +17,32 @@ import StatusBadge from '../components/StatusBadge.vue'
 import ToggleSwitch from '../components/ToggleSwitch.vue'
 import { useSettings } from '../composables/useSettings'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const s = useSettings(container)
 
 const categories = [
-  { id: 'general', label: 'Geral', description: 'Identidade da aplicação.' },
-  { id: 'login', label: 'Login', description: 'Forma de autenticação, provedores de SSO, imagem de fundo e regras de segurança da tela de login.' },
-  { id: 'notifications', label: 'Notificações', description: 'Conta de e-mail (SMTP) usada para enviar as notificações do sistema.' },
-  { id: 'ai', label: 'Inteligência Artificial (IA)', description: 'Contas de provedores de IA (OpenAI, Claude, Gemini…) e IAs locais, como Ollama.' },
-  { id: 'repositories', label: 'Repositórios de código', description: 'Conexões com GitHub, GitLab, Bitbucket, Azure DevOps e servidores Git próprios.' },
+  { id: 'general', label: tl('Geral'), description: tl('Identidade da aplicação.') },
+  { id: 'login', label: 'Login', description: tl('Forma de autenticação, provedores de SSO, imagem de fundo e regras de segurança da tela de login.') },
+  { id: 'notifications', label: tl('Notificações'), description: tl('Conta de e-mail (SMTP) usada para enviar as notificações do sistema.') },
+  { id: 'ai', label: tl('Inteligência Artificial (IA)'), description: tl('Contas de provedores de IA (OpenAI, Claude, Gemini…) e IAs locais, como Ollama.') },
+  { id: 'repositories', label: tl('Repositórios de código'), description: tl('Conexões com GitHub, GitLab, Bitbucket, Azure DevOps e servidores Git próprios.') },
 ] as const
 type CategoryId = (typeof categories)[number]['id']
 const active = ref<CategoryId>('general')
 const current = computed(() => categories.find((c) => c.id === active.value)!)
 
 const loginTypes: { value: LoginType; label: string }[] = [
-  { value: 'Single', label: 'Single — usuário e senha cadastrados no sistema' },
-  { value: 'Sso', label: 'SSO — autenticação via provedor externo' },
-  { value: 'Both', label: 'Ambos — usuário/senha ou SSO' },
+  { value: 'Single', label: tl('Single — usuário e senha cadastrados no sistema') },
+  { value: 'Sso', label: tl('SSO — autenticação via provedor externo') },
+  { value: 'Both', label: tl('Ambos — usuário/senha ou SSO') },
 ]
 const sessionOptions = [
   { value: 15, label: '15 minutos' }, { value: 30, label: '30 minutos' }, { value: 60, label: '1 hora' },
   { value: 240, label: '4 horas' }, { value: 480, label: '8 horas' },
 ]
 const providerTypeLabels: Record<SsoProviderType, string> = {
-  ActiveDirectory: 'Active Directory', MicrosoftEntraId: 'Microsoft EntraID', Federation: 'Federação',
+  ActiveDirectory: tl('Active Directory'), MicrosoftEntraId: tl('Microsoft EntraID'), Federation: tl('Federação'),
 }
 
 const open = reactive({ type: true, image: false, sso: false, security: false })
@@ -80,7 +82,7 @@ function onFile(e: Event) {
   }
   const reader = new FileReader()
   reader.onload = () => { imageDraft.value = String(reader.result) }
-  reader.onerror = () => { imageError.value = 'Não foi possível ler a imagem.' }
+  reader.onerror = () => { imageError.value = tl('Não foi possível ler a imagem.') }
   reader.readAsDataURL(file)
 }
 
@@ -120,18 +122,18 @@ onMounted(s.load)
           <span class="app-panel-icon">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.4 7.4 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.76.66 1.64 1.17 2.6 1.5l.5 2.6h4l.5-2.6a7.4 7.4 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4z" /></svg>
           </span>
-          Configurações do Sistema
+          {{ tr('settings.configuracoesDoSistema') }}
         </h1>
       </header>
 
       <div class="app-panel-body">
         <p v-if="s.loadError.value" class="cfgsis-erro" role="alert" data-test="load-error">{{ s.loadError.value }}</p>
-        <p v-if="s.loading.value" class="cfgsis-status" data-test="loading">Carregando configurações...</p>
+        <p v-if="s.loading.value" class="cfgsis-status" data-test="loading">{{ tr('settings.carregandoConfiguracoes') }}</p>
 
         <div v-else-if="s.settings.value" class="cfgsis-layout">
           <aside class="cfgsis-categorias">
-            <h2 class="cfgsis-categorias-titulo">Configurações</h2>
-            <p class="cfgsis-categorias-subtitulo">Ajuste as preferências gerais do sistema.</p>
+            <h2 class="cfgsis-categorias-titulo">{{ tr('settings.configuracoes') }}</h2>
+            <p class="cfgsis-categorias-subtitulo">{{ tr('settings.ajusteAsPreferenciasGeraisDo') }}</p>
             <nav class="cfgsis-categorias-lista">
               <button v-for="c in categories" :key="c.id" type="button" class="cfgsis-categoria-item" :class="{ 'is-active': active === c.id }" :data-test="`category-${c.id}`" @click="switchCategory(c.id)">
                 <span class="cfgsis-categoria-textos">
@@ -163,17 +165,17 @@ onMounted(s.load)
             <!-- GERAL -->
             <template v-if="active === 'general'">
               <div class="cfgsis-fields">
-                <FormField label="Nome da aplicação" required>
+                <FormField :label="tr('settings.nomeDaAplicacao')" required>
                   <input v-model="general.appName" data-test="app-name" class="app-field-input" type="text" />
                 </FormField>
-                <FormField label="E-mail de suporte">
-                  <input v-model="general.supportEmail" data-test="support-email" class="app-field-input" type="email" placeholder="suporte@empresa.com" />
+                <FormField :label="tr('settings.eMailDeSuporte')">
+                  <input v-model="general.supportEmail" data-test="support-email" class="app-field-input" type="email" :placeholder="tr('settings.suporteEmpresaCom')" />
                 </FormField>
               </div>
               <div class="cfgsis-toolbar">
                 <button type="button" class="app-btn app-btn--primary" data-test="save-general" :disabled="s.saving.value === 'general'" @click="s.saveGeneral({ ...general })">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
-                  {{ s.saving.value === 'general' ? 'Salvando...' : 'Salvar alterações' }}
+                  {{ s.saving.value === 'general' ? tl('Salvando...') : tl('Salvar alterações') }}
                 </button>
               </div>
             </template>
@@ -189,40 +191,40 @@ onMounted(s.load)
 
             <!-- LOGIN -->
             <template v-else>
-              <SettingsAccordion v-model:open="open.type" title="Tipo de login">
-                <FormField label="Tipo de login">
+              <SettingsAccordion v-model:open="open.type" :title="tr('settings.tipoDeLogin')">
+                <FormField :label="tr('settings.tipoDeLogin')">
                   <select v-model="loginType" data-test="login-type" class="app-field-select">
                     <option v-for="t in loginTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
                   </select>
                 </FormField>
-                <p class="cfgsis-hint">Define se o acesso é só por usuário e senha, só por SSO, ou os dois ao mesmo tempo.</p>
+                <p class="cfgsis-hint">{{ tr('settings.defineSeOAcessoE') }}</p>
                 <div class="cfgsis-actions">
-                  <button type="button" class="app-btn app-btn--primary" data-test="save-login-type" :disabled="s.saving.value === 'loginType'" @click="s.saveLoginType(loginType)">{{ s.saving.value === 'loginType' ? 'Salvando...' : 'Salvar tipo de login' }}</button>
+                  <button type="button" class="app-btn app-btn--primary" data-test="save-login-type" :disabled="s.saving.value === 'loginType'" @click="s.saveLoginType(loginType)">{{ s.saving.value === 'loginType' ? tl('Salvando...') : tl('Salvar tipo de login') }}</button>
                 </div>
               </SettingsAccordion>
 
-              <SettingsAccordion v-model:open="open.image" title="Imagem de fundo do login">
+              <SettingsAccordion v-model:open="open.image" :title="tr('settings.imagemDeFundoDoLogin')">
                 <div class="cfgsis-imagem-field">
                   <div class="cfgsis-imagem-preview"><img :src="previewSrc" alt="" data-test="image-preview" /></div>
                   <div class="cfgsis-imagem-acoes">
                     <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="cfgsis-imagem-input-oculto" data-test="image-input" @change="onFile" />
-                    <button type="button" class="app-btn app-btn--outline" @click="pickImage">Escolher imagem</button>
-                    <button type="button" class="app-btn app-btn--danger" data-test="image-remove" @click="removeImage">Remover</button>
-                    <p class="cfgsis-hint">JPG, PNG ou WEBP, até 5 MB.</p>
+                    <button type="button" class="app-btn app-btn--outline" @click="pickImage">{{ tr('settings.escolherImagem') }}</button>
+                    <button type="button" class="app-btn app-btn--danger" data-test="image-remove" @click="removeImage">{{ tr('settings.remover') }}</button>
+                    <p class="cfgsis-hint">{{ tr('settings.jpgPngOuWebpAte') }}</p>
                     <p v-if="imageError" class="cfgsis-imagem-erro" data-test="image-error">{{ imageError }}</p>
                   </div>
                 </div>
                 <div class="cfgsis-actions">
-                  <button type="button" class="app-btn app-btn--primary" data-test="save-image" :disabled="s.saving.value === 'background'" @click="s.saveBackground(loginType, imageDraft || null)">{{ s.saving.value === 'background' ? 'Salvando...' : 'Salvar imagem' }}</button>
+                  <button type="button" class="app-btn app-btn--primary" data-test="save-image" :disabled="s.saving.value === 'background'" @click="s.saveBackground(loginType, imageDraft || null)">{{ s.saving.value === 'background' ? tl('Salvando...') : tl('Salvar imagem') }}</button>
                 </div>
               </SettingsAccordion>
 
-              <SettingsAccordion v-model:open="open.sso" title="Provedores de SSO" :badge="`${providers.length} provedores`">
+              <SettingsAccordion v-model:open="open.sso" :title="tr('settings.provedoresDeSso')" :badge="`${providers.length} provedores`">
                 <div class="cfgsis-toolbar">
-                  <button type="button" class="app-btn app-btn--outline" data-test="new-provider" @click="newProvider">+ Novo provedor</button>
+                  <button type="button" class="app-btn app-btn--outline" data-test="new-provider" @click="newProvider">{{ tr('settings.novoProvedor') }}</button>
                 </div>
                 <table v-if="providers.length" class="app-data-table" data-test="provider-table">
-                  <thead><tr><th>Nome</th><th>Tipo</th><th>Status</th><th class="col-actions" /></tr></thead>
+                  <thead><tr><th>{{ tr('common.nome') }}</th><th>{{ tr('common.tipo') }}</th><th>{{ tr('settings.status') }}</th><th class="col-actions" /></tr></thead>
                   <tbody>
                     <tr v-for="p in providers" :key="p.id" class="data-row" data-test="provider-row">
                       <td>{{ p.name }}</td>
@@ -230,10 +232,10 @@ onMounted(s.load)
                       <td><StatusBadge :active="p.active" /></td>
                       <td class="col-actions">
                         <span class="row-actions">
-                          <button type="button" class="row-action-btn row-action-btn--edit" title="Editar" data-test="edit-provider" @click="editProvider(p)">
+                          <button type="button" class="row-action-btn row-action-btn--edit" :title="tr('common.editar')" data-test="edit-provider" @click="editProvider(p)">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                           </button>
-                          <button type="button" class="row-action-btn row-action-btn--delete" title="Excluir" data-test="delete-provider" @click="confirmTarget = p">
+                          <button type="button" class="row-action-btn row-action-btn--delete" :title="tr('common.excluir')" data-test="delete-provider" @click="confirmTarget = p">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
                           </button>
                         </span>
@@ -241,23 +243,23 @@ onMounted(s.load)
                     </tr>
                   </tbody>
                 </table>
-                <p v-else class="cfgsis-empty" data-test="no-providers">Nenhum provedor de SSO cadastrado.</p>
+                <p v-else class="cfgsis-empty" data-test="no-providers">{{ tr('settings.nenhumProvedorDeSsoCadastrado') }}</p>
               </SettingsAccordion>
 
-              <SettingsAccordion v-model:open="open.security" title="Segurança">
+              <SettingsAccordion v-model:open="open.security" :title="tr('settings.seguranca')">
                 <div class="cfgsis-toggle-field">
-                  <ToggleSwitch v-model="security.requirePeriodicPasswordChange" label="Exigir troca de senha periódica" />
+                  <ToggleSwitch v-model="security.requirePeriodicPasswordChange" :label="tr('settings.exigirTrocaDeSenhaPeriodica')" />
                 </div>
-                <FormField label="Dias de validade da senha"><input v-model.number="security.passwordValidityDays" data-test="sec-validity" class="app-field-input" type="number" min="1" max="365" /></FormField>
-                <FormField label="Máximo de tentativas de login"><input v-model.number="security.maxLoginAttempts" data-test="sec-attempts" class="app-field-input" type="number" min="1" max="20" /></FormField>
-                <FormField label="Minutos de bloqueio após exceder as tentativas"><input v-model.number="security.lockoutMinutes" data-test="sec-lockout" class="app-field-input" type="number" min="1" max="1440" /></FormField>
-                <FormField label="Tempo de expiração de sessão">
+                <FormField :label="tr('settings.diasDeValidadeDaSenha')"><input v-model.number="security.passwordValidityDays" data-test="sec-validity" class="app-field-input" type="number" min="1" max="365" /></FormField>
+                <FormField :label="tr('settings.maximoDeTentativasDeLogin')"><input v-model.number="security.maxLoginAttempts" data-test="sec-attempts" class="app-field-input" type="number" min="1" max="20" /></FormField>
+                <FormField :label="tr('settings.minutosDeBloqueioAposExceder')"><input v-model.number="security.lockoutMinutes" data-test="sec-lockout" class="app-field-input" type="number" min="1" max="1440" /></FormField>
+                <FormField :label="tr('settings.tempoDeExpiracaoDeSessao')">
                   <select v-model.number="security.sessionExpirationMinutes" data-test="sec-session" class="app-field-select">
                     <option v-for="o in sessionOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
                   </select>
                 </FormField>
                 <div class="cfgsis-actions">
-                  <button type="button" class="app-btn app-btn--primary" data-test="save-security" :disabled="s.saving.value === 'security'" @click="s.saveSecurity({ ...security })">{{ s.saving.value === 'security' ? 'Salvando...' : 'Salvar segurança' }}</button>
+                  <button type="button" class="app-btn app-btn--primary" data-test="save-security" :disabled="s.saving.value === 'security'" @click="s.saveSecurity({ ...security })">{{ s.saving.value === 'security' ? tl('Salvando...') : tl('Salvar segurança') }}</button>
                 </div>
               </SettingsAccordion>
             </template>
@@ -267,7 +269,7 @@ onMounted(s.load)
     </section>
 
     <SsoProviderModal :open="modalOpen" :provider="editing" :saving="s.saving.value === 'provider'" :error="s.error.value" @close="modalOpen = false" @save="saveProvider" @delete="confirmTarget = editing" />
-    <ConfirmDialog :open="confirmTarget !== null" :message="`Excluir o provedor de SSO &quot;${confirmTarget?.name}&quot;?`" detail="Usuários que autenticam por este provedor não conseguirão mais fazer login." :busy="s.saving.value === 'provider'" @cancel="confirmTarget = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="confirmTarget !== null" :message="tr('settings.excluirOProvedorDeSso', { name: confirmTarget?.name })" detail="Usuários que autenticam por este provedor não conseguirão mais fazer login." :busy="s.saving.value === 'provider'" @cancel="confirmTarget = null" @confirm="confirmDelete" />
   </AppShell>
 </template>
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatCurrency, joinResourceNames, splitResourceNames, type Resource, type ResourceInput } from '@/domain/resources/Resource'
@@ -12,6 +13,7 @@ import ResourceModal from '../components/ResourceModal.vue'
 import { useResources } from '../composables/useResources'
 import { useSchedule } from '../composables/useSchedule'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -66,27 +68,27 @@ onMounted(() => { r.load(); sched.load() })
 
 <template>
   <AppShell active-nav="projetos">
-    <AppPanel title="Recursos do projeto">
+    <AppPanel :title="tr('resources.recursosDoProjeto')">
       <template #icon>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z" /><path d="m2 17 10 5 10-5" /><path d="m2 12 10 5 10-5" /></svg>
       </template>
       <template #actions>
-        <button type="button" class="app-btn app-btn--outline" data-test="back-schedule" @click="router.push(`/projetos/${projectId}/cronograma`)">Cronograma</button>
+        <button type="button" class="app-btn app-btn--outline" data-test="back-schedule" @click="router.push(`/projetos/${projectId}/cronograma`)">{{ tr('common.cronograma') }}</button>
         <button v-if="tab === 'recursos'" type="button" class="app-btn app-btn--outline lv-open" data-test="open-leveling" @click="leveling = true">
-          Nivelamento de recursos
-          <span v-if="report.overloaded.length" class="lv-count" data-test="leveling-count" :title="`${report.overloaded.length} pessoa(s) acima da capacidade`">{{ report.overloaded.length }}</span>
+          {{ tr('resources.nivelamentoDeRecursos') }}
+          <span v-if="report.overloaded.length" class="lv-count" data-test="leveling-count" :title="tr('resources.lengthPessoaSAcimaDa', { length: report.overloaded.length })">{{ report.overloaded.length }}</span>
         </button>
-        <button v-if="tab === 'recursos'" type="button" class="app-btn app-btn--primary" data-test="add-resource" @click="openNew">Novo recurso</button>
+        <button v-if="tab === 'recursos'" type="button" class="app-btn app-btn--primary" data-test="add-resource" @click="openNew">{{ tr('resources.novoRecurso') }}</button>
       </template>
 
       <div class="res-tabs" role="tablist">
         <button type="button" role="tab" class="res-tab" :class="{ 'is-on': tab === 'recursos' }" :aria-selected="tab === 'recursos'" data-test="tab-resources" @click="setTab('recursos')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.3a3.5 3.5 0 0 1 0 6.4" /><path d="M18 14.2a6.5 6.5 0 0 1 3.5 5.8" /></svg>
-          Recursos
+          {{ tr('common.recursos') }}
         </button>
         <button type="button" role="tab" class="res-tab" :class="{ 'is-on': tab === 'calendarios' }" :aria-selected="tab === 'calendarios'" data-test="tab-calendars" @click="setTab('calendarios')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
-          Calendários
+          {{ tr('resources.calendarios') }}
         </button>
       </div>
 
@@ -94,20 +96,20 @@ onMounted(() => { r.load(); sched.load() })
 
       <template v-else>
       <div class="res-top">
-        <input v-model="search" class="app-field-input res-search" type="search" placeholder="Buscar por nome ou função" data-test="resource-search" />
+        <input v-model="search" class="app-field-input res-search" type="search" :placeholder="tr('resources.buscarPorNomeOuFuncao')" data-test="resource-search" />
         <div v-if="r.resources.value.length" class="res-stats" data-test="resource-stats">
-          <span class="stat"><b>{{ r.resources.value.length }}</b>recursos</span>
-          <span class="stat"><b>{{ formatCurrency(average) }}</b>valor médio/hora</span>
+          <span class="stat"><b>{{ r.resources.value.length }}</b>{{ tr('resources.recursos') }}</span>
+          <span class="stat"><b>{{ formatCurrency(average) }}</b>{{ tr('resources.valorMedioHora') }}</span>
         </div>
       </div>
 
       <p v-if="r.error.value && !modal" class="res-msg" role="alert" data-test="error">{{ r.error.value }}</p>
-      <p v-if="r.loading.value" class="res-empty" data-test="loading">Carregando recursos...</p>
+      <p v-if="r.loading.value" class="res-empty" data-test="loading">{{ tr('resources.carregandoRecursos') }}</p>
 
       <div v-else class="table-scroll">
         <table class="app-data-table" data-test="resources-table">
           <thead>
-            <tr><th>Nome</th><th>Função</th><th class="col-rate">Valor/hora</th><th class="col-rate">Custo/dia (8 h)</th><th class="col-actions" /></tr>
+            <tr><th>{{ tr('common.nome') }}</th><th>{{ tr('resources.funcao') }}</th><th class="col-rate">{{ tr('resources.valorHora') }}</th><th class="col-rate">{{ tr('resources.custoDia8H') }}</th><th class="col-actions" /></tr>
           </thead>
           <tbody>
             <tr v-for="row in rows" :key="row.id" class="data-row" data-test="resource-row">
@@ -117,26 +119,26 @@ onMounted(() => { r.load(); sched.load() })
               <td class="col-rate">{{ formatCurrency(row.hourlyRate * 8) }}</td>
               <td class="col-actions">
                 <span class="row-actions">
-                  <button type="button" class="row-action-btn row-action-btn--edit" title="Editar" data-test="edit-resource" @click="openEdit(row)">
+                  <button type="button" class="row-action-btn row-action-btn--edit" :title="tr('common.editar')" data-test="edit-resource" @click="openEdit(row)">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                   </button>
-                  <button type="button" class="row-action-btn row-action-btn--delete" title="Excluir" data-test="delete-resource" @click="deleting = row">
+                  <button type="button" class="row-action-btn row-action-btn--delete" :title="tr('common.excluir')" data-test="delete-resource" @click="deleting = row">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
                   </button>
                 </span>
               </td>
             </tr>
-            <tr v-if="!rows.length"><td colspan="5" class="res-empty" data-test="empty">{{ r.resources.value.length ? 'Nenhum recurso encontrado.' : 'Nenhum recurso cadastrado.' }}</td></tr>
+            <tr v-if="!rows.length"><td colspan="5" class="res-empty" data-test="empty">{{ r.resources.value.length ? tl('Nenhum recurso encontrado.') : tl('Nenhum recurso cadastrado.') }}</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="res-hint">Estes recursos valem somente para este projeto. No cronograma, vincule-os às tarefas na coluna Recursos; o custo estimado usa a duração da tarefa × 8 h × valor/hora.</p>
+      <p class="res-hint">{{ tr('resources.estesRecursosValemSomentePara') }}</p>
       </template>
     </AppPanel>
 
-    <ResourceLevelingDialog :open="leveling" :report="report" :project-name="sched.schedule.value?.projectName ?? 'Projeto'" :busy="sched.saving.value" :error="sched.error.value" @close="leveling = false" @apply="applyLeveling" />
+    <ResourceLevelingDialog :open="leveling" :report="report" :project-name="sched.schedule.value?.projectName ?? tl('Projeto')" :busy="sched.saving.value" :error="sched.error.value" @close="leveling = false" @apply="applyLeveling" />
     <ResourceModal :open="modal" :resource="editing" :error="modalError" :saving="r.saving.value" @close="modal = false" @save="save" />
-    <ConfirmDialog :open="deleting !== null" :message="`Excluir o recurso &quot;${deleting?.name}&quot;?`" detail="O recurso também será retirado das tarefas deste projeto." :busy="r.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="deleting !== null" :message="tr('resources.excluirORecursoQuotName', { name: deleting?.name })" detail="O recurso também será retirado das tarefas deste projeto." :busy="r.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
   </AppShell>
 </template>
 

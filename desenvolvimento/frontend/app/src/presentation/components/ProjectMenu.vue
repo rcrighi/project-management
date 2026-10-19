@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
+const { tr, tl } = useI18n()
 
 export type ProjectView = 'cronograma' | 'board' | 'dashboard' | 'recursos' | 'custos' | 'notificacoes' | 'configuracoes' | 'acompanhamento/atualizacoes'
 
@@ -11,38 +13,38 @@ interface Group { title: string; items: Item[] }
 
 const GROUPS: Group[] = [
   {
-    title: 'Acompanhamento',
+    title: tl('Acompanhamento'),
     items: [
-      { view: 'cronograma', title: 'Cronograma', desc: 'Tarefas, datas e dependências', color: '#6e3f75', test: 'schedule-project', paths: ['M3 5h8', 'M7 12h10', 'M13 19h8', 'M3 3v18'] },
-      { view: 'board', title: 'Board', desc: 'Quadro Kanban das tarefas', color: '#0e7490', test: 'board-project', paths: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 3v18', 'M15 3v18'] },
-      { view: 'dashboard', title: 'Dashboard', desc: 'Saúde, prazos, custo e retorno', color: '#e05a2b', test: 'dashboard-project', paths: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'] },
+      { view: 'cronograma', title: tl('Cronograma'), desc: tl('Tarefas, datas e dependências'), color: '#6e3f75', test: 'schedule-project', paths: ['M3 5h8', 'M7 12h10', 'M13 19h8', 'M3 3v18'] },
+      { view: 'board', title: 'Board', desc: tl('Quadro Kanban das tarefas'), color: '#0e7490', test: 'board-project', paths: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M9 3v18', 'M15 3v18'] },
+      { view: 'dashboard', title: 'Dashboard', desc: tl('Saúde, prazos, custo e retorno'), color: '#e05a2b', test: 'dashboard-project', paths: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'] },
     ],
   },
   {
-    title: 'Financeiro',
+    title: tl('Financeiro'),
     items: [
-      { view: 'recursos', title: 'Recursos', desc: 'Equipe e valor por hora', color: '#3f5fae', test: 'resources-project', paths: ['M12 2 2 7l10 5 10-5-10-5z', 'm2 17 10 5 10-5', 'm2 12 10 5 10-5'] },
-      { view: 'custos', title: 'Custos', desc: 'Capex, Opex, fixos e variáveis', color: '#1f8f5f', test: 'expenses-project', paths: ['M12 1v22', 'M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'] },
+      { view: 'recursos', title: tl('Recursos'), desc: tl('Equipe e valor por hora'), color: '#3f5fae', test: 'resources-project', paths: ['M12 2 2 7l10 5 10-5-10-5z', 'm2 17 10 5 10-5', 'm2 12 10 5 10-5'] },
+      { view: 'custos', title: tl('Custos'), desc: 'Capex, Opex, fixos e variáveis', color: '#1f8f5f', test: 'expenses-project', paths: ['M12 1v22', 'M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'] },
     ],
   },
   {
-    title: 'Comunicação',
+    title: tl('Comunicação'),
     items: [
-      { view: 'notificacoes', title: 'Notificações', desc: 'Grupos de signatários e avisos por e-mail', color: '#c9810f', test: 'notifications-project', paths: ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.7 21a2 2 0 0 1-3.4 0'] },
+      { view: 'notificacoes', title: tl('Notificações'), desc: tl('Grupos de signatários e avisos por e-mail'), color: '#c9810f', test: 'notifications-project', paths: ['M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9', 'M13.7 21a2 2 0 0 1-3.4 0'] },
     ],
   },
 ]
 
 /** Fica por último, depois de Análise. */
 const SETTINGS_GROUP: Group = {
-  title: 'Configuração',
+  title: tl('Configuração'),
   items: [
-    { view: 'configuracoes', title: 'Configuração', desc: 'Notificações e alertas deste projeto', color: '#5a6b7b', test: 'settings-project', paths: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.4 7.4 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.76.66 1.64 1.17 2.6 1.5l.5 2.6h4l.5-2.6a7.4 7.4 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4z'] },
+    { view: 'configuracoes', title: tl('Configuração'), desc: tl('Notificações e alertas deste projeto'), color: '#5a6b7b', test: 'settings-project', paths: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.4 7.4 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.76.66 1.64 1.17 2.6 1.5l.5 2.6h4l.5-2.6a7.4 7.4 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4z'] },
   ],
 }
 
 const FOLLOW_UP = [
-  { view: 'acompanhamento/atualizacoes' as const, title: 'Atualizações do projeto', desc: 'Última atualização e atividades paradas', test: 'project-updates' },
+  { view: 'acompanhamento/atualizacoes' as const, title: tl('Atualizações do projeto'), desc: tl('Última atualização e atividades paradas'), test: 'project-updates' },
 ]
 const followUpOpen = ref(false)
 
@@ -100,15 +102,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
-  <button ref="trigger" type="button" class="row-action-btn row-action-btn--menu" :class="{ 'is-open': open }" title="Menu" aria-haspopup="menu" :aria-expanded="open" data-test="menu-project" @click.stop="open ? close() : show()">
+  <button ref="trigger" type="button" class="row-action-btn row-action-btn--menu" :class="{ 'is-open': open }" :title="tr('projectMenu.menu')" aria-haspopup="menu" :aria-expanded="open" data-test="menu-project" @click.stop="open ? close() : show()">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></svg>
   </button>
   <Teleport to="body">
     <div v-if="open" class="pm-backdrop" @click="close()" />
-    <div v-if="open" ref="panel" class="pm" role="menu" :aria-label="`Menu do projeto ${name}`" :style="{ left: `${pos.left}px`, top: `${pos.top}px`, width: `${W}px`, maxHeight: `${pos.maxHeight}px` }" data-test="project-menu">
+    <div v-if="open" ref="panel" class="pm" role="menu" :aria-label="tr('projectMenu.menuDoProjetoName', { name })" :style="{ left: `${pos.left}px`, top: `${pos.top}px`, width: `${W}px`, maxHeight: `${pos.maxHeight}px` }" data-test="project-menu">
       <header class="pm-head">
         <span class="pm-avatar" aria-hidden="true">{{ initials() }}</span>
-        <span class="pm-id"><small>Projeto</small><b :title="name" data-test="project-menu-name">{{ name }}</b></span>
+        <span class="pm-id"><small>{{ tr('common.projeto') }}</small><b :title="name" data-test="project-menu-name">{{ name }}</b></span>
       </header>
       <div class="pm-body">
       <section v-for="g in GROUPS" :key="g.title" class="pm-group">
@@ -120,13 +122,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         </button>
       </section>
       <section class="pm-group">
-        <h4>Análise</h4>
+        <h4>{{ tr('projectMenu.analise') }}</h4>
         <button type="button" role="menuitem" class="pm-item" :class="{ 'is-expanded': followUpOpen }" :style="{ '--ic': '#b4324b' }" aria-haspopup="menu" :aria-expanded="followUpOpen" data-test="followup-project" @click="toggleFollowUp">
           <span class="pm-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8" /><path d="M8 17h5" /></svg></span>
-          <span class="pm-text"><b>Acompanhamento</b><small>Atualizações e andamento do projeto</small></span>
+          <span class="pm-text"><b>{{ tr('projectMenu.acompanhamento') }}</b><small>{{ tr('projectMenu.atualizacoesEAndamentoDoProjeto') }}</small></span>
           <svg class="pm-go pm-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </button>
-        <div v-if="followUpOpen" class="pm-sub" role="menu" aria-label="Acompanhamento" data-test="followup-submenu">
+        <div v-if="followUpOpen" class="pm-sub" role="menu" :aria-label="tr('projectMenu.acompanhamento')" data-test="followup-submenu">
           <button v-for="r in FOLLOW_UP" :key="r.view" type="button" role="menuitem" class="pm-item pm-subitem" :style="{ '--ic': '#b4324b' }" :data-test="r.test" @click="pick(r.view)">
             <span class="pm-text"><b>{{ r.title }}</b><small>{{ r.desc }}</small></span>
             <svg class="pm-go" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>

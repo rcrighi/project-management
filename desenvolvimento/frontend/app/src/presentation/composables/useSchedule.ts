@@ -3,6 +3,7 @@ import type { ColumnDraft } from '@/domain/boards/BoardRules'
 import type { MoveDirection, Schedule, ScheduleTask, TaskUpdate } from '@/domain/schedules/Schedule'
 import { visibleTasks } from '@/domain/schedules/ScheduleRules'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type ScheduleDeps = Pick<
   Container,
@@ -30,7 +31,7 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
     try {
       schedule.value = await deps.getSchedule.execute(projectId)
     } catch (e) {
-      loadError.value = e instanceof Error ? e.message : 'Não foi possível carregar o cronograma.'
+      loadError.value = e instanceof Error ? e.message : tl('Não foi possível carregar o cronograma.')
     } finally {
       loading.value = false
     }
@@ -38,7 +39,7 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
 
   /** Registra um erro de entrada (antes de chamar a API) e faz as células voltarem ao valor salvo. */
   function reject(e: unknown) {
-    error.value = e instanceof Error ? e.message : 'Valor inválido.'
+    error.value = e instanceof Error ? e.message : tl('Valor inválido.')
     revision.value++
   }
 
@@ -64,7 +65,7 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
   /** Insere após `afterTaskId` (ou, se omitido, após a tarefa selecionada). */
   async function addTask(durationDays = 1, name?: string, afterTaskId: string | null = selectedId.value) {
     const before = new Set(tasks.value.map((t) => t.id))
-    const ok = await apply(() => deps.addScheduleTask.execute(projectId, { name, afterTaskId, durationDays }), 'Não foi possível adicionar a tarefa.')
+    const ok = await apply(() => deps.addScheduleTask.execute(projectId, { name, afterTaskId, durationDays }), tl('Não foi possível adicionar a tarefa.'))
     if (ok) selectedId.value = tasks.value.find((t) => !before.has(t.id))?.id ?? selectedId.value
     return ok
   }
@@ -79,10 +80,10 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
       notes: task.notes,
       predecessors: task.predecessors.map((d) => ({ taskId: d.taskId, type: d.type, lagDays: d.lagDays })),
       ...patch,
-    }), 'Não foi possível salvar a tarefa.')
+    }), tl('Não foi possível salvar a tarefa.'))
 
   const deleteTask = async (task: ScheduleTask) => {
-    const ok = await apply(() => deps.deleteScheduleTask.execute(projectId, task.id), 'Não foi possível excluir a tarefa.')
+    const ok = await apply(() => deps.deleteScheduleTask.execute(projectId, task.id), tl('Não foi possível excluir a tarefa.'))
     if (ok && !tasks.value.some((t) => t.id === selectedId.value)) selectedId.value = null
     return ok
   }
@@ -100,7 +101,7 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
       return true
     } catch (e) {
       schedule.value = previous
-      error.value = e instanceof Error ? e.message : 'Não foi possível mover o card.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível mover o card.')
       await load()
       return false
     } finally {
@@ -110,19 +111,19 @@ export function useSchedule(deps: ScheduleDeps, projectId: string) {
 
   /** Salva as colunas do board; `reassign` diz para onde vão os cards das colunas removidas. */
   const configureBoard = (columns: ColumnDraft[], reassign: Record<string, string> = {}) =>
-    apply(() => deps.configureBoard.execute(projectId, columns, reassign), 'Não foi possível salvar a configuração do board.')
+    apply(() => deps.configureBoard.execute(projectId, columns, reassign), tl('Não foi possível salvar a configuração do board.'))
 
-  const saveBaseline = () => apply(() => deps.saveScheduleBaseline.execute(projectId), 'Não foi possível salvar a baseline.')
-  const clearBaseline = () => apply(() => deps.clearScheduleBaseline.execute(projectId), 'Não foi possível limpar a baseline.')
+  const saveBaseline = () => apply(() => deps.saveScheduleBaseline.execute(projectId), tl('Não foi possível salvar a baseline.'))
+  const clearBaseline = () => apply(() => deps.clearScheduleBaseline.execute(projectId), tl('Não foi possível limpar a baseline.'))
 
-  const indent = (task: ScheduleTask) => apply(() => deps.indentScheduleTask.execute(projectId, task.id), 'Não foi possível recuar a tarefa.')
-  const outdent = (task: ScheduleTask) => apply(() => deps.outdentScheduleTask.execute(projectId, task.id), 'Não foi possível avançar a tarefa.')
-  const move = (task: ScheduleTask, direction: MoveDirection) => apply(() => deps.moveScheduleTask.execute(projectId, task.id, direction), 'Não foi possível mover a tarefa.')
+  const indent = (task: ScheduleTask) => apply(() => deps.indentScheduleTask.execute(projectId, task.id), tl('Não foi possível recuar a tarefa.'))
+  const outdent = (task: ScheduleTask) => apply(() => deps.outdentScheduleTask.execute(projectId, task.id), tl('Não foi possível avançar a tarefa.'))
+  const move = (task: ScheduleTask, direction: MoveDirection) => apply(() => deps.moveScheduleTask.execute(projectId, task.id, direction), tl('Não foi possível mover a tarefa.'))
 
   /** Duplica a tarefa (com subtarefas) e seleciona a cópia. */
   async function duplicateTask(task: ScheduleTask, shiftDays: number) {
     const before = new Set(tasks.value.map((t) => t.id))
-    const ok = await apply(() => deps.duplicateScheduleTask.execute(projectId, task.id, shiftDays), 'Não foi possível duplicar a tarefa.')
+    const ok = await apply(() => deps.duplicateScheduleTask.execute(projectId, task.id, shiftDays), tl('Não foi possível duplicar a tarefa.'))
     if (ok) selectedId.value = tasks.value.find((t) => !before.has(t.id))?.id ?? selectedId.value
     return ok
   }

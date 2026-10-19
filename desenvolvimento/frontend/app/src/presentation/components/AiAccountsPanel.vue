@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { AI_PROVIDERS, providerInfo, type AiAccount, type AiAccountInput, type AiProvider } from '@/domain/ai/AiAccount'
 import { container } from '@/infrastructure/di/container'
@@ -7,6 +8,7 @@ import { useAiCliLogin } from '../composables/useAiCliLogin'
 import AiCliLoginDialog from './AiCliLoginDialog.vue'
 import AiAccountModal from './AiAccountModal.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
+const { tr, tl } = useI18n()
 
 const ai = useAiAccounts(container)
 onMounted(() => { void ai.load(); void ai.loadCliStatus() })
@@ -38,20 +40,20 @@ async function confirmDelete() {
 <template>
   <div class="aip" data-test="ai-panel">
     <div class="aip-toolbar">
-      <p class="aip-help">Cadastre as contas de IA que o Kronyx poderá usar. As chaves ficam cifradas no servidor.</p>
-      <button type="button" class="app-btn app-btn--outline" data-test="new-ai-account" @click="create">+ Nova conta de IA</button>
+      <p class="aip-help">{{ tr('aiAccountsPanel.cadastreAsContasDeIa') }}</p>
+      <button type="button" class="app-btn app-btn--outline" data-test="new-ai-account" @click="create">{{ tr('aiAccountsPanel.novaContaDeIa') }}</button>
     </div>
 
     <p v-if="ai.error.value && !modalOpen" class="aip-erro" role="alert" data-test="ai-list-error">{{ ai.error.value }}</p>
     <p v-if="ai.notice.value" class="aip-ok" role="status" data-test="ai-notice">{{ ai.notice.value }}</p>
-    <p v-if="ai.loading.value" class="aip-empty">Carregando contas...</p>
+    <p v-if="ai.loading.value" class="aip-empty">{{ tr('aiAccountsPanel.carregandoContas') }}</p>
 
     <p v-else-if="!ai.accounts.value.length" class="aip-empty" data-test="no-ai-accounts">
-      Nenhuma conta de IA cadastrada. Adicione uma conta de OpenAI, Claude, Gemini… ou uma IA local como Ollama.
+      {{ tr('aiAccountsPanel.nenhumaContaDeIaCadastrada') }}
     </p>
 
     <template v-else>
-      <template v-for="group in [{ title: 'Na nuvem', items: cloud }, { title: 'IA local', items: local }]" :key="group.title">
+      <template v-for="group in [{ title: tl('Na nuvem'), items: cloud }, { title: 'IA local', items: local }]" :key="group.title">
         <section v-if="group.items.length" class="aip-group">
           <h4>{{ group.title }} <span>{{ group.items.length }}</span></h4>
           <ul class="aip-list">
@@ -60,26 +62,26 @@ async function confirmDelete() {
               <div class="aip-main">
                 <div class="aip-title">
                   <b>{{ a.name }}</b>
-                  <span v-if="a.isDefault" class="aip-tag aip-tag--def" data-test="ai-default">Padrão</span>
-                  <span v-if="a.authMode === 'Subscription'" class="aip-tag aip-tag--sub" data-test="ai-subscription">Assinatura</span>
-                  <span class="aip-tag" :class="a.active ? 'aip-tag--on' : 'aip-tag--off'">{{ a.active ? 'Ativa' : 'Inativa' }}</span>
+                  <span v-if="a.isDefault" class="aip-tag aip-tag--def" data-test="ai-default">{{ tr('aiAccountsPanel.padrao') }}</span>
+                  <span v-if="a.authMode === 'Subscription'" class="aip-tag aip-tag--sub" data-test="ai-subscription">{{ tr('aiAccountsPanel.assinatura') }}</span>
+                  <span class="aip-tag" :class="a.active ? 'aip-tag--on' : 'aip-tag--off'">{{ a.active ? tl('Ativa') : tl('Inativa') }}</span>
                 </div>
                 <div class="aip-meta">
                   <span>{{ providerInfo(a.provider).label }}</span>
                   <span v-if="a.model">· {{ a.model }}</span>
                   <span v-if="a.baseUrl" class="aip-url" :title="a.baseUrl">· {{ a.baseUrl }}</span>
-                  <span v-if="a.authMode === 'Subscription'">· via CLI {{ providerInfo(a.provider).cli?.command }}</span>
-                  <span v-if="a.hasApiKey" class="aip-key">· chave {{ a.apiKeyHint }}</span>
+                  <span v-if="a.authMode === 'Subscription'">{{ tr('aiAccountsPanel.viaCliN', { n: providerInfo(a.provider).cli?.command }) }}</span>
+                  <span v-if="a.hasApiKey" class="aip-key">{{ tr('aiAccountsPanel.chaveApikeyhint', { apiKeyHint: a.apiKeyHint }) }}</span>
                 </div>
                 <p v-if="ai.results.value[a.id]" class="aip-test" :class="ai.results.value[a.id].ok ? 'ok' : 'bad'" role="status" data-test="ai-test-result">
                   {{ ai.results.value[a.id].ok ? '✓' : '✕' }} {{ ai.results.value[a.id].message }}
-                  <small v-if="ai.results.value[a.id].latencyMs">{{ ai.results.value[a.id].latencyMs }} ms</small>
+                  <small v-if="ai.results.value[a.id].latencyMs">{{ tr('aiAccountsPanel.nMs', { n: ai.results.value[a.id].latencyMs }) }}</small>
                 </p>
               </div>
               <div class="aip-actions">
-                <button type="button" class="aip-btn" data-test="test-ai" :disabled="ai.testing.value === a.id" @click="ai.test(a.id)">{{ ai.testing.value === a.id ? 'Testando…' : 'Testar' }}</button>
-                <button type="button" class="aip-icon" title="Editar" aria-label="Editar" data-test="edit-ai" @click="edit(a)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
-                <button type="button" class="aip-icon aip-icon--del" title="Excluir" aria-label="Excluir" data-test="delete-ai" @click="deleting = a"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
+                <button type="button" class="aip-btn" data-test="test-ai" :disabled="ai.testing.value === a.id" @click="ai.test(a.id)">{{ ai.testing.value === a.id ? 'Testando…' : tl('Testar') }}</button>
+                <button type="button" class="aip-icon" :title="tr('common.editar')" :aria-label="tr('common.editar')" data-test="edit-ai" @click="edit(a)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
+                <button type="button" class="aip-icon aip-icon--del" :title="tr('common.excluir')" :aria-label="tr('common.excluir')" data-test="delete-ai" @click="deleting = a"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
               </div>
             </li>
           </ul>
@@ -89,37 +91,37 @@ async function confirmDelete() {
 
     <section class="aip-env" data-test="cli-env">
       <header>
-        <h4>Ambiente de assinatura (CLI)</h4>
-        <button type="button" class="aip-btn" :disabled="ai.cliLoading.value" data-test="cli-refresh" @click="ai.loadCliStatus">{{ ai.cliLoading.value ? 'Verificando…' : 'Verificar' }}</button>
+        <h4>{{ tr('aiAccountsPanel.ambienteDeAssinaturaCli') }}</h4>
+        <button type="button" class="aip-btn" :disabled="ai.cliLoading.value" data-test="cli-refresh" @click="ai.loadCliStatus">{{ ai.cliLoading.value ? 'Verificando…' : tl('Verificar') }}</button>
       </header>
-      <p>Para usar uma conta por <b>assinatura</b>, conecte a sua conta uma única vez: o login acontece no navegador, sem usar o terminal.</p>
+      <p>{{ tr('aiAccountsPanel.paraUsarUmaContaPor') }} <b>{{ tr('aiAccountsPanel.assinatura2') }}</b>{{ tr('aiAccountsPanel.conecteASuaContaUma') }}</p>
       <ul>
         <li v-for="p in CLI_PROVIDERS" :key="p.id" :data-test="`cli-${p.cli!.command}`">
           <span class="aip-logo aip-logo--sm" :style="{ '--pc': p.color }" aria-hidden="true">{{ p.label[0] }}</span>
           <div class="aip-env-main">
             <b>{{ p.cli!.product }}</b>
-            <span v-if="ai.cliLoading.value && !statusOf(p.id)" class="aip-env-st">verificando…</span>
-            <span v-else-if="statusOf(p.id)?.installed" class="aip-env-st ok">✓ instalado · {{ statusOf(p.id)?.version }}</span>
-            <span v-else class="aip-env-st bad">✕ não instalado no servidor da API</span>
+            <span v-if="ai.cliLoading.value && !statusOf(p.id)" class="aip-env-st">{{ tr('aiAccountsPanel.verificando') }}</span>
+            <span v-else-if="statusOf(p.id)?.installed" class="aip-env-st ok">{{ tr('aiAccountsPanel.instaladoN', { n: statusOf(p.id)?.version }) }}</span>
+            <span v-else class="aip-env-st bad">{{ tr('aiAccountsPanel.naoInstaladoNoServidorDa') }}</span>
           </div>
           <div class="aip-env-actions">
             <template v-if="statusOf(p.id)?.installed">
-              <span v-if="statusOf(p.id)?.loggedIn" class="aip-conn" data-test="cli-connected">● Conectado<template v-if="statusOf(p.id)?.account"> · {{ statusOf(p.id)?.account }}</template></span>
-              <button v-if="!statusOf(p.id)?.loggedIn" type="button" class="aip-primary" :data-test="`connect-${p.cli!.command}`" @click="login.start(p.id)">Conectar conta</button>
-              <button v-else type="button" class="aip-btn" :data-test="`reconnect-${p.cli!.command}`" @click="login.start(p.id)">Reconectar</button>
-              <button v-if="statusOf(p.id)?.loggedIn" type="button" class="aip-btn aip-btn--danger" :data-test="`disconnect-${p.cli!.command}`" @click="disconnecting = p.id">Desconectar</button>
+              <span v-if="statusOf(p.id)?.loggedIn" class="aip-conn" data-test="cli-connected">{{ tr('aiAccountsPanel.conectado') }}<template v-if="statusOf(p.id)?.account"> · {{ statusOf(p.id)?.account }}</template></span>
+              <button v-if="!statusOf(p.id)?.loggedIn" type="button" class="aip-primary" :data-test="`connect-${p.cli!.command}`" @click="login.start(p.id)">{{ tr('aiAccountsPanel.conectarConta') }}</button>
+              <button v-else type="button" class="aip-btn" :data-test="`reconnect-${p.cli!.command}`" @click="login.start(p.id)">{{ tr('aiAccountsPanel.reconectar') }}</button>
+              <button v-if="statusOf(p.id)?.loggedIn" type="button" class="aip-btn aip-btn--danger" :data-test="`disconnect-${p.cli!.command}`" @click="disconnecting = p.id">{{ tr('aiAccountsPanel.desconectar') }}</button>
             </template>
           </div>
         </li>
       </ul>
-      <p class="aip-env-note">A conexão fica guardada em um volume persistente da API. Depois de conectar, crie a conta em modo <b>Assinatura</b> e use <b>Testar</b>.</p>
+      <p class="aip-env-note">{{ tr('aiAccountsPanel.aConexaoFicaGuardadaEm') }} <b>{{ tr('aiAccountsPanel.assinatura') }}</b> {{ tr('aiAccountsPanel.eUse') }} <b>{{ tr('aiAccountsPanel.testar') }}</b>.</p>
     </section>
 
     <AiCliLoginDialog :provider="login.provider.value" :status="login.status.value" :busy="login.busy.value" :error="login.error.value" @close="login.close" @submit="login.submitCode" @retry="login.provider.value && login.start(login.provider.value)" />
-    <ConfirmDialog :open="disconnecting !== null" :message="`Desconectar a conta de ${disconnecting ? providerInfo(disconnecting).cli?.product : ''}?`" detail="As contas em modo Assinatura deste provedor deixarão de funcionar até conectar novamente." @cancel="disconnecting = null" @confirm="async () => { const p = disconnecting; disconnecting = null; if (p) await login.logout(p) }" />
+    <ConfirmDialog :open="disconnecting !== null" :message="tr('aiAccounts.disconnectQuestion', { product: disconnecting ? providerInfo(disconnecting).cli?.product : '' })" detail="As contas em modo Assinatura deste provedor deixarão de funcionar até conectar novamente." @cancel="disconnecting = null" @confirm="async () => { const p = disconnecting; disconnecting = null; if (p) await login.logout(p) }" />
 
     <AiAccountModal :open="modalOpen" :account="editing" :saving="ai.saving.value" :error="ai.error.value" @close="modalOpen = false" @save="save" @delete="deleting = editing" />
-    <ConfirmDialog :open="deleting !== null" :message="`Excluir a conta &quot;${deleting?.name}&quot;?`" detail="A chave de API cadastrada será apagada e não poderá ser recuperada." :busy="ai.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="deleting !== null" :message="tr('aiAccountsPanel.excluirAContaQuotName', { name: deleting?.name })" detail="A chave de API cadastrada será apagada e não poderá ser recuperada." :busy="ai.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
   </div>
 </template>
 
@@ -150,7 +152,7 @@ async function confirmDelete() {
 .aip-key { font-family: var(--font-mono); }
 .aip-test { margin: 0.35rem 0 0; font-size: var(--fs-xs); font-weight: 600; }
 .aip-test small { margin-left: 0.4rem; font-weight: 400; opacity: 0.7; }
-.aip-test.ok { color: #1d7a50; }
+.aip-test.ok { color: var(--t-ok-fg); }
 .aip-test.bad { color: var(--c-danger); }
 .aip-actions { display: flex; flex: none; align-items: center; gap: 0.4rem; }
 .aip-btn { padding: 0.35rem 0.9rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: var(--c-primary); cursor: pointer; background: var(--c-primary-50); border: 1px solid var(--c-primary-200); border-radius: var(--radius-pill); transition: all var(--dur-1) var(--ease); }
@@ -171,10 +173,10 @@ async function confirmDelete() {
 .aip-env-main { display: flex; flex: 1 1 12rem; flex-direction: column; min-width: 0; font-size: var(--fs-sm); }
 .aip-env-main b { color: var(--c-ink); }
 .aip-env-st { font-size: var(--fs-xs); color: var(--c-text-muted); }
-.aip-env-st.ok { color: #1d7a50; }
+.aip-env-st.ok { color: var(--t-ok-fg); }
 .aip-env-st.bad { color: var(--c-danger); }
 .aip-env-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.aip-conn { font-size: var(--fs-xs); font-weight: 700; color: #1d7a50; }
+.aip-conn { font-size: var(--fs-xs); font-weight: 700; color: var(--t-ok-fg); }
 .aip-primary { padding: 0.4rem 1rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: #fff; cursor: pointer; background: linear-gradient(135deg, #8a52a3, var(--c-primary)); border: 0; border-radius: var(--radius-pill); box-shadow: 0 6px 12px -6px #6e3f75b0; }
 .aip-primary:hover { filter: brightness(1.08); }
 .aip-btn--danger { color: var(--c-danger-solid); background: none; border-color: var(--c-danger-border); }

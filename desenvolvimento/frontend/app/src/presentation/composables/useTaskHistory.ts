@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { AuditEntry } from '@/domain/audit/Audit'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 /** Histórico de auditoria da tarefa aberta. */
 export function useTaskHistory(deps: Pick<Container, 'getTaskHistory'>, projectId: string) {
@@ -18,7 +19,7 @@ export function useTaskHistory(deps: Pick<Container, 'getTaskHistory'>, projectI
       const list = await deps.getTaskHistory.execute(projectId, taskId)
       if (current === taskId) entries.value = list
     } catch (e) {
-      if (current === taskId) error.value = e instanceof Error ? e.message : 'Não foi possível carregar o histórico.'
+      if (current === taskId) error.value = e instanceof Error ? e.message : tl('Não foi possível carregar o histórico.')
     } finally {
       if (current === taskId) loading.value = false
     }

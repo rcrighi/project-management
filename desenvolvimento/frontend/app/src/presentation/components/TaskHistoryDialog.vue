@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import {
   ADDED_ACTIONS, AUDIT_ACTION_COLORS, AUDIT_ACTION_LABELS, REMOVED_ACTIONS, FIELD_LABELS, auditToCsv, formatAuditValue,
   type AuditAction, type AuditEntry,
 } from '@/domain/audit/Audit'
+const { tr } = useI18n()
 
 const props = defineProps<{ open: boolean; taskName: string; entries: AuditEntry[]; loading?: boolean; error?: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -17,8 +19,8 @@ const users = computed(() => [...new Set(props.entries.map((e) => e.changedBy))]
 const visible = computed(() => props.entries.filter((e) => (filter.value === 'all' || e.action === filter.value) && (!user.value || e.changedBy === user.value)))
 const changeCount = computed(() => props.entries.reduce((n, e) => n + e.changes.length, 0))
 
-const dateOf = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const dateOf = (iso: string) => new Date(iso).toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
+const timeOf = (iso: string) => new Date(iso).toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const initials = (name: string) => name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?'
 const label = (f: string) => FIELD_LABELS[f] ?? f
 
@@ -36,18 +38,18 @@ function exportCsv() {
 <template>
   <Teleport to="body">
     <div v-if="open" class="hi-backdrop" data-test="history-dialog" @click.self="emit('close')" @keydown.esc="emit('close')">
-      <section class="hi" role="dialog" aria-modal="true" aria-label="Histórico de alterações">
+      <section class="hi" role="dialog" aria-modal="true" :aria-label="tr('taskHistoryDialog.historicoDeAlteracoes')">
         <header class="hi-head">
           <div>
-            <p class="hi-kicker">Auditoria</p>
-            <h2>Histórico de alterações</h2>
+            <p class="hi-kicker">{{ tr('taskHistoryDialog.auditoria') }}</p>
+            <h2>{{ tr('taskHistoryDialog.historicoDeAlteracoes') }}</h2>
             <p class="hi-task" :title="taskName">{{ taskName }}</p>
           </div>
           <div class="hi-head-actions">
             <button type="button" class="hi-btn" :disabled="!visible.length" data-test="history-export" @click="exportCsv">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12" /><path d="M7 10l5 5 5-5" /><path d="M5 21h14" /></svg>CSV
             </button>
-            <button type="button" class="hi-x" aria-label="Fechar" data-test="history-close" @click="emit('close')">
+            <button type="button" class="hi-x" :aria-label="tr('common.fechar')" data-test="history-close" @click="emit('close')">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
             </button>
           </div>
@@ -55,21 +57,21 @@ function exportCsv() {
 
         <div class="hi-stats">
           <span><b>{{ entries.length }}</b> {{ entries.length === 1 ? 'evento' : 'eventos' }}</span>
-          <span><b>{{ changeCount }}</b> campos alterados</span>
+          <span><b>{{ changeCount }}</b> {{ tr('taskHistoryDialog.camposAlterados') }}</span>
           <span><b>{{ users.length }}</b> {{ users.length === 1 ? 'usuário' : 'usuários' }}</span>
           <span class="hi-grow" />
-          <select v-if="users.length > 1" v-model="user" class="app-field-select hi-select" aria-label="Filtrar por usuário"><option value="">Todos os usuários</option><option v-for="u in users" :key="u" :value="u">{{ u }}</option></select>
+          <select v-if="users.length > 1" v-model="user" class="app-field-select hi-select" :aria-label="tr('taskHistoryDialog.filtrarPorUsuario')"><option value="">{{ tr('taskHistoryDialog.todosOsUsuarios') }}</option><option v-for="u in users" :key="u" :value="u">{{ u }}</option></select>
         </div>
-        <div v-if="actions.length > 1" class="hi-filters" role="group" aria-label="Filtrar por ação">
-          <button type="button" :class="{ on: filter === 'all' }" @click="filter = 'all'">Todas</button>
+        <div v-if="actions.length > 1" class="hi-filters" role="group" :aria-label="tr('taskHistoryDialog.filtrarPorAcao')">
+          <button type="button" :class="{ on: filter === 'all' }" @click="filter = 'all'">{{ tr('taskHistoryDialog.todas') }}</button>
           <button v-for="a in actions" :key="a" type="button" :class="{ on: filter === a }" :style="{ '--ac': AUDIT_ACTION_COLORS[a] }" @click="filter = filter === a ? 'all' : a">{{ AUDIT_ACTION_LABELS[a] }}</button>
         </div>
 
         <div class="hi-body">
-          <p v-if="loading" class="hi-empty">Carregando histórico...</p>
+          <p v-if="loading" class="hi-empty">{{ tr('taskHistoryDialog.carregandoHistorico') }}</p>
           <p v-else-if="error" class="hi-empty hi-empty--err" role="alert" data-test="history-error">{{ error }}</p>
-          <p v-else-if="!entries.length" class="hi-empty" data-test="history-empty">Nenhuma alteração registrada para esta tarefa. As mudanças feitas a partir de agora aparecerão aqui.</p>
-          <p v-else-if="!visible.length" class="hi-empty">Nenhum evento para os filtros escolhidos.</p>
+          <p v-else-if="!entries.length" class="hi-empty" data-test="history-empty">{{ tr('taskHistoryDialog.nenhumaAlteracaoRegistradaParaEsta') }}</p>
+          <p v-else-if="!visible.length" class="hi-empty">{{ tr('taskHistoryDialog.nenhumEventoParaOsFiltros') }}</p>
 
           <ol v-else class="hi-list" data-test="history-list">
             <li v-for="e in visible" :key="e.id" class="hi-item" :style="{ '--ac': AUDIT_ACTION_COLORS[e.action] }" data-test="history-item">
@@ -145,7 +147,7 @@ function exportCsv() {
 .hi-diff th { width: 9.5rem; font-size: var(--fs-xs); font-weight: 700; color: var(--c-text-muted); white-space: nowrap; }
 .hi-diff td { white-space: pre-wrap; }
 .hi-old { color: var(--c-danger); background: #c9302c0d; text-decoration: line-through; text-decoration-color: #c9302c66; overflow-wrap: anywhere; }
-.hi-new { color: #1d7a50; background: #2e9e6b12; overflow-wrap: anywhere; }
+.hi-new { color: var(--t-ok-fg); background: #2e9e6b12; overflow-wrap: anywhere; }
 .hi-new svg { margin-right: 0.4rem; vertical-align: -1px; opacity: 0.6; }
 .hi-diff td[colspan] { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .hi { animation: none; } }

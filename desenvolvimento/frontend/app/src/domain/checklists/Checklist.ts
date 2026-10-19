@@ -1,10 +1,11 @@
 import { DomainError } from '../shared/DomainError'
+import { L, LF, localized } from '../shared/Localization'
 
 export type ChecklistStatus = 'Todo' | 'Doing' | 'Done'
 
 export const CHECKLIST_STATUSES: ChecklistStatus[] = ['Todo', 'Doing', 'Done']
 
-export const CHECKLIST_STATUS_LABELS: Record<ChecklistStatus, string> = { Todo: 'A fazer', Doing: 'Em andamento', Done: 'Concluída' }
+export const CHECKLIST_STATUS_LABELS: Record<ChecklistStatus, string> = localized({ Todo: 'A fazer', Doing: 'Em andamento', Done: 'Concluída' })
 
 export const MAX_CHECKLIST_TITLE = 200
 
@@ -28,8 +29,8 @@ export interface ChecklistInput {
 
 export function validateChecklistInput(input: ChecklistInput): ChecklistInput {
   const title = (input.title ?? '').trim()
-  if (!title) throw new DomainError('Informe o título da sub-tarefa.')
-  if (title.length > MAX_CHECKLIST_TITLE) throw new DomainError(`O título da sub-tarefa deve ter no máximo ${MAX_CHECKLIST_TITLE} caracteres.`)
+  if (!title) throw new DomainError(L('Informe o título da sub-tarefa.'))
+  if (title.length > MAX_CHECKLIST_TITLE) throw new DomainError(LF('O título da sub-tarefa deve ter no máximo {MAX_CHECKLIST_TITLE} caracteres.', { MAX_CHECKLIST_TITLE }))
   return { ...input, title }
 }
 
@@ -51,7 +52,7 @@ export function checklistProgress(items: ChecklistItem[]): ChecklistProgress {
 export function elapsedLabel(item: Pick<ChecklistItem, 'startedAt' | 'completedAt'>): string | null {
   if (!item.startedAt || !item.completedAt) return null
   const minutes = Math.max(0, Math.round((Date.parse(item.completedAt) - Date.parse(item.startedAt)) / 60000))
-  if (minutes < 1) return 'menos de 1 min'
+  if (minutes < 1) return L('menos de 1 min')
   if (minutes < 60) return `${minutes} min`
   const hours = Math.floor(minutes / 60)
   if (hours < 24) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`

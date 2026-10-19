@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { Alerts } from '@/domain/alerts/Alert'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'listDeadlineAlerts'>
 
@@ -16,7 +17,7 @@ export function useDeadlineAlerts(deps: Deps, intervalMs = 5 * 60_000) {
   async function refresh() {
     try {
       const result = await deps.listDeadlineAlerts.execute()
-      if (!Array.isArray(result?.items)) throw new Error('Resposta de alertas inválida')
+      if (!Array.isArray(result?.items)) throw new Error(tl('Resposta de alertas inválida'))
       alerts.value = result
       failed.value = false
     } catch {

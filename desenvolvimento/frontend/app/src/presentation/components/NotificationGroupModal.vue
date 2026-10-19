@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, reactive, ref, watch } from 'vue'
 import {
   ALL_CATEGORIES, CATEGORIES, GROUP_TEMPLATES, MAX_MEMBERS, initials, parseRecipients,
@@ -6,6 +7,7 @@ import {
 } from '@/domain/projectNotifications/ProjectNotifications'
 import FormField from './FormField.vue'
 import ToggleSwitch from './ToggleSwitch.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; group: NotificationGroup | null; error?: string; saving?: boolean }>()
 const emit = defineEmits<{ close: []; save: [input: NotificationGroupInput] }>()
@@ -44,7 +46,7 @@ function addMembers() {
   const { added, invalid: bad } = parseRecipients(draft.value, form.members)
   const room = MAX_MEMBERS - form.members.length
   form.members = [...form.members, ...added.slice(0, Math.max(0, room))]
-  invalid.value = [...bad, ...(added.length > room ? [`Limite de ${MAX_MEMBERS} signatários atingido.`] : [])]
+  invalid.value = [...bad, ...(added.length > room ? [tr('notificationGroupModal.limiteDeMaxMembersSignatarios', { MAX_MEMBERS })] : [])]
   draft.value = bad.length || added.length > room ? bad.join(', ') : ''
 }
 const removeMember = (email: string) => { form.members = form.members.filter((m) => m.email !== email) }
@@ -59,39 +61,39 @@ const submit = () => {
   <Teleport to="body">
     <div v-if="open" class="gm-backdrop" data-test="group-modal" @click.self="emit('close')">
       <form class="gm" novalidate @submit.prevent="submit">
-        <button type="button" class="gm-x" aria-label="Fechar" @click="emit('close')">
+        <button type="button" class="gm-x" :aria-label="tr('common.fechar')" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="gm-hero">
-          <span class="gm-title">{{ group ? 'Editar grupo de signatários' : 'Novo grupo de signatários' }}</span>
-          <p class="gm-sub">Defina quem recebe e-mail e quais tipos de alteração do projeto cada grupo acompanha.</p>
+          <span class="gm-title">{{ group ? tl('Editar grupo de signatários') : tl('Novo grupo de signatários') }}</span>
+          <p class="gm-sub">{{ tr('notificationGroupModal.definaQuemRecebeEMail') }}</p>
         </div>
 
         <div class="gm-body">
-          <div v-if="!group" class="gm-templates" role="group" aria-label="Modelos de grupo">
-            <span class="gm-templates-label">Começar de um modelo</span>
+          <div v-if="!group" class="gm-templates" role="group" :aria-label="tr('notificationGroupModal.modelosDeGrupo')">
+            <span class="gm-templates-label">{{ tr('notificationGroupModal.comecarDeUmModelo') }}</span>
             <button v-for="t in GROUP_TEMPLATES" :key="t.id" type="button" class="gm-chip" :class="{ on: template === t.id }" :title="t.description" :data-test="`template-${t.id}`" @click="applyTemplate(t.id)">{{ t.label }}</button>
           </div>
 
           <div class="gm-grid">
-            <FormField label="Nome do grupo" required>
-              <input v-model="form.name" data-test="group-name" class="app-field-input" type="text" maxlength="80" placeholder="ex.: Diretoria" />
+            <FormField :label="tr('notificationGroupModal.nomeDoGrupo')" required>
+              <input v-model="form.name" data-test="group-name" class="app-field-input" type="text" maxlength="80" :placeholder="tr('notificationGroupModal.exDiretoria')" />
             </FormField>
             <div class="gm-active">
-              <span class="gm-label">Situação</span>
-              <ToggleSwitch v-model="form.active" :label="form.active ? 'Ativo — recebe notificações' : 'Pausado — não recebe'" />
+              <span class="gm-label">{{ tr('common.situacao') }}</span>
+              <ToggleSwitch v-model="form.active" :label="form.active ? tl('Ativo — recebe notificações') : tl('Pausado — não recebe')" />
             </div>
           </div>
-          <FormField label="Descrição">
-            <input v-model="form.description" data-test="group-description" class="app-field-input" type="text" maxlength="200" placeholder="ex.: Quem aprova mudanças de prazo e custo" />
+          <FormField :label="tr('common.descricao')">
+            <input v-model="form.description" data-test="group-description" class="app-field-input" type="text" maxlength="200" :placeholder="tr('notificationGroupModal.exQuemAprovaMudancasDe')" />
           </FormField>
 
           <section>
             <div class="gm-row">
-              <span class="gm-label">O que este grupo recebe <small data-test="cat-count">{{ form.categories.length }} de {{ ALL_CATEGORIES.length }}</small></span>
-              <button type="button" class="gm-link" data-test="toggle-all" @click="form.categories = allOn ? [] : [...ALL_CATEGORIES]">{{ allOn ? 'Limpar' : 'Selecionar todos' }}</button>
+              <span class="gm-label">{{ tr('notificationGroupModal.oQueEsteGrupoRecebe') }} <small data-test="cat-count">{{ tr('notificationGroupModal.lengthDeLength2', { length: form.categories.length, length2: ALL_CATEGORIES.length }) }}</small></span>
+              <button type="button" class="gm-link" data-test="toggle-all" @click="form.categories = allOn ? [] : [...ALL_CATEGORIES]">{{ allOn ? tl('Limpar') : tl('Selecionar todos') }}</button>
             </div>
-            <div class="gm-cats" role="group" aria-label="Tipos de notificação">
+            <div class="gm-cats" role="group" :aria-label="tr('notificationGroupModal.tiposDeNotificacao')">
               <button v-for="c in CATEGORIES" :key="c.id" type="button" class="gm-cat" :class="{ on: isOn(c.id) }" :style="{ '--cc': c.color }" :aria-pressed="isOn(c.id)" :data-test="`cat-${c.id}`" @click="toggle(c.id)">
                 <span class="gm-cat-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in c.icon" :key="d" :d="d" /></svg></span>
                 <span class="gm-cat-text"><b>{{ c.label }}</b><small>{{ c.description }}</small></span>
@@ -102,13 +104,13 @@ const submit = () => {
 
           <section>
             <div class="gm-row">
-              <span class="gm-label">Signatários <small data-test="member-count">{{ form.members.length }}/{{ MAX_MEMBERS }}</small></span>
+              <span class="gm-label">{{ tr('notificationGroupModal.signatarios') }} <small data-test="member-count">{{ form.members.length }}/{{ MAX_MEMBERS }}</small></span>
             </div>
             <div class="gm-add">
-              <input v-model="draft" data-test="member-input" class="app-field-input" type="text" placeholder="E-mails separados por vírgula, ou: Ana &lt;ana@empresa.com&gt;" aria-label="Adicionar signatários" @keydown.enter.prevent="addMembers" @paste="() => $nextTick(addMembers)" />
-              <button type="button" class="app-btn app-btn--outline" data-test="member-add" :disabled="!draft.trim()" @click="addMembers">Adicionar</button>
+              <input v-model="draft" data-test="member-input" class="app-field-input" type="text" :placeholder="tr('notificationGroupModal.eMailsSeparadosPorVirgula')" :aria-label="tr('notificationGroupModal.adicionarSignatarios')" @keydown.enter.prevent="addMembers" @paste="() => $nextTick(addMembers)" />
+              <button type="button" class="app-btn app-btn--outline" data-test="member-add" :disabled="!draft.trim()" @click="addMembers">{{ tr('common.adicionar') }}</button>
             </div>
-            <p v-if="invalid.length" class="gm-invalid" role="alert" data-test="member-invalid">Ignorado: {{ invalid.join('; ') }}</p>
+            <p v-if="invalid.length" class="gm-invalid" role="alert" data-test="member-invalid">{{ tr('notificationGroupModal.ignoradoN', { n: invalid.join('; ') }) }}</p>
             <ul v-if="form.members.length" class="gm-members" data-test="member-list">
               <li v-for="m in form.members" :key="m.email" class="gm-member" data-test="member">
                 <span class="gm-avatar" aria-hidden="true">{{ initials(m.name || m.email) }}</span>
@@ -118,15 +120,15 @@ const submit = () => {
                 </button>
               </li>
             </ul>
-            <p v-else class="gm-hint">Nenhum signatário ainda. O grupo só recebe e-mails depois de ter ao menos um.</p>
+            <p v-else class="gm-hint">{{ tr('notificationGroupModal.nenhumSignatarioAindaOGrupo') }}</p>
           </section>
 
           <p v-if="error" class="gm-erro" role="alert" data-test="group-error">{{ error }}</p>
         </div>
 
         <div class="gm-footer">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="group-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar grupo' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="group-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar grupo') }}</button>
         </div>
       </form>
     </div>

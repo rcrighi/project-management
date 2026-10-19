@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, ref } from 'vue'
 import {
   ATTACHMENT_KINDS, ATTACHMENT_KIND_COLORS, ATTACHMENT_KIND_LABELS, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_DESCRIPTION, formatSize, suggestKind, validateFile,
   type AttachmentInput, type AttachmentKind, type AttachmentUpdate, type TaskAttachment,
 } from '@/domain/attachments/Attachment'
 import { formatBR } from '@/domain/schedules/dates'
+const { tr, tl } = useI18n()
 
 /** Aba "Anexos": envia arquivos para a tarefa, classificados e descritos, mostrando quando e quem anexou. */
 const props = defineProps<{ attachments: TaskAttachment[]; loading?: boolean; saving?: boolean; error?: string }>()
@@ -49,7 +51,7 @@ function choose(picked: File | null | undefined) {
   try {
     validateFile(picked)
   } catch (e) {
-    localError.value = e instanceof Error ? e.message : 'Arquivo inválido.'
+    localError.value = e instanceof Error ? e.message : tl('Arquivo inválido.')
     return
   }
   editingId.value = null
@@ -86,7 +88,7 @@ const extOf = (name: string) => (name.includes('.') ? name.split('.').pop()!.sli
 const initials = (name: string) => name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?'
 const stamp = (iso: string) => {
   const d = new Date(iso)
-  return `${formatBR(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+  return tr('attachments.stamp', { date: formatBR(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`), time: d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' }) })
 }
 </script>
 
@@ -95,13 +97,13 @@ const stamp = (iso: string) => {
     <header class="at-head">
       <h3>
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.6 12.2 20.8a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5" /></svg>
-        Anexos da tarefa
+        {{ tr('taskAttachmentsPanel.anexosDaTarefa') }}
       </h3>
       <span class="at-count">{{ attachments.length }} {{ attachments.length === 1 ? 'arquivo' : 'arquivos' }}<template v-if="attachments.length"> · {{ formatSize(totalSize) }}</template></span>
     </header>
 
     <form class="at-form" :class="{ 'is-editing': editingId }" @submit.prevent.stop="submit">
-      <p v-if="editingId" class="at-editing">Editando classificação e descrição <button type="button" @click="reset">cancelar</button></p>
+      <p v-if="editingId" class="at-editing">{{ tr('taskAttachmentsPanel.editandoClassificacaoEDescricao') }} <button type="button" @click="reset">{{ tr('taskAttachmentsPanel.cancelar') }}</button></p>
 
       <label
         v-else-if="!file" class="at-drop" :class="{ 'is-over': dragging }" data-test="attachment-drop"
@@ -109,42 +111,42 @@ const stamp = (iso: string) => {
       >
         <input ref="picker" type="file" class="at-input" data-test="attachment-file" @change="onPick" />
         <span class="at-drop-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4" /><path d="m7 9 5-5 5 5" /><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" /></svg></span>
-        <span class="at-drop-text"><b>Arraste um arquivo</b> ou clique para escolher</span>
-        <small>Até {{ formatSize(MAX_ATTACHMENT_BYTES) }} por arquivo</small>
+        <span class="at-drop-text"><b>{{ tr('taskAttachmentsPanel.arrasteUmArquivo') }}</b> {{ tr('taskAttachmentsPanel.ouCliqueParaEscolher') }}</span>
+        <small>{{ tr('taskAttachmentsPanel.ateNPorArquivo', { n: formatSize(MAX_ATTACHMENT_BYTES) }) }}</small>
       </label>
 
       <div v-else class="at-picked" data-test="attachment-picked">
         <span class="at-ext" :style="{ '--kc': ATTACHMENT_KIND_COLORS[kind] }">{{ extOf(file.name) }}</span>
         <span class="at-picked-info"><b>{{ file.name }}</b><small>{{ formatSize(file.size) }}</small></span>
-        <button type="button" class="at-ico" title="Trocar arquivo" aria-label="Remover arquivo escolhido" @click="reset">
+        <button type="button" class="at-ico" :title="tr('taskAttachmentsPanel.trocarArquivo')" :aria-label="tr('taskAttachmentsPanel.removerArquivoEscolhido')" @click="reset">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
       </div>
 
       <template v-if="file || editingId">
-        <div class="at-kinds" role="radiogroup" aria-label="Tipo de arquivo">
+        <div class="at-kinds" role="radiogroup" :aria-label="tr('taskAttachmentsPanel.tipoDeArquivo')">
           <button v-for="k in ATTACHMENT_KINDS" :key="k" type="button" role="radio" :aria-checked="kind === k" class="at-kind" :class="{ on: kind === k }" :style="{ '--kc': ATTACHMENT_KIND_COLORS[k] }" :data-test="`attachment-kind-${k}`" @click="kind = k">
             <i />{{ ATTACHMENT_KIND_LABELS[k] }}
           </button>
         </div>
-        <textarea v-model="description" class="app-field-input at-text" rows="2" data-test="attachment-description" :maxlength="MAX_ATTACHMENT_DESCRIPTION" aria-label="Descrição do arquivo" placeholder="Descreva o arquivo: o que é, versão, para que serve..." />
+        <textarea v-model="description" class="app-field-input at-text" rows="2" data-test="attachment-description" :maxlength="MAX_ATTACHMENT_DESCRIPTION" :aria-label="tr('taskAttachmentsPanel.descricaoDoArquivo')" :placeholder="tr('taskAttachmentsPanel.descrevaOArquivoOQue')" />
         <div class="at-actions">
           <span class="at-chars" :class="{ warn: description.length > MAX_ATTACHMENT_DESCRIPTION * 0.9 }">{{ description.length }}/{{ MAX_ATTACHMENT_DESCRIPTION }}</span>
           <span class="at-grow" />
-          <button type="submit" class="at-submit" data-test="attachment-submit" :disabled="!canSubmit">{{ saving ? (editingId ? 'Salvando...' : 'Enviando...') : editingId ? 'Salvar alteração' : 'Anexar arquivo' }}</button>
+          <button type="submit" class="at-submit" data-test="attachment-submit" :disabled="!canSubmit">{{ saving ? (editingId ? tl('Salvando...') : tl('Enviando...')) : editingId ? tl('Salvar alteração') : tl('Anexar arquivo') }}</button>
         </div>
       </template>
       <p v-if="localError || error" class="at-error" role="alert" data-test="attachment-error">{{ localError || error }}</p>
     </form>
 
-    <div v-if="attachments.length" class="at-filters" role="group" aria-label="Filtrar anexos">
-      <button type="button" :class="{ on: filter === 'all' }" @click="filter = 'all'">Todos <b>{{ attachments.length }}</b></button>
+    <div v-if="attachments.length" class="at-filters" role="group" :aria-label="tr('taskAttachmentsPanel.filtrarAnexos')">
+      <button type="button" :class="{ on: filter === 'all' }" @click="filter = 'all'">{{ tr('taskAttachmentsPanel.todos') }} <b>{{ attachments.length }}</b></button>
       <button v-for="k in ATTACHMENT_KINDS.filter((x) => counts[x])" :key="k" type="button" :class="{ on: filter === k }" :style="{ '--kc': ATTACHMENT_KIND_COLORS[k] }" @click="filter = filter === k ? 'all' : k">{{ ATTACHMENT_KIND_LABELS[k] }} <b>{{ counts[k] }}</b></button>
     </div>
 
-    <p v-if="loading" class="at-empty">Carregando anexos...</p>
-    <p v-else-if="!attachments.length" class="at-empty" data-test="attachments-empty">Nenhum arquivo anexado. Envie contratos, evidências, atas e outros documentos desta tarefa.</p>
-    <p v-else-if="!visible.length" class="at-empty">Nenhum anexo deste tipo.</p>
+    <p v-if="loading" class="at-empty">{{ tr('taskAttachmentsPanel.carregandoAnexos') }}</p>
+    <p v-else-if="!attachments.length" class="at-empty" data-test="attachments-empty">{{ tr('taskAttachmentsPanel.nenhumArquivoAnexadoEnvieContratos') }}</p>
+    <p v-else-if="!visible.length" class="at-empty">{{ tr('taskAttachmentsPanel.nenhumAnexoDesteTipo') }}</p>
 
     <ul v-else class="at-list" data-test="attachment-list">
       <li v-for="a in visible" :key="a.id" class="at-item" :class="{ editing: a.id === editingId }" :style="{ '--kc': ATTACHMENT_KIND_COLORS[a.kind] }" data-test="attachment-item">
@@ -164,14 +166,14 @@ const stamp = (iso: string) => {
         </div>
         <div class="at-tools">
           <template v-if="deletingId === a.id">
-            <span class="at-confirm">Excluir?</span>
-            <button type="button" class="at-ico at-ico--danger" data-test="attachment-delete-confirm" @click="emit('remove', a.id); deletingId = null">Sim</button>
-            <button type="button" class="at-ico" @click="deletingId = null">Não</button>
+            <span class="at-confirm">{{ tr('common.excluir2') }}</span>
+            <button type="button" class="at-ico at-ico--danger" data-test="attachment-delete-confirm" @click="emit('remove', a.id); deletingId = null">{{ tr('common.sim') }}</button>
+            <button type="button" class="at-ico" @click="deletingId = null">{{ tr('common.nao') }}</button>
           </template>
           <template v-else>
-            <button type="button" class="at-ico" title="Baixar" aria-label="Baixar arquivo" data-test="attachment-download" @click="emit('download', a)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M4 20h16" /></svg></button>
-            <button type="button" class="at-ico" title="Editar tipo e descrição" aria-label="Editar" data-test="attachment-edit" @click="edit(a)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></button>
-            <button type="button" class="at-ico at-ico--danger" title="Excluir" aria-label="Excluir" data-test="attachment-delete" @click="deletingId = a.id"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
+            <button type="button" class="at-ico" :title="tr('taskAttachmentsPanel.baixar')" :aria-label="tr('taskAttachmentsPanel.baixarArquivo')" data-test="attachment-download" @click="emit('download', a)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12" /><path d="m7 11 5 5 5-5" /><path d="M4 20h16" /></svg></button>
+            <button type="button" class="at-ico" :title="tr('taskAttachmentsPanel.editarTipoEDescricao')" :aria-label="tr('common.editar')" data-test="attachment-edit" @click="edit(a)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></button>
+            <button type="button" class="at-ico at-ico--danger" :title="tr('common.excluir')" :aria-label="tr('common.excluir')" data-test="attachment-delete" @click="deletingId = a.id"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg></button>
           </template>
         </div>
       </li>
@@ -188,8 +190,8 @@ const stamp = (iso: string) => {
 .at-grow { flex: 1; }
 
 .at-form { display: flex; flex-direction: column; gap: 0.65rem; padding: 0.85rem; background: linear-gradient(160deg, var(--c-primary-50), var(--c-surface-2)); border: 1px solid var(--c-primary-200); border-radius: var(--radius-md); }
-.at-form.is-editing { border-color: var(--c-accent-amber); background: #fbf0e2; }
-.at-editing { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: #a8631a; }
+.at-form.is-editing { border-color: var(--c-accent-amber); background: var(--t-warn-bg); }
+.at-editing { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--t-warn-fg); }
 .at-editing button { padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; background: none; border: 0; }
 .at-drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 1.3rem 1rem; text-align: center; cursor: pointer; background: color-mix(in srgb, var(--c-surface) 70%, transparent); border: 2px dashed var(--c-primary-200); border-radius: var(--radius-md); transition: all var(--dur-2) var(--ease); }
 .at-drop:hover, .at-drop.is-over { background: var(--c-surface); border-color: var(--c-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c-primary) 14%, transparent); }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale } from '../i18n'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(defineProps<{ value: number; duration?: number; decimals?: number }>(), { duration: 800, decimals: 0 })
@@ -24,4 +25,4 @@ watch(() => props.value, animate, { immediate: true })
 onBeforeUnmount(() => cancelAnimationFrame(frame))
 </script>
 
-<template><span>{{ shown.toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) }}</span></template>
+<template><span>{{ shown.toLocaleString(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) }}</span></template>

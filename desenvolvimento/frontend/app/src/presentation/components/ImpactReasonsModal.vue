@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { MAX_IMPACT_REASON, type ImpactReason } from '@/domain/impacts/Impact'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; reasons: ImpactReason[]; error?: string; saving?: boolean }>()
 const emit = defineEmits<{ close: []; add: [name: string]; update: [id: string, name: string]; remove: [id: string] }>()
@@ -55,20 +57,20 @@ function confirmRemove(id: string) {
   <Teleport to="body">
     <div v-if="open" class="rm-backdrop" data-test="reasons-modal" @click.self="emit('close')" @keydown.esc="emit('close')">
       <div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title">
-        <button type="button" class="rm-x" aria-label="Fechar" data-test="reasons-close" @click="emit('close')">
+        <button type="button" class="rm-x" :aria-label="tr('common.fechar')" data-test="reasons-close" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="rm-hero">
-          <span id="rm-title" class="rm-title">Motivos de impacto</span>
-          <p class="rm-subtitle">Cadastre os motivos do seu projeto. Renomear atualiza os impactos que já usam o motivo.</p>
+          <span id="rm-title" class="rm-title">{{ tr('impactReasonsModal.motivosDeImpacto') }}</span>
+          <p class="rm-subtitle">{{ tr('impactReasonsModal.cadastreOsMotivosDoSeu') }}</p>
         </div>
 
         <div class="rm-body">
           <form class="rm-add" novalidate @submit.prevent="add">
-            <input v-model="draft" class="app-field-input" type="text" :maxlength="MAX_IMPACT_REASON" placeholder="Novo motivo, ex.: Greve de transportes" data-test="reason-new" />
+            <input v-model="draft" class="app-field-input" type="text" :maxlength="MAX_IMPACT_REASON" :placeholder="tr('impactReasonsModal.novoMotivoExGreveDe')" data-test="reason-new" />
             <button type="submit" class="app-btn app-btn--primary" :disabled="saving || !draft.trim()" data-test="reason-add">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
-              Adicionar
+              {{ tr('common.adicionar') }}
             </button>
           </form>
 
@@ -76,43 +78,43 @@ function confirmRemove(id: string) {
 
           <div class="rm-listhead">
             <span class="rm-count" data-test="reasons-count">{{ reasons.length }} {{ reasons.length === 1 ? 'motivo' : 'motivos' }}</span>
-            <input v-if="reasons.length > 5" v-model="query" class="rm-search" type="search" placeholder="Buscar..." aria-label="Buscar motivo" />
+            <input v-if="reasons.length > 5" v-model="query" class="rm-search" type="search" :placeholder="tr('impactReasonsModal.buscar')" :aria-label="tr('impactReasonsModal.buscarMotivo')" />
           </div>
 
           <ul v-if="visible.length" class="rm-list">
             <li v-for="r in visible" :key="r.id" class="rm-row" :class="{ 'is-editing': editingId === r.id }" data-test="reason-item">
               <template v-if="editingId === r.id">
-                <input v-model="editName" class="app-field-input rm-edit" type="text" :maxlength="MAX_IMPACT_REASON" aria-label="Nome do motivo" data-test="reason-edit-input" @keydown.enter.prevent="saveEdit" @keydown.esc.stop="editingId = null" />
-                <button type="button" class="rm-ic rm-ic--ok" title="Salvar" aria-label="Salvar" :disabled="saving || !editName.trim()" data-test="reason-edit-save" @click="saveEdit">
+                <input v-model="editName" class="app-field-input rm-edit" type="text" :maxlength="MAX_IMPACT_REASON" :aria-label="tr('impactReasonsModal.nomeDoMotivo')" data-test="reason-edit-input" @keydown.enter.prevent="saveEdit" @keydown.esc.stop="editingId = null" />
+                <button type="button" class="rm-ic rm-ic--ok" :title="tr('impactReasonsModal.salvar')" :aria-label="tr('impactReasonsModal.salvar')" :disabled="saving || !editName.trim()" data-test="reason-edit-save" @click="saveEdit">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
                 </button>
-                <button type="button" class="rm-ic" title="Cancelar" aria-label="Cancelar" @click="editingId = null">
+                <button type="button" class="rm-ic" :title="tr('common.cancelar')" :aria-label="tr('common.cancelar')" @click="editingId = null">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
                 </button>
               </template>
               <template v-else-if="removingId === r.id">
-                <span class="rm-name">Remover "{{ r.name }}"?</span>
-                <button type="button" class="rm-chip rm-chip--danger" :disabled="saving" data-test="reason-remove-confirm" @click="confirmRemove(r.id)">Remover</button>
-                <button type="button" class="rm-chip" data-test="reason-remove-cancel" @click="removingId = null">Manter</button>
+                <span class="rm-name">{{ tr('impactReasonsModal.removerName', { name: r.name }) }}</span>
+                <button type="button" class="rm-chip rm-chip--danger" :disabled="saving" data-test="reason-remove-confirm" @click="confirmRemove(r.id)">{{ tr('impactReasonsModal.remover') }}</button>
+                <button type="button" class="rm-chip" data-test="reason-remove-cancel" @click="removingId = null">{{ tr('impactReasonsModal.manter') }}</button>
               </template>
               <template v-else>
                 <span class="rm-dot" aria-hidden="true" />
                 <span class="rm-name" data-test="reason-name">{{ r.name }}</span>
-                <button type="button" class="rm-ic" title="Editar" :aria-label="`Editar ${r.name}`" data-test="reason-edit" @click="startEdit(r)">
+                <button type="button" class="rm-ic" :title="tr('common.editar')" :aria-label="`Editar ${r.name}`" data-test="reason-edit" @click="startEdit(r)">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
                 </button>
-                <button type="button" class="rm-ic rm-ic--del" title="Remover" :aria-label="`Remover ${r.name}`" data-test="reason-remove" @click="removingId = r.id">
+                <button type="button" class="rm-ic rm-ic--del" :title="tr('impactReasonsModal.remover')" :aria-label="`Remover ${r.name}`" data-test="reason-remove" @click="removingId = r.id">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>
                 </button>
               </template>
             </li>
           </ul>
-          <p v-else class="rm-empty" data-test="reasons-empty">{{ reasons.length ? 'Nenhum motivo encontrado.' : 'Nenhum motivo próprio ainda. Adicione o primeiro acima.' }}</p>
-          <p class="rm-note">Os motivos padrão do sistema não podem ser alterados. Remover um motivo não apaga o texto dos impactos já registrados.</p>
+          <p v-else class="rm-empty" data-test="reasons-empty">{{ reasons.length ? tl('Nenhum motivo encontrado.') : tl('Nenhum motivo próprio ainda. Adicione o primeiro acima.') }}</p>
+          <p class="rm-note">{{ tr('impactReasonsModal.osMotivosPadraoDoSistema') }}</p>
         </div>
 
         <div class="rm-footer">
-          <button type="button" class="app-btn app-btn--outline" data-test="reasons-done" @click="emit('close')">Concluir</button>
+          <button type="button" class="app-btn app-btn--outline" data-test="reasons-done" @click="emit('close')">{{ tr('common.concluir') }}</button>
         </div>
       </div>
     </div>
@@ -147,9 +149,9 @@ function confirmRemove(id: string) {
 .rm-ic:hover { color: var(--c-primary); background: var(--c-primary-50); }
 .rm-ic:focus-visible { outline: none; box-shadow: var(--ring); }
 .rm-ic:disabled { opacity: 0.4; cursor: not-allowed; }
-.rm-ic--ok { color: #1d7a50; }
-.rm-ic--ok:hover { color: #1d7a50; background: #e8f6ef; }
-.rm-ic--del:hover { color: var(--c-danger); background: #fbe0de; }
+.rm-ic--ok { color: var(--t-ok-fg); }
+.rm-ic--ok:hover { color: var(--t-ok-fg); background: var(--t-ok-bg); }
+.rm-ic--del:hover { color: var(--c-danger); background: var(--t-bad-bg); }
 .rm-chip { flex: none; padding: 0.3rem 0.8rem; font: inherit; font-size: var(--fs-xs); font-weight: 700; color: var(--c-text-muted); cursor: pointer; background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--radius-pill); }
 .rm-chip--danger { color: #fff; background: var(--c-danger); border-color: var(--c-danger); }
 .rm-chip:disabled { opacity: 0.5; cursor: not-allowed; }

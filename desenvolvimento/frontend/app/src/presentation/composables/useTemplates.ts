@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import type { Project } from '@/domain/projects/Project'
 import type { CreateFromTemplateInput, ProjectTemplate, SaveTemplateInput } from '@/domain/templates/Template'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type TemplateDeps = Pick<Container, 'listTemplates' | 'saveProjectAsTemplate' | 'deleteTemplate' | 'createProjectFromTemplate'>
 
@@ -18,7 +19,7 @@ export function useTemplates(deps: TemplateDeps) {
     try {
       templates.value = await deps.listTemplates.execute()
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar os modelos.')
+      error.value = message(e, tl('Não foi possível carregar os modelos.'))
     } finally {
       loading.value = false
     }
@@ -35,16 +36,16 @@ export function useTemplates(deps: TemplateDeps) {
   }
 
   const saveFromProject = async (project: Project, input: SaveTemplateInput) =>
-    (await run('Não foi possível salvar o modelo.', () => deps.saveProjectAsTemplate.execute(project.id, input))) !== null
+    (await run(tl('Não foi possível salvar o modelo.'), () => deps.saveProjectAsTemplate.execute(project.id, input))) !== null
 
   async function remove(template: ProjectTemplate) {
-    const ok = (await run('Não foi possível excluir o modelo.', async () => { await deps.deleteTemplate.execute(template.id); return true })) === true
+    const ok = (await run(tl('Não foi possível excluir o modelo.'), async () => { await deps.deleteTemplate.execute(template.id); return true })) === true
     if (ok) await load()
     return ok
   }
 
   const createProject = (template: ProjectTemplate, input: CreateFromTemplateInput) =>
-    run('Não foi possível criar o projeto a partir do modelo.', () => deps.createProjectFromTemplate.execute(template.id, input))
+    run(tl('Não foi possível criar o projeto a partir do modelo.'), () => deps.createProjectFromTemplate.execute(template.id, input))
 
   return { templates, loading, error, load, saveFromProject, remove, createProject }
 }

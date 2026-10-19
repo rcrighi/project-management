@@ -1,6 +1,7 @@
 import { addDays, isWeekend } from '../schedules/dates'
 import type { ScheduleTask } from '../schedules/Schedule'
 import { formatCurrency, type ProjectCost } from './Resource'
+import { L, LF } from '../shared/Localization'
 
 const taskCostMap = (cost: ProjectCost) => new Map(cost.tasks.map((t) => [t.taskId, t]))
 const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
@@ -122,41 +123,41 @@ export function financialFindings(c: ProjectCost, tasks: ScheduleTask[], today: 
   const inv = analyzeInvestment(c)
   const out: Finding[] = []
 
-  if (inv.variance === null) out.push({ tone: 'info', text: 'Informe o valor planejado no cadastro do projeto para acompanhar o orçamento.' })
-  else if (inv.variance < 0) out.push({ tone: 'bad', text: `O custo estimado ultrapassa o valor planejado em ${formatCurrency(-inv.variance)} (${pct(inv.budgetUsedPercent! - 100)} acima).` })
-  else if (inv.budgetUsedPercent! >= 90) out.push({ tone: 'warn', text: `O custo estimado já consome ${pct(inv.budgetUsedPercent!)} do valor planejado; restam ${formatCurrency(inv.variance)} de folga.` })
-  else out.push({ tone: 'good', text: `Dentro do orçamento: o custo estimado usa ${pct(inv.budgetUsedPercent!)} do planejado, com folga de ${formatCurrency(inv.variance)}.` })
+  if (inv.variance === null) out.push({ tone: 'info', text: L('Informe o valor planejado no cadastro do projeto para acompanhar o orçamento.') })
+  else if (inv.variance < 0) out.push({ tone: 'bad', text: LF('O custo estimado ultrapassa o valor planejado em {n} ({n2} acima).', { n: formatCurrency(-inv.variance), n2: pct(inv.budgetUsedPercent! - 100) }) })
+  else if (inv.budgetUsedPercent! >= 90) out.push({ tone: 'warn', text: LF('O custo estimado já consome {n} do valor planejado; restam {n2} de folga.', { n: pct(inv.budgetUsedPercent!), n2: formatCurrency(inv.variance) }) })
+  else out.push({ tone: 'good', text: LF('Dentro do orçamento: o custo estimado usa {n} do planejado, com folga de {n2}.', { n: pct(inv.budgetUsedPercent!), n2: formatCurrency(inv.variance) }) })
 
-  if (inv.gain === null) out.push({ tone: 'info', text: 'Informe o valor de retorno no cadastro do projeto para calcular o ganho e o ROI.' })
-  else if (inv.gain < 0) out.push({ tone: 'bad', text: `O custo estimado supera o retorno esperado: o projeto geraria prejuízo de ${formatCurrency(-inv.gain)}.` })
-  else if (inv.roiPercent !== null && inv.roiPercent < 20) out.push({ tone: 'warn', text: `Retorno positivo, porém baixo: ROI de ${pct(inv.roiPercent)} sobre o custo estimado.` })
-  else if (inv.benefitCost !== null) out.push({ tone: 'good', text: `Cada R$ 1,00 investido retorna ${formatCurrency(inv.benefitCost)}: ganho de ${formatCurrency(inv.gain)} (ROI ${pct(inv.roiPercent!)}).` })
-  else out.push({ tone: 'good', text: `Ganho esperado de ${formatCurrency(inv.gain)}.` })
+  if (inv.gain === null) out.push({ tone: 'info', text: L('Informe o valor de retorno no cadastro do projeto para calcular o ganho e o ROI.') })
+  else if (inv.gain < 0) out.push({ tone: 'bad', text: LF('O custo estimado supera o retorno esperado: o projeto geraria prejuízo de {n}.', { n: formatCurrency(-inv.gain) }) })
+  else if (inv.roiPercent !== null && inv.roiPercent < 20) out.push({ tone: 'warn', text: LF('Retorno positivo, porém baixo: ROI de {n} sobre o custo estimado.', { n: pct(inv.roiPercent) }) })
+  else if (inv.benefitCost !== null) out.push({ tone: 'good', text: LF('Cada R$ 1,00 investido retorna {n}: ganho de {n2} (ROI {n3}).', { n: formatCurrency(inv.benefitCost), n2: formatCurrency(inv.gain), n3: pct(inv.roiPercent!) }) })
+  else out.push({ tone: 'good', text: LF('Ganho esperado de {n}.', { n: formatCurrency(inv.gain) }) })
 
   if (inv.gainAtBudget !== null && inv.gainAtBudget < 0 && (inv.gain ?? 0) >= 0) {
-    out.push({ tone: 'warn', text: `Se todo o valor planejado for gasto, o ganho fica negativo (${formatCurrency(inv.gainAtBudget)}).` })
+    out.push({ tone: 'warn', text: LF('Se todo o valor planejado for gasto, o ganho fica negativo ({n}).', { n: formatCurrency(inv.gainAtBudget) }) })
   }
 
   const curve = costCurve(tasks, c)
   const plannedNow = plannedCostUntil(curve, today)
   if (plannedNow > 0 && c.totalCost > 0) {
     const ratio = c.executedCost / plannedNow
-    if (ratio < 0.9) out.push({ tone: 'warn', text: `Execução abaixo do previsto até hoje: ${formatCurrency(c.executedCost)} executados para ${formatCurrency(plannedNow)} previstos (${pct(ratio * 100)}).` })
-    else out.push({ tone: 'good', text: `Execução em linha com o previsto até hoje: ${formatCurrency(c.executedCost)} executados para ${formatCurrency(plannedNow)} previstos.` })
+    if (ratio < 0.9) out.push({ tone: 'warn', text: LF('Execução abaixo do previsto até hoje: {n} executados para {n2} previstos ({n3}).', { n: formatCurrency(c.executedCost), n2: formatCurrency(plannedNow), n3: pct(ratio * 100) }) })
+    else out.push({ tone: 'good', text: LF('Execução em linha com o previsto até hoje: {n} executados para {n2} previstos.', { n: formatCurrency(c.executedCost), n2: formatCurrency(plannedNow) }) })
   }
 
   if (c.otherCost > 0 && c.totalCost > 0) {
-    out.push({ tone: 'info', text: `Outros custos somam ${formatCurrency(c.otherCost)} (${pct((c.otherCost / c.totalCost) * 100)} do custo): Capex ${formatCurrency(c.capex)} e Opex ${formatCurrency(c.opex)}; fixos ${formatCurrency(c.fixedCost)} e variáveis ${formatCurrency(c.variableCost)}.` })
+    out.push({ tone: 'info', text: LF('Outros custos somam {n} ({n2} do custo): Capex {n3} e Opex {n4}; fixos {n5} e variáveis {n6}.', { n: formatCurrency(c.otherCost), n2: pct((c.otherCost / c.totalCost) * 100), n3: formatCurrency(c.capex), n4: formatCurrency(c.opex), n5: formatCurrency(c.fixedCost), n6: formatCurrency(c.variableCost) }) })
   }
 
   if (c.recurringMonthly > 0) {
-    out.push({ tone: 'info', text: `Custos recorrentes equivalem a ${formatCurrency(c.recurringMonthly)} por mês (${formatCurrency(c.recurringMonthly * 12)} por ano) e continuam após a implantação; o custo estimado conta uma ocorrência de cada.` })
+    out.push({ tone: 'info', text: LF('Custos recorrentes equivalem a {n} por mês ({n2} por ano) e continuam após a implantação; o custo estimado conta uma ocorrência de cada.', { n: formatCurrency(c.recurringMonthly), n2: formatCurrency(c.recurringMonthly * 12) }) })
   }
 
   const noRate = c.resources.filter((r) => r.hourlyRate <= 0).length
-  if (noRate) out.push({ tone: 'warn', text: `${noRate} recurso(s) sem valor por hora: o custo está subestimado. Ajuste em Recursos do projeto.` })
+  if (noRate) out.push({ tone: 'warn', text: LF('{noRate} recurso(s) sem valor por hora: o custo está subestimado. Ajuste em Recursos do projeto.', { noRate }) })
   const unassigned = tasks.filter((t) => !t.isSummary && !t.isMilestone && !t.resourceNames.trim()).length
-  if (unassigned) out.push({ tone: 'info', text: `${unassigned} tarefa(s) sem recurso vinculado não entram no custo.` })
+  if (unassigned) out.push({ tone: 'info', text: LF('{unassigned} tarefa(s) sem recurso vinculado não entram no custo.', { unassigned }) })
   return out
 }
 

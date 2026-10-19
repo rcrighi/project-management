@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed } from 'vue'
 import { analyzeInvestment, costByPhase, costByResource, costCurve, costEvolution, financialFindings, plannedCostUntil, type Tone } from '@/domain/resources/CostAnalysis'
 import { formatCurrency, type ProjectCost } from '@/domain/resources/Resource'
 import CostEvolutionChart from './CostEvolutionChart.vue'
 import type { ScheduleTask } from '@/domain/schedules/Schedule'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ cost: ProjectCost; tasks: ScheduleTask[]; today: string }>()
 const emit = defineEmits<{ 'manage-expenses': [] }>()
@@ -17,7 +19,7 @@ const curve = computed(() => costCurve(props.tasks, props.cost))
 const evolution = computed(() => costEvolution(props.tasks, props.cost))
 const plannedNow = computed(() => plannedCostUntil(curve.value, props.today))
 
-const pct = (n: number | null, digits = 1) => (n === null ? '—' : `${n.toLocaleString('pt-BR', { maximumFractionDigits: digits })}%`)
+const pct = (n: number | null, digits = 1) => (n === null ? '—' : `${n.toLocaleString(locale.value, { maximumFractionDigits: digits })}%`)
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${formatCurrency(Math.abs(n))}`
 const over = computed(() => inv.value.variance !== null && inv.value.variance < 0)
 
@@ -25,10 +27,10 @@ const over = computed(() => inv.value.variance !== null && inv.value.variance < 
 const bars = computed(() => {
   const i = inv.value
   const rows = [
-    { key: 'planned', label: 'Planejado', value: i.planned, color: '#8d8782', hint: 'Valor esperado a ser gasto (cadastro do projeto)' },
-    { key: 'estimated', label: 'Estimado', value: i.estimated, color: over.value ? '#c9302c' : '#6e3f75', hint: 'Calculado pelo cronograma: recursos × duração' },
-    { key: 'executed', label: 'Executado', value: i.executed, color: '#2e9e6b', hint: 'Estimado × % concluído de cada atividade' },
-    { key: 'return', label: 'Retorno', value: i.returnValue, color: '#e8a013', hint: 'Valor de retorno esperado (cadastro do projeto)' },
+    { key: 'planned', label: tl('Planejado'), value: i.planned, color: '#8d8782', hint: tl('Valor esperado a ser gasto (cadastro do projeto)') },
+    { key: 'estimated', label: tl('Estimado'), value: i.estimated, color: over.value ? '#c9302c' : '#6e3f75', hint: tl('Calculado pelo cronograma: recursos × duração') },
+    { key: 'executed', label: tl('Executado'), value: i.executed, color: '#2e9e6b', hint: tl('Estimado × % concluído de cada atividade') },
+    { key: 'return', label: tl('Retorno'), value: i.returnValue, color: '#e8a013', hint: tl('Valor de retorno esperado (cadastro do projeto)') },
   ]
   const max = Math.max(1, ...rows.map((r) => r.value))
   return rows.filter((r) => r.value > 0 || r.key === 'estimated').map((r) => ({ ...r, width: (r.value / max) * 100 }))
@@ -38,39 +40,39 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
 </script>
 
 <template>
-  <section class="fa" aria-label="Análise de custo e retorno do investimento" data-test="finance">
+  <section class="fa" :aria-label="tr('financialAnalysis.analiseDeCustoERetorno')" data-test="finance">
     <header class="fa-head">
-      <h2>Custo e retorno do investimento</h2>
-      <span class="fa-sub">Estimado pelo cronograma (recursos × duração) e executado conforme o avanço das atividades</span>
+      <h2>{{ tr('financialAnalysis.custoERetornoDoInvestimento') }}</h2>
+      <span class="fa-sub">{{ tr('financialAnalysis.estimadoPeloCronogramaRecursosDuraca') }}</span>
     </header>
 
     <div class="fa-kpis">
-      <article class="fa-kpi" title="Valor esperado a ser gasto, informado no cadastro do projeto">
-        <span>Valor planejado</span><b data-test="fin-planned">{{ inv.planned > 0 ? formatCurrency(inv.planned) : '—' }}</b>
+      <article class="fa-kpi" :title="tr('financialAnalysis.valorEsperadoASerGasto')">
+        <span>{{ tr('financialAnalysis.valorPlanejado') }}</span><b data-test="fin-planned">{{ inv.planned > 0 ? formatCurrency(inv.planned) : '—' }}</b>
       </article>
-      <article class="fa-kpi" title="Calculado pelo cronograma: recursos × duração das tarefas">
-        <span>Valor estimado</span><b data-test="fin-estimated">{{ formatCurrency(inv.estimated) }}</b>
-        <small v-if="inv.budgetUsedPercent !== null" :class="{ 'is-bad': over }" data-test="fin-used">{{ pct(inv.budgetUsedPercent) }} do planejado</small>
+      <article class="fa-kpi" :title="tr('financialAnalysis.calculadoPeloCronogramaRecursosDurac')">
+        <span>{{ tr('financialAnalysis.valorEstimado') }}</span><b data-test="fin-estimated">{{ formatCurrency(inv.estimated) }}</b>
+        <small v-if="inv.budgetUsedPercent !== null" :class="{ 'is-bad': over }" data-test="fin-used">{{ tr('financialAnalysis.nDoPlanejado', { n: pct(inv.budgetUsedPercent) }) }}</small>
       </article>
-      <article class="fa-kpi" title="Estimado × % concluído de cada atividade">
-        <span>Executado</span><b data-test="fin-executed">{{ formatCurrency(inv.executed) }}</b>
-        <small v-if="inv.executedPercent !== null">{{ pct(inv.executedPercent) }} do estimado</small>
+      <article class="fa-kpi" :title="tr('financialAnalysis.estimadoConcluidoDeCadaAtividade')">
+        <span>{{ tr('financialAnalysis.executado') }}</span><b data-test="fin-executed">{{ formatCurrency(inv.executed) }}</b>
+        <small v-if="inv.executedPercent !== null">{{ tr('financialAnalysis.nDoEstimado', { n: pct(inv.executedPercent) }) }}</small>
       </article>
-      <article v-if="inv.variance !== null" class="fa-kpi" :class="over ? 'is-bad' : 'is-good'" title="Planejado − estimado">
-        <span>{{ over ? 'Estouro do orçamento' : 'Folga do orçamento' }}</span><b data-test="fin-variance">{{ signed(inv.variance) }}</b>
+      <article v-if="inv.variance !== null" class="fa-kpi" :class="over ? 'is-bad' : 'is-good'" :title="tr('financialAnalysis.planejadoEstimado')">
+        <span>{{ over ? tl('Estouro do orçamento') : tl('Folga do orçamento') }}</span><b data-test="fin-variance">{{ signed(inv.variance) }}</b>
       </article>
-      <article class="fa-kpi" title="Valor de retorno esperado, informado no cadastro do projeto">
-        <span>Valor de retorno</span><b data-test="fin-return">{{ inv.returnValue > 0 ? formatCurrency(inv.returnValue) : '—' }}</b>
+      <article class="fa-kpi" :title="tr('financialAnalysis.valorDeRetornoEsperadoInformado')">
+        <span>{{ tr('financialAnalysis.valorDeRetorno') }}</span><b data-test="fin-return">{{ inv.returnValue > 0 ? formatCurrency(inv.returnValue) : '—' }}</b>
       </article>
-      <article v-if="inv.gain !== null" class="fa-kpi" :class="inv.gain >= 0 ? 'is-good' : 'is-bad'" title="Retorno − valor estimado">
-        <span>Ganho com o projeto</span><b data-test="fin-gain">{{ signed(inv.gain) }}</b>
-        <small v-if="inv.roiPercent !== null" data-test="fin-roi">ROI {{ pct(inv.roiPercent) }}</small>
+      <article v-if="inv.gain !== null" class="fa-kpi" :class="inv.gain >= 0 ? 'is-good' : 'is-bad'" :title="tr('financialAnalysis.retornoValorEstimado')">
+        <span>{{ tr('financialAnalysis.ganhoComOProjeto') }}</span><b data-test="fin-gain">{{ signed(inv.gain) }}</b>
+        <small v-if="inv.roiPercent !== null" data-test="fin-roi">{{ tr('financialAnalysis.roiN', { n: pct(inv.roiPercent) }) }}</small>
       </article>
     </div>
 
     <div class="fa-grid">
       <section class="fa-card">
-        <h3>Planejado × estimado × retorno</h3>
+        <h3>{{ tr('financialAnalysis.planejadoEstimadoRetorno') }}</h3>
         <ul class="fa-bars" data-test="fin-bars">
           <li v-for="b in bars" :key="b.key" :title="b.hint">
             <span class="fa-bar-label">{{ b.label }}</span>
@@ -81,7 +83,7 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
       </section>
 
       <section class="fa-card">
-        <h3>Leitura automática</h3>
+        <h3>{{ tr('financialAnalysis.leituraAutomatica') }}</h3>
         <ul class="fa-findings" data-test="fin-findings">
           <li v-for="(f, i) in findings" :key="i" :class="`is-${f.tone}`">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="TONE_ICON[f.tone]" /></svg>
@@ -92,70 +94,70 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
     </div>
 
     <section class="fa-card">
-      <h3>Retorno do investimento</h3>
+      <h3>{{ tr('financialAnalysis.retornoDoInvestimento') }}</h3>
       <div v-if="inv.returnValue > 0" class="fa-roi" data-test="fin-roi-panel">
         <table class="fa-table">
-          <thead><tr><th>Cenário</th><th>Custo</th><th>Retorno</th><th>Ganho</th><th>ROI</th></tr></thead>
+          <thead><tr><th>{{ tr('financialAnalysis.cenario') }}</th><th>{{ tr('financialAnalysis.custo') }}</th><th>{{ tr('financialAnalysis.retorno') }}</th><th>{{ tr('financialAnalysis.ganho') }}</th><th>ROI</th></tr></thead>
           <tbody>
             <tr data-test="roi-estimated">
-              <th>Custo estimado (cronograma)</th><td>{{ formatCurrency(inv.estimated) }}</td><td>{{ formatCurrency(inv.returnValue) }}</td>
+              <th>{{ tr('financialAnalysis.custoEstimadoCronograma') }}</th><td>{{ formatCurrency(inv.estimated) }}</td><td>{{ formatCurrency(inv.returnValue) }}</td>
               <td :class="(inv.gain ?? 0) >= 0 ? 'pos' : 'neg'">{{ signed(inv.gain ?? 0) }}</td><td>{{ pct(inv.roiPercent) }}</td>
             </tr>
             <tr v-if="inv.planned > 0" data-test="roi-budget">
-              <th>Orçamento todo gasto (planejado)</th><td>{{ formatCurrency(inv.planned) }}</td><td>{{ formatCurrency(inv.returnValue) }}</td>
+              <th>{{ tr('financialAnalysis.orcamentoTodoGastoPlanejado') }}</th><td>{{ formatCurrency(inv.planned) }}</td><td>{{ formatCurrency(inv.returnValue) }}</td>
               <td :class="(inv.gainAtBudget ?? 0) >= 0 ? 'pos' : 'neg'">{{ signed(inv.gainAtBudget ?? 0) }}</td><td>{{ pct(inv.roiAtBudgetPercent) }}</td>
             </tr>
           </tbody>
         </table>
         <dl class="fa-ratios">
-          <div title="Quanto retorna para cada R$ 1,00 de custo estimado"><dt>Retorno por R$ 1 investido</dt><dd data-test="fin-benefit">{{ inv.benefitCost !== null ? formatCurrency(inv.benefitCost) : '—' }}</dd></div>
-          <div title="Ganho ÷ retorno esperado"><dt>Margem do projeto</dt><dd>{{ pct(inv.marginPercent) }}</dd></div>
-          <div title="Quanto o projeto pode custar sem deixar de se pagar"><dt>Custo máximo para não ter prejuízo</dt><dd>{{ formatCurrency(inv.returnValue) }}</dd></div>
+          <div :title="tr('financialAnalysis.quantoRetornaParaCadaR')"><dt>{{ tr('financialAnalysis.retornoPorR1Investido') }}</dt><dd data-test="fin-benefit">{{ inv.benefitCost !== null ? formatCurrency(inv.benefitCost) : '—' }}</dd></div>
+          <div :title="tr('financialAnalysis.ganhoRetornoEsperado')"><dt>{{ tr('financialAnalysis.margemDoProjeto') }}</dt><dd>{{ pct(inv.marginPercent) }}</dd></div>
+          <div :title="tr('financialAnalysis.quantoOProjetoPodeCustar')"><dt>{{ tr('financialAnalysis.custoMaximoParaNaoTer') }}</dt><dd>{{ formatCurrency(inv.returnValue) }}</dd></div>
         </dl>
       </div>
-      <p v-else class="fa-empty" data-test="roi-empty">Informe o valor de retorno no cadastro do projeto para calcular ganho, ROI e relação benefício/custo.</p>
+      <p v-else class="fa-empty" data-test="roi-empty">{{ tr('financialAnalysis.informeOValorDeRetorno') }}</p>
     </section>
 
     <section class="fa-card">
-      <h3>Evolução dos custos: planejado × estimado × save esperado
-        <small v-if="plannedNow > 0" data-test="fin-planned-now">previsto até hoje: {{ formatCurrency(plannedNow) }} · executado: {{ formatCurrency(inv.executed) }}</small>
+      <h3>{{ tr('financialAnalysis.evolucaoDosCustosPlanejadoEstimado') }}
+        <small v-if="plannedNow > 0" data-test="fin-planned-now">{{ tr('financialAnalysis.previstoAteHojeNExecutado', { n: formatCurrency(plannedNow), n2: formatCurrency(inv.executed) }) }}</small>
       </h3>
       <CostEvolutionChart v-if="evolution.length" :points="evolution" :today="today" :executed="inv.executed" data-test="fin-curve" />
-      <p v-else class="fa-empty">Vincule recursos às tarefas do cronograma para ver a evolução dos custos.</p>
+      <p v-else class="fa-empty">{{ tr('financialAnalysis.vinculeRecursosAsTarefasDo') }}</p>
     </section>
 
     <section class="fa-card" data-test="fin-composition">
-      <h3>Composição do custo
-        <button type="button" class="fa-link" data-test="manage-expenses" @click="emit('manage-expenses')">{{ cost.otherCost > 0 ? 'Gerenciar outros custos' : 'Adicionar outros custos' }}</button>
+      <h3>{{ tr('financialAnalysis.composicaoDoCusto') }}
+        <button type="button" class="fa-link" data-test="manage-expenses" @click="emit('manage-expenses')">{{ cost.otherCost > 0 ? tl('Gerenciar outros custos') : tl('Adicionar outros custos') }}</button>
       </h3>
       <div v-if="cost.otherCost > 0" class="fa-comp">
         <div class="fa-comp-row">
-          <span class="fa-comp-label">Mão de obra × outros custos</span>
+          <span class="fa-comp-label">{{ tr('financialAnalysis.maoDeObraOutrosCustos') }}</span>
           <span class="fa-stack"><i class="c-labor" :style="{ width: `${split(cost.laborCost, cost.totalCost)}%` }" /><i class="c-other" :style="{ width: `${split(cost.otherCost, cost.totalCost)}%` }" /></span>
-          <small><b class="k k--labor" />Mão de obra {{ formatCurrency(cost.laborCost) }} · <b class="k k--other" />Outros {{ formatCurrency(cost.otherCost) }}</small>
+          <small><b class="k k--labor" />{{ tr('financialAnalysis.maoDeObraN', { n: formatCurrency(cost.laborCost) }) }} <b class="k k--other" />{{ tr('financialAnalysis.outrosN', { n: formatCurrency(cost.otherCost) }) }}</small>
         </div>
         <div class="fa-comp-row">
-          <span class="fa-comp-label">Capex × Opex</span>
+          <span class="fa-comp-label">{{ tr('financialAnalysis.capexOpex') }}</span>
           <span class="fa-stack"><i class="c-capex" :style="{ width: `${split(cost.capex, cost.otherCost)}%` }" /><i class="c-opex" :style="{ width: `${split(cost.opex, cost.otherCost)}%` }" /></span>
-          <small data-test="comp-capex-opex"><b class="k k--capex" />Capex {{ formatCurrency(cost.capex) }} · <b class="k k--opex" />Opex {{ formatCurrency(cost.opex) }}</small>
+          <small data-test="comp-capex-opex"><b class="k k--capex" />{{ tr('financialAnalysis.capexN', { n: formatCurrency(cost.capex) }) }} <b class="k k--opex" />{{ tr('financialAnalysis.opexN', { n: formatCurrency(cost.opex) }) }}</small>
         </div>
         <div class="fa-comp-row">
-          <span class="fa-comp-label">Fixos × variáveis</span>
+          <span class="fa-comp-label">{{ tr('financialAnalysis.fixosVariaveis') }}</span>
           <span class="fa-stack"><i class="c-fixed" :style="{ width: `${split(cost.fixedCost, cost.otherCost)}%` }" /><i class="c-var" :style="{ width: `${split(cost.variableCost, cost.otherCost)}%` }" /></span>
-          <small data-test="comp-fixed-variable"><b class="k k--fixed" />Fixos {{ formatCurrency(cost.fixedCost) }} · <b class="k k--var" />Variáveis {{ formatCurrency(cost.variableCost) }}</small>
+          <small data-test="comp-fixed-variable"><b class="k k--fixed" />{{ tr('financialAnalysis.fixosN', { n: formatCurrency(cost.fixedCost) }) }} <b class="k k--var" />{{ tr('financialAnalysis.variaveisN', { n: formatCurrency(cost.variableCost) }) }}</small>
         </div>
         <div v-if="cost.recurringMonthly > 0" class="fa-comp-row" data-test="comp-recurring">
-          <span class="fa-comp-label">Custos recorrentes</span>
-          <b class="fa-rec">{{ formatCurrency(cost.recurringMonthly) }} <small>/mês</small></b>
-          <small>{{ formatCurrency(cost.recurringMonthly * 12) }} por ano · continuam após a implantação (o custo estimado conta uma ocorrência de cada)</small>
+          <span class="fa-comp-label">{{ tr('financialAnalysis.custosRecorrentes') }}</span>
+          <b class="fa-rec">{{ formatCurrency(cost.recurringMonthly) }} <small>{{ tr('financialAnalysis.mes') }}</small></b>
+          <small>{{ tr('financialAnalysis.nPorAnoContinuamApos', { n: formatCurrency(cost.recurringMonthly * 12) }) }}</small>
         </div>
       </div>
-      <p v-else class="fa-empty" data-test="comp-empty">Só a mão de obra dos recursos está no custo. Cadastre equipamentos, licenças, hospedagem e outros gastos (Capex/Opex, fixos ou variáveis) para um custo completo.</p>
+      <p v-else class="fa-empty" data-test="comp-empty">{{ tr('financialAnalysis.soAMaoDeObra') }}</p>
     </section>
 
     <div class="fa-grid">
       <section class="fa-card">
-        <h3>Custo por fase</h3>
+        <h3>{{ tr('financialAnalysis.custoPorFase') }}</h3>
         <ul v-if="phases.length" class="fa-bars fa-bars--share" data-test="fin-phases">
           <li v-for="p in phases" :key="p.key" :title="`Executado: ${formatCurrency(p.executed)}`">
             <span class="fa-bar-label">{{ p.label }}</span>
@@ -163,10 +165,10 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
             <b>{{ formatCurrency(p.cost) }}<small>{{ pct(p.share, 0) }}</small></b>
           </li>
         </ul>
-        <p v-else class="fa-empty">Nenhuma fase com custo.</p>
+        <p v-else class="fa-empty">{{ tr('financialAnalysis.nenhumaFaseComCusto') }}</p>
       </section>
       <section class="fa-card">
-        <h3>Custo por recurso</h3>
+        <h3>{{ tr('financialAnalysis.custoPorRecurso') }}</h3>
         <ul v-if="resources.length" class="fa-bars fa-bars--share" data-test="fin-resources">
           <li v-for="r in resources" :key="r.key" :title="`Executado: ${formatCurrency(r.executed)}`">
             <span class="fa-bar-label">{{ r.label }}</span>
@@ -174,7 +176,7 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
             <b>{{ formatCurrency(r.cost) }}<small>{{ pct(r.share, 0) }}</small></b>
           </li>
         </ul>
-        <p v-else class="fa-empty">Nenhum recurso com custo. Informe o valor por hora nos recursos do projeto.</p>
+        <p v-else class="fa-empty">{{ tr('financialAnalysis.nenhumRecursoComCustoInforme') }}</p>
       </section>
     </div>
   </section>
@@ -191,7 +193,7 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
 .fa-kpi b { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c-ink); }
 .fa-kpi small { font-size: 0.74rem; color: var(--c-text-muted); }
 .fa-kpi small.is-bad { font-weight: 700; color: var(--c-danger); }
-.fa-kpi.is-good { background: linear-gradient(135deg, var(--c-success-bg), var(--c-surface)); border-color: #b9e0cb; }
+.fa-kpi.is-good { background: linear-gradient(135deg, var(--c-success-bg), var(--c-surface)); border-color: var(--t-ok-bd); }
 .fa-kpi.is-good b { color: var(--c-success); }
 .fa-kpi.is-bad { background: linear-gradient(135deg, var(--c-danger-bg), var(--c-surface)); border-color: var(--c-danger-border); }
 .fa-kpi.is-bad b { color: var(--c-danger); }
@@ -229,7 +231,7 @@ const TONE_ICON: Record<Tone, string> = { good: 'M5 12l5 5 9-10', warn: 'M12 9v4
 .fa-findings li { display: flex; gap: 0.6rem; padding: 0.55rem 0.75rem; font-size: var(--fs-sm); line-height: 1.4; border-radius: 12px; }
 .fa-findings svg { flex: none; margin-top: 0.15rem; }
 .fa-findings .is-good { color: var(--c-success); background: var(--c-success-bg); }
-.fa-findings .is-warn { color: #8a5412; background: #fbf0e2; }
+.fa-findings .is-warn { color: var(--t-warn-fg); background: var(--t-warn-bg); }
 .fa-findings .is-bad { color: var(--c-danger); background: var(--c-danger-bg); }
 .fa-findings .is-info { color: var(--c-text-muted); background: var(--c-surface-2); }
 .fa-findings li span { color: var(--c-text); }

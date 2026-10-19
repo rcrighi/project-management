@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, ref, watch } from 'vue'
 import { SCM_PROVIDERS, scmProviderInfo, type ScmConnection, type ScmConnectionInput, type ScmProvider } from '@/domain/sourceControl/ScmConnection'
 import ToggleSwitch from './ToggleSwitch.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; connection: ScmConnection | null; saving?: boolean; error?: string }>()
 const emit = defineEmits<{ close: []; save: [input: ScmConnectionInput]; delete: [] }>()
@@ -44,15 +46,15 @@ function submit() {
         <header class="scm-hero">
           <span class="scm-orb" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="8" r="2.5" /><path d="M6 8.5v7" /><path d="M18 10.5c0 4-6 3-11 6" /></svg></span>
           <div>
-            <h2>{{ isEdit ? 'Editar conexão de repositório' : 'Nova conexão de repositório' }}</h2>
-            <p>Dados de acesso ao serviço onde ficam os repositórios de código.</p>
+            <h2>{{ isEdit ? tl('Editar conexão de repositório') : tl('Nova conexão de repositório') }}</h2>
+            <p>{{ tr('scmConnectionModal.dadosDeAcessoAoServico') }}</p>
           </div>
-          <button type="button" class="scm-x" aria-label="Fechar" data-test="scm-close" @click="emit('close')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
+          <button type="button" class="scm-x" :aria-label="tr('common.fechar')" data-test="scm-close" @click="emit('close')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg></button>
         </header>
 
         <div class="scm-body">
           <fieldset class="scm-group">
-            <legend>Serviço</legend>
+            <legend>{{ tr('scmConnectionModal.servico') }}</legend>
             <div class="scm-tiles">
               <button v-for="p in SCM_PROVIDERS" :key="p.id" type="button" class="scm-tile" :class="{ on: provider === p.id }" :style="{ '--pc': p.color }" :data-test="`scm-provider-${p.id}`" :aria-pressed="provider === p.id" @click="provider = p.id">
                 <i>{{ p.label[0] }}</i><span>{{ p.label }}</span>
@@ -61,39 +63,39 @@ function submit() {
           </fieldset>
           <p class="scm-desc">{{ info.description }}</p>
 
-          <label class="scm-field"><span>Nome da conexão</span><input v-model="name" data-test="scm-name" class="scm-input" type="text" :placeholder="`ex.: ${info.label} — empresa`" maxlength="100" /></label>
+          <label class="scm-field"><span>{{ tr('scmConnectionModal.nomeDaConexao') }}</span><input v-model="name" data-test="scm-name" class="scm-input" type="text" :placeholder="`ex.: ${info.label} — empresa`" maxlength="100" /></label>
 
           <label class="scm-field">
-            <span>Endereço do servidor <em v-if="!info.needsUrl">(opcional)</em></span>
+            <span>{{ tr('scmConnectionModal.enderecoDoServidor') }} <em v-if="!info.needsUrl">{{ tr('common.opcional') }}</em></span>
             <input v-model="baseUrl" data-test="scm-url" class="scm-input" type="url" :placeholder="info.urlPlaceholder" />
           </label>
 
           <div class="scm-row">
-            <label v-if="info.needsUsername" class="scm-field"><span>Usuário</span><input v-model="username" data-test="scm-username" class="scm-input" type="text" autocomplete="off" maxlength="100" placeholder="seu usuário" /></label>
-            <label class="scm-field"><span>{{ info.organizationLabel }} <em v-if="!info.needsOrganization">(opcional)</em></span><input v-model="organization" data-test="scm-org" class="scm-input" type="text" autocomplete="off" maxlength="100" :placeholder="info.organizationPlaceholder" /></label>
+            <label v-if="info.needsUsername" class="scm-field"><span>{{ tr('scmConnectionModal.usuario') }}</span><input v-model="username" data-test="scm-username" class="scm-input" type="text" autocomplete="off" maxlength="100" :placeholder="tr('scmConnectionModal.seuUsuario')" /></label>
+            <label class="scm-field"><span>{{ info.organizationLabel }} <em v-if="!info.needsOrganization">{{ tr('common.opcional') }}</em></span><input v-model="organization" data-test="scm-org" class="scm-input" type="text" autocomplete="off" maxlength="100" :placeholder="info.organizationPlaceholder" /></label>
           </div>
 
           <label class="scm-field">
-            <span>{{ info.tokenLabel }} <em v-if="keepsToken">(deixe em branco para manter {{ connection?.tokenHint }})</em></span>
+            <span>{{ info.tokenLabel }} <em v-if="keepsToken">{{ tr('scmConnectionModal.deixeEmBrancoParaManter', { tokenHint: connection?.tokenHint }) }}</em></span>
             <span class="scm-key">
-              <input v-model="token" data-test="scm-token" class="scm-input" :type="showToken ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" :placeholder="keepsToken ? '••••••••••••' : 'cole o token aqui'" />
-              <button type="button" class="scm-eye" :aria-label="showToken ? 'Ocultar token' : 'Mostrar token'" @click="showToken = !showToken">
+              <input v-model="token" data-test="scm-token" class="scm-input" :type="showToken ? 'text' : 'password'" autocomplete="new-password" spellcheck="false" :placeholder="keepsToken ? '••••••••••••' : tl('cole o token aqui')" />
+              <button type="button" class="scm-eye" :aria-label="showToken ? tl('Ocultar token') : tl('Mostrar token')" @click="showToken = !showToken">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path v-if="!showToken" d="M4 4l16 16" /></svg>
               </button>
             </span>
-            <small class="scm-note">O token é guardado cifrado e nunca é exibido de novo.</small>
+            <small class="scm-note">{{ tr('scmConnectionModal.oTokenEGuardadoCifrado') }}</small>
           </label>
           <p class="scm-tip" data-test="scm-token-help">{{ info.tokenHelp }}</p>
 
-          <div class="scm-toggles"><ToggleSwitch v-model="active" label="Conexão ativa" /></div>
+          <div class="scm-toggles"><ToggleSwitch v-model="active" :label="tr('scmConnectionModal.conexaoAtiva')" /></div>
           <p v-if="error" class="scm-erro" role="alert" data-test="scm-error">{{ error }}</p>
         </div>
 
         <footer class="scm-foot">
-          <button v-if="isEdit" type="button" class="scm-del" data-test="scm-delete" @click="emit('delete')">Excluir conexão</button>
+          <button v-if="isEdit" type="button" class="scm-del" data-test="scm-delete" @click="emit('delete')">{{ tr('scmConnectionModal.excluirConexao') }}</button>
           <span class="scm-grow" />
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn scm-save" data-test="scm-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn scm-save" data-test="scm-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </footer>
       </form>
     </div>

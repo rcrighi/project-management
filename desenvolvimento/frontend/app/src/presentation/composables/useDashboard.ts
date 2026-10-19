@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { emptyOverview } from '@/domain/dashboard/DashboardOverview'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type DashboardDeps = Pick<Container, 'getDashboardOverview'>
 
@@ -17,7 +18,7 @@ export function useDashboard(deps: DashboardDeps) {
       overview.value = await deps.getDashboardOverview.execute()
       updatedAt.value = new Date()
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Serviço indisponível'
+      error.value = e instanceof Error ? e.message : tl('Serviço indisponível')
     } finally {
       loading.value = false
     }

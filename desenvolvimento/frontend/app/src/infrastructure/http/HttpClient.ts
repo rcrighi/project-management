@@ -1,3 +1,4 @@
+import { L, LF } from '../../domain/shared/Localization'
 export class HttpError extends Error {
   constructor(
     public readonly status: number,
@@ -40,8 +41,7 @@ export class FetchHttpClient implements HttpClient, FileTransferClient {
       headers: Object.keys(headers).length ? headers : undefined,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-    // 401 com token enviado = sessão expirada/inválida (no login não há token).
-    if (response.status === 401 && token) this.onUnauthorized()
+    if (this.sessionRejected(response, path, token)) this.onUnauthorized()
     if (!response.ok) throw new HttpError(response.status, await this.errorMessage(response))
     if (response.status === 204) return undefined as T
     return (await response.json()) as T
@@ -61,9 +61,19 @@ export class FetchHttpClient implements HttpClient, FileTransferClient {
     const base = typeof this.baseUrl === 'function' ? this.baseUrl() : this.baseUrl
     const token = this.getToken()
     const response = await this.fetchImpl(`${base}${path}`, { method, headers: token ? { Authorization: `Bearer ${token}` } : undefined, body })
-    if (response.status === 401 && token) this.onUnauthorized()
+    if (this.sessionRejected(response, path, token)) this.onUnauthorized()
     if (!response.ok) throw new HttpError(response.status, await this.errorMessage(response))
     return response
+  }
+
+  /**
+   * 401 numa rota protegida = sessão expirada/inválida. Vale também sem token: o token expirado é descartado antes do
+   * envio, e sem isso a tela ficaria só com "Erro 401". Nas rotas anônimas (login/SSO e configurações públicas) o 401 é
+   * credencial inválida e a mensagem da API deve aparecer.
+   */
+  private sessionRejected(response: Response, path: string, token: string | null): boolean {
+    if (response.status !== 401) return false
+    return !!token || !(path.startsWith('/api/auth/') || path.endsWith('/public'))
   }
 
   private async errorMessage(response: Response): Promise<string> {
@@ -73,9 +83,9 @@ export class FetchHttpClient implements HttpClient, FileTransferClient {
     } catch {
       // Resposta que não é JSON costuma vir de um proxy/gateway entre o navegador e a API.
       if (response.status === 504 || response.status === 502 || response.status === 503) {
-        return `O servidor demorou demais ou ficou indisponível (erro ${response.status}). Aguarde um instante e tente novamente.`
+        return LF('O servidor demorou demais ou ficou indisponível (erro {status}). Aguarde um instante e tente novamente.', { status: response.status })
       }
-      if (response.status === 413) return 'O arquivo é maior do que o servidor aceita.'
+      if (response.status === 413) return L('O arquivo é maior do que o servidor aceita.')
       return `Erro ${response.status}`
     }
   }

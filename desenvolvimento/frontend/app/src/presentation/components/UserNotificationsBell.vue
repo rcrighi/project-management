@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { UserNotification } from '@/domain/mentions/Mention'
 import { container } from '@/infrastructure/di/container'
 import { useUserNotifications } from '../composables/useUserNotifications'
+const { tr, tl } = useI18n()
 
 const router = useRouter()
 const n = useUserNotifications(container)
@@ -28,29 +30,29 @@ onBeforeUnmount(() => { document.removeEventListener('mousedown', onOutside); do
 
 const when = (iso: string) => {
   const d = new Date(iso.endsWith('Z') ? iso : `${iso}Z`)
-  return `${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+  return `${d.toLocaleDateString(locale.value)} ${d.toLocaleTimeString(locale.value, { hour: '2-digit', minute: '2-digit' })}`
 }
 </script>
 
 <template>
   <div ref="root" class="nb" data-test="notif-bell">
-    <button type="button" class="nb-btn" :title="n.unread.value ? `${n.unread.value} aviso(s) novo(s)` : 'Avisos'" :aria-label="n.unread.value ? `Avisos: ${n.unread.value} não lido(s)` : 'Avisos'" :aria-expanded="open" aria-haspopup="true" data-test="notif-bell-btn" @click="toggle">
+    <button type="button" class="nb-btn" :title="n.unread.value ? tr('userNotificationsBell.valueAvisoSNovoS', { value: n.unread.value }) : tl('Avisos')" :aria-label="n.unread.value ? tr('userNotificationsBell.avisosValueNaoLidoS', { value: n.unread.value }) : tl('Avisos')" :aria-expanded="open" aria-haspopup="true" data-test="notif-bell-btn" @click="toggle">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
       <span v-if="n.unread.value" class="nb-badge" data-test="notif-unread">{{ n.unread.value > 99 ? '99+' : n.unread.value }}</span>
     </button>
 
-    <div v-if="open" class="nb-pop" role="dialog" aria-label="Avisos" data-test="notif-pop">
+    <div v-if="open" class="nb-pop" role="dialog" :aria-label="tr('userNotificationsBell.avisos')" data-test="notif-pop">
       <header>
-        <b>Avisos</b>
-        <button v-if="n.unread.value" type="button" data-test="notif-read-all" @click="n.markAllRead()">Marcar todos como lidos</button>
+        <b>{{ tr('userNotificationsBell.avisos') }}</b>
+        <button v-if="n.unread.value" type="button" data-test="notif-read-all" @click="n.markAllRead()">{{ tr('userNotificationsBell.marcarTodosComoLidos') }}</button>
       </header>
-      <p v-if="!n.items.value.length" class="nb-empty" data-test="notif-empty">Nenhum aviso por enquanto. Quando alguém mencionar você com @ no diário de uma tarefa, aparece aqui.</p>
+      <p v-if="!n.items.value.length" class="nb-empty" data-test="notif-empty">{{ tr('userNotificationsBell.nenhumAvisoPorEnquantoQuando') }}</p>
       <ul v-else>
         <li v-for="item in n.items.value" :key="item.id">
           <button type="button" class="nb-item" :class="{ unread: !item.read }" data-test="notif-item" @click="go(item)">
             <span class="nb-dot" aria-hidden="true" />
             <span class="nb-text">
-              <b>{{ item.actor }}</b> mencionou você em <b>{{ item.taskName }}</b>
+              <b>{{ item.actor }}</b> {{ tr('userNotificationsBell.mencionouVoceEm') }} <b>{{ item.taskName }}</b>
               <em>{{ item.message }}</em>
               <small>{{ when(item.createdAt) }}</small>
             </span>

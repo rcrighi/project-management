@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { isLoginFinished, type AiLoginStatus, type AiProvider } from '@/domain/ai/AiAccount'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 const POLL_MS = 1500
 
@@ -22,7 +23,7 @@ export function useAiCliLogin(deps: Pick<Container, 'aiCliLogin'>, onFinished: (
     try {
       status.value = await deps.aiCliLogin.get(current.id)
     } catch (e) {
-      error.value = message(e, 'Não foi possível acompanhar o login.')
+      error.value = message(e, tl('Não foi possível acompanhar o login.'))
       return
     }
     if (isLoginFinished(status.value)) onFinished()
@@ -40,7 +41,7 @@ export function useAiCliLogin(deps: Pick<Container, 'aiCliLogin'>, onFinished: (
       if (isLoginFinished(status.value)) onFinished()
       else timer = setTimeout(poll, POLL_MS)
     } catch (e) {
-      error.value = message(e, 'Não foi possível iniciar o login.')
+      error.value = message(e, tl('Não foi possível iniciar o login.'))
     } finally {
       busy.value = false
     }
@@ -55,7 +56,7 @@ export function useAiCliLogin(deps: Pick<Container, 'aiCliLogin'>, onFinished: (
       if (isLoginFinished(status.value)) onFinished()
       else { stop(); timer = setTimeout(poll, POLL_MS) }
     } catch (e) {
-      error.value = message(e, 'Não foi possível enviar o código.')
+      error.value = message(e, tl('Não foi possível enviar o código.'))
     } finally {
       busy.value = false
     }
@@ -77,7 +78,7 @@ export function useAiCliLogin(deps: Pick<Container, 'aiCliLogin'>, onFinished: (
       onFinished()
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível desconectar.')
+      error.value = message(e, tl('Não foi possível desconectar.'))
       return false
     }
   }

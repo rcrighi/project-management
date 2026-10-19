@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { EMPTY_COST, type ProjectCost } from '@/domain/resources/Resource'
 import { EMPTY_EXPENSES, NO_FILTER, filterExpenses, sumExpenses, type Expense, type ExpenseFilter, type ExpenseInput, type ExpensesData } from '@/domain/expenses/Expense'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'listExpenses' | 'saveExpense' | 'deleteExpense' | 'getProjectCost'>
 
@@ -35,7 +36,7 @@ export function useExpenses(deps: Deps, projectId: string) {
       data.value = await deps.listExpenses.execute(projectId)
       void loadCost()
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar os custos.')
+      error.value = message(e, tl('Não foi possível carregar os custos.'))
     } finally {
       loading.value = false
     }
@@ -51,7 +52,7 @@ export function useExpenses(deps: Deps, projectId: string) {
       void loadCost()
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível salvar o custo.')
+      error.value = message(e, tl('Não foi possível salvar o custo.'))
       return false
     } finally {
       saving.value = false
@@ -67,7 +68,7 @@ export function useExpenses(deps: Deps, projectId: string) {
       void loadCost()
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível excluir o custo.')
+      error.value = message(e, tl('Não foi possível excluir o custo.'))
       return false
     } finally {
       saving.value = false

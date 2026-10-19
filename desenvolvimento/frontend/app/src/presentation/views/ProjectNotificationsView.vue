@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { locale, useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CATEGORIES, categoryInfo, initials, type NotificationGroup, type NotificationGroupInput } from '@/domain/projectNotifications/ProjectNotifications'
@@ -7,6 +8,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import NotificationGroupModal from '../components/NotificationGroupModal.vue'
 import { useProjectNotifications } from '../composables/useProjectNotifications'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -32,7 +34,7 @@ async function confirmDelete() {
   deleting.value = null
 }
 
-const stamp = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const stamp = (iso: string) => new Date(iso).toLocaleString(locale.value, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const hasGroups = computed(() => n.groups.value.length > 0)
 const shown = (g: NotificationGroup) => g.members.slice(0, 5)
 
@@ -44,44 +46,44 @@ onMounted(n.load)
     <section class="pn" data-test="project-notifications">
       <header class="pn-head">
         <button type="button" class="app-btn app-btn--outline pn-back" data-test="back" @click="router.push('/projetos')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>Projetos
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>{{ tr('common.projetos') }}
         </button>
         <div class="pn-title">
-          <h1>Notificações do projeto</h1>
-          <p>Defina quem é avisado por e-mail sobre as alterações deste projeto.</p>
+          <h1>{{ tr('projectNotifications.notificacoesDoProjeto') }}</h1>
+          <p>{{ tr('projectNotifications.definaQuemEAvisadoPor') }}</p>
         </div>
-        <nav class="pn-nav" aria-label="Visualização">
-          <button type="button" class="pn-nav-btn" data-test="to-schedule" @click="go('cronograma')">Cronograma</button>
-          <button type="button" class="pn-nav-btn" data-test="to-dashboard" @click="go('dashboard')">Dashboard</button>
+        <nav class="pn-nav" :aria-label="tr('common.visualizacao')">
+          <button type="button" class="pn-nav-btn" data-test="to-schedule" @click="go('cronograma')">{{ tr('common.cronograma') }}</button>
+          <button type="button" class="pn-nav-btn" data-test="to-dashboard" @click="go('dashboard')">{{ tr('common.dashboard') }}</button>
         </nav>
         <button type="button" class="app-btn app-btn--primary" data-test="add-group" @click="openNew">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>Novo grupo
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg>{{ tr('projectNotifications.novoGrupo') }}
         </button>
       </header>
 
       <p v-if="n.error.value && !modal" class="pn-msg" role="alert" data-test="error">{{ n.error.value }}</p>
-      <p v-if="n.loading.value" class="pn-status" data-test="loading">Carregando notificações...</p>
+      <p v-if="n.loading.value" class="pn-status" data-test="loading">{{ tr('projectNotifications.carregandoNotificacoes') }}</p>
 
       <template v-else>
         <div v-if="!n.emailEnabled.value" class="pn-warn" role="status" data-test="email-disabled">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>
-          <span><b>O envio de e-mail está desativado.</b> Os grupos ficam salvos, mas nada será enviado até configurar a conta SMTP.</span>
-          <RouterLink to="/configuracoes" class="pn-warn-link" data-test="go-settings">Configurar e-mail</RouterLink>
+          <span><b>{{ tr('projectNotifications.oEnvioDeEMail') }}</b> {{ tr('projectNotifications.osGruposFicamSalvosMas') }}</span>
+          <RouterLink to="/configuracoes" class="pn-warn-link" data-test="go-settings">{{ tr('projectNotifications.configurarEMail') }}</RouterLink>
         </div>
 
-        <section class="pn-cover" aria-label="Cobertura das notificações" data-test="coverage">
+        <section class="pn-cover" :aria-label="tr('projectNotifications.coberturaDasNotificacoes')" data-test="coverage">
           <div class="pn-cover-head">
-            <b>Quem recebe o quê</b>
-            <small data-test="recipient-count">{{ n.recipientCount.value }} {{ n.recipientCount.value === 1 ? 'signatário ativo' : 'signatários ativos' }}</small>
+            <b>{{ tr('projectNotifications.quemRecebeOQue') }}</b>
+            <small data-test="recipient-count">{{ n.recipientCount.value }} {{ n.recipientCount.value === 1 ? tl('signatário ativo') : tl('signatários ativos') }}</small>
           </div>
           <ul class="pn-cover-list">
-            <li v-for="c in CATEGORIES" :key="c.id" class="pn-cover-item" :class="{ 'is-empty': n.cover.value[c.id] === 0 }" :style="{ '--cc': c.color }" :title="n.cover.value[c.id] === 0 ? 'Nenhum grupo ativo recebe este tipo' : `${n.cover.value[c.id]} grupo(s) recebem`" :data-test="`cover-${c.id}`">
+            <li v-for="c in CATEGORIES" :key="c.id" class="pn-cover-item" :class="{ 'is-empty': n.cover.value[c.id] === 0 }" :style="{ '--cc': c.color }" :title="n.cover.value[c.id] === 0 ? tl('Nenhum grupo ativo recebe este tipo') : `${n.cover.value[c.id]} grupo(s) recebem`" :data-test="`cover-${c.id}`">
               <span class="pn-cover-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path v-for="d in c.icon" :key="d" :d="d" /></svg></span>
               <span class="pn-cover-label">{{ c.label }}</span>
               <b class="pn-cover-n">{{ n.cover.value[c.id] }}</b>
             </li>
           </ul>
-          <p v-if="hasGroups && n.uncovered.value.length" class="pn-cover-note" data-test="uncovered">Ninguém recebe: {{ n.uncovered.value.map((c) => categoryInfo(c).label).join(', ') }}.</p>
+          <p v-if="hasGroups && n.uncovered.value.length" class="pn-cover-note" data-test="uncovered">{{ tr('projectNotifications.ninguemRecebeN', { n: n.uncovered.value.map((c) => categoryInfo(c).label).join(', ') }) }}</p>
         </section>
 
         <ul v-if="hasGroups" class="pn-groups" data-test="group-list">
@@ -91,12 +93,12 @@ onMounted(n.load)
                 <b class="pn-group-name" data-test="group-title">{{ g.name }}</b>
                 <small v-if="g.description" class="pn-group-desc">{{ g.description }}</small>
               </div>
-              <button type="button" class="pn-switch" :class="{ on: g.active }" role="switch" :aria-checked="g.active" :title="g.active ? 'Ativo — clique para pausar' : 'Pausado — clique para ativar'" :disabled="n.saving.value" data-test="toggle-group" @click="n.toggleActive(g)">
-                <i /><span>{{ g.active ? 'Ativo' : 'Pausado' }}</span>
+              <button type="button" class="pn-switch" :class="{ on: g.active }" role="switch" :aria-checked="g.active" :title="g.active ? tl('Ativo — clique para pausar') : tl('Pausado — clique para ativar')" :disabled="n.saving.value" data-test="toggle-group" @click="n.toggleActive(g)">
+                <i /><span>{{ g.active ? tl('Ativo') : tl('Pausado') }}</span>
               </button>
             </div>
 
-            <ul class="pn-cats" aria-label="Tipos recebidos">
+            <ul class="pn-cats" :aria-label="tr('projectNotifications.tiposRecebidos')">
               <li v-for="c in g.categories" :key="c" class="pn-cat" :style="{ '--cc': categoryInfo(c).color }" :title="categoryInfo(c).description" data-test="group-category">{{ categoryInfo(c).label }}</li>
             </ul>
 
@@ -106,20 +108,20 @@ onMounted(n.load)
                 <span v-if="g.members.length > 5" class="pn-avatar pn-avatar--more">+{{ g.members.length - 5 }}</span>
                 <small class="pn-members-n">{{ g.members.length }} {{ g.members.length === 1 ? 'signatário' : 'signatários' }}</small>
               </template>
-              <small v-else class="pn-members-none" data-test="no-members">Nenhum signatário — adicione e-mails para receber.</small>
+              <small v-else class="pn-members-none" data-test="no-members">{{ tr('projectNotifications.nenhumSignatarioAdicioneEMails') }}</small>
             </div>
 
             <p v-if="n.tests.value[g.id]" class="pn-test" :class="n.tests.value[g.id].pending ? '' : n.tests.value[g.id].sent ? 'is-ok' : 'is-fail'" :role="n.tests.value[g.id].sent ? 'status' : 'alert'" data-test="test-result">{{ n.tests.value[g.id].message }}</p>
 
             <div class="pn-actions">
               <button type="button" class="pn-btn" :disabled="!g.members.length || n.tests.value[g.id]?.pending" data-test="test-group" @click="n.test(g)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></svg>Enviar teste
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></svg>{{ tr('projectNotifications.enviarTeste') }}
               </button>
               <button type="button" class="pn-btn" data-test="edit-group" @click="openEdit(g)">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>Editar
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>{{ tr('common.editar') }}
               </button>
               <button type="button" class="pn-btn pn-btn--danger" data-test="delete-group" @click="deleting = g">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>Excluir
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18" /><path d="M8 6V4h8v2" /><path d="M19 6l-1 14H6L5 6" /></svg>{{ tr('common.excluir') }}
               </button>
             </div>
           </li>
@@ -129,28 +131,28 @@ onMounted(n.load)
           <span class="pn-empty-ico" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
           </span>
-          <b>Nenhum grupo de signatários</b>
-          <span>Crie grupos (diretoria, equipe técnica, financeiro…) e escolha o que cada um recebe: cronograma, tarefas, impactos, financeiro e mais.</span>
-          <button type="button" class="app-btn app-btn--primary" data-test="empty-add" @click="openNew">Criar o primeiro grupo</button>
+          <b>{{ tr('projectNotifications.nenhumGrupoDeSignatarios') }}</b>
+          <span>{{ tr('projectNotifications.crieGruposDiretoriaEquipeTecnica') }}</span>
+          <button type="button" class="app-btn app-btn--primary" data-test="empty-add" @click="openNew">{{ tr('projectNotifications.criarOPrimeiroGrupo') }}</button>
         </div>
 
-        <section class="pn-log" aria-label="Últimos envios" data-test="log">
-          <h2>Últimos envios</h2>
+        <section class="pn-log" :aria-label="tr('projectNotifications.ultimosEnvios')" data-test="log">
+          <h2>{{ tr('projectNotifications.ultimosEnvios') }}</h2>
           <ul v-if="n.log.value.length" class="pn-log-list">
             <li v-for="l in n.log.value" :key="l.id" class="pn-log-item" :class="{ 'is-fail': l.failed > 0 }" data-test="log-item">
               <span class="pn-log-dot" :style="{ '--cc': categoryInfo(l.category).color }" />
-              <span class="pn-log-main"><b>{{ l.title }}</b><small>{{ categoryInfo(l.category).label }} · {{ l.groups }}<template v-if="l.isTest"> · teste</template></small></span>
+              <span class="pn-log-main"><b>{{ l.title }}</b><small>{{ categoryInfo(l.category).label }} · {{ l.groups }}<template v-if="l.isTest">{{ ' ' + tr('projectNotifications.teste') }}</template></small></span>
               <span class="pn-log-res" :title="l.error">{{ l.failed > 0 ? `${l.sent} enviado(s), ${l.failed} falha(s)` : `${l.sent} enviado(s)` }}</span>
               <time class="pn-log-at">{{ stamp(l.at) }}</time>
             </li>
           </ul>
-          <p v-else class="pn-log-empty" data-test="log-empty">Nenhum envio ainda. Quando algo mudar no projeto, os avisos aparecem aqui.</p>
+          <p v-else class="pn-log-empty" data-test="log-empty">{{ tr('projectNotifications.nenhumEnvioAindaQuandoAlgo') }}</p>
         </section>
       </template>
     </section>
 
     <NotificationGroupModal :open="modal" :group="editing" :error="modalError" :saving="n.saving.value" @close="modal = false" @save="save" />
-    <ConfirmDialog :open="deleting !== null" :message="`Excluir o grupo &quot;${deleting?.name}&quot;?`" detail="Os signatários deixam de receber as notificações deste grupo." :busy="n.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
+    <ConfirmDialog :open="deleting !== null" :message="tr('projectNotifications.excluirOGrupoQuotName', { name: deleting?.name })" detail="Os signatários deixam de receber as notificações deste grupo." :busy="n.saving.value" @cancel="deleting = null" @confirm="confirmDelete" />
   </AppShell>
 </template>
 
@@ -166,7 +168,7 @@ onMounted(n.load)
 .pn-nav-btn:hover { color: var(--c-primary); background: var(--c-surface); }
 .pn-msg { margin: 0; padding: 0.55rem 0.9rem; font-size: var(--fs-sm); font-weight: 600; color: var(--c-danger); background: var(--c-danger-bg); border: 1px solid var(--c-danger-border); border-radius: var(--radius-sm); }
 .pn-status { margin: 0; font-size: var(--fs-sm); color: var(--c-text-muted); }
-.pn-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; padding: 0.75rem 1rem; font-size: var(--fs-sm); color: #8a5412; background: linear-gradient(135deg, #fbf0e2, var(--c-surface)); border: 1px solid #f0d9b5; border-radius: 16px; }
+.pn-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; padding: 0.75rem 1rem; font-size: var(--fs-sm); color: var(--t-warn-fg); background: linear-gradient(135deg, #fbf0e2, var(--c-surface)); border: 1px solid #f0d9b5; border-radius: 16px; }
 .pn-warn > span { flex: 1 1 18rem; }
 .pn-warn-link { padding: 0.35rem 0.9rem; font-size: var(--fs-xs); font-weight: 800; color: #fff; text-decoration: none; background: linear-gradient(135deg, #d6a45c, #b8860b); border-radius: var(--radius-pill); }
 
@@ -181,7 +183,7 @@ onMounted(n.load)
 .pn-cover-item.is-empty { color: var(--c-text-faint); background: var(--c-surface-2); border: 1px dashed var(--c-border-strong); }
 .pn-cover-item.is-empty .pn-cover-ico { background: var(--c-border-strong); }
 .pn-cover-item.is-empty .pn-cover-n { color: var(--c-text-faint); }
-.pn-cover-note { margin: 0.7rem 0 0; font-size: var(--fs-xs); font-weight: 600; color: #8a5412; }
+.pn-cover-note { margin: 0.7rem 0 0; font-size: var(--fs-xs); font-weight: 600; color: var(--t-warn-fg); }
 
 .pn-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr)); gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
 .pn-group { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.05rem 1.15rem; background: var(--c-surface); border: 1px solid var(--c-border); border-top: 3px solid var(--c-primary); border-radius: 18px; box-shadow: var(--shadow-xs); transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
@@ -204,7 +206,7 @@ onMounted(n.load)
 .pn-avatar:first-child { margin-left: 0; }
 .pn-avatar--more { color: var(--c-text-muted); background: var(--c-surface-3); }
 .pn-members-n { margin-left: 0.4rem; font-size: var(--fs-xs); font-weight: 600; color: var(--c-text-muted); }
-.pn-members-none { font-size: var(--fs-xs); color: #8a5412; }
+.pn-members-none { font-size: var(--fs-xs); color: var(--t-warn-fg); }
 .pn-test { margin: 0; padding: 0.4rem 0.7rem; font-size: var(--fs-xs); font-weight: 600; line-height: 1.4; color: var(--c-text-muted); background: var(--c-surface-2); border-radius: 10px; }
 .pn-test.is-ok { color: var(--c-success); background: var(--c-success-bg); }
 .pn-test.is-fail { color: var(--c-danger); background: var(--c-danger-bg); }

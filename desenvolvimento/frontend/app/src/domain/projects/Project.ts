@@ -1,19 +1,20 @@
+import { localized } from '../shared/Localization'
 export type ProjectType = 'Web' | 'Api' | 'Mobile' | 'Desktop' | 'Integration' | 'Other'
 export type ProjectStatus = 'Planned' | 'InProgress' | 'Completed' | 'OnHold'
 
-export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
+export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = localized({
   Web: 'Sistema Web', Api: 'API', Mobile: 'Mobile', Desktop: 'Desktop', Integration: 'Integração', Other: 'Outro',
-}
+})
 
-export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
+export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = localized({
   Planned: 'Planejado', InProgress: 'Em andamento', Completed: 'Concluído', OnHold: 'Pausado',
-}
+})
 
 export type RepositoryProvider = 'GitHub' | 'GitLab' | 'Bitbucket' | 'AzureDevOps' | 'Other'
 
-export const REPOSITORY_PROVIDER_LABELS: Record<RepositoryProvider, string> = {
+export const REPOSITORY_PROVIDER_LABELS: Record<RepositoryProvider, string> = localized({
   GitHub: 'GitHub', GitLab: 'GitLab', Bitbucket: 'Bitbucket', AzureDevOps: 'Azure DevOps', Other: 'Git',
-}
+})
 
 /** Repositório de código do projeto. */
 export interface CodeRepository {

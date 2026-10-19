@@ -1,5 +1,6 @@
 import { finishVariance } from './Baseline'
 import type { ScheduleTask } from './Schedule'
+import { L } from '../shared/Localization'
 
 /** Fase = tarefa-resumo de nível 0 (ou o grupo das tarefas soltas, sem fase). */
 export interface CriticalPhase {
@@ -61,7 +62,7 @@ export function buildCriticalPhases(all: ScheduleTask[]): CriticalPhase[] {
     if (leaves.length) phases.push(describe(t.id, t.wbs, t.name, leaves))
     i = end
   }
-  if (loose.length) phases.push(describe(UNPHASED_ID, '', 'Tarefas sem fase', loose))
+  if (loose.length) phases.push(describe(UNPHASED_ID, '', L('Tarefas sem fase'), loose))
   return phases
 }
 

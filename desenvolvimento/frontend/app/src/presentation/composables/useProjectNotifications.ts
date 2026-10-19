@@ -3,6 +3,7 @@ import {
   ALL_CATEGORIES, coverage, type GroupTestResult, type NotificationCategory, type NotificationGroup, type NotificationGroupInput, type NotificationLogEntry,
 } from '@/domain/projectNotifications/ProjectNotifications'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type Deps = Pick<Container, 'listNotificationGroups' | 'saveNotificationGroup' | 'deleteNotificationGroup' | 'testNotificationGroup' | 'listNotificationLog'>
 
@@ -34,7 +35,7 @@ export function useProjectNotifications(deps: Deps, projectId: string) {
       emailEnabled.value = data.emailEnabled
       void loadLog()
     } catch (e) {
-      error.value = message(e, 'Não foi possível carregar as notificações do projeto.')
+      error.value = message(e, tl('Não foi possível carregar as notificações do projeto.'))
     } finally {
       loading.value = false
     }
@@ -55,7 +56,7 @@ export function useProjectNotifications(deps: Deps, projectId: string) {
       await refresh()
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível salvar o grupo.')
+      error.value = message(e, tl('Não foi possível salvar o grupo.'))
       return false
     } finally {
       saving.value = false
@@ -70,7 +71,7 @@ export function useProjectNotifications(deps: Deps, projectId: string) {
       await refresh()
       return true
     } catch (e) {
-      error.value = message(e, 'Não foi possível excluir o grupo.')
+      error.value = message(e, tl('Não foi possível excluir o grupo.'))
       return false
     } finally {
       saving.value = false
@@ -81,12 +82,12 @@ export function useProjectNotifications(deps: Deps, projectId: string) {
   const toggleActive = (g: NotificationGroup) => save(g.id, { name: g.name, description: g.description, active: !g.active, categories: g.categories, members: g.members })
 
   async function test(group: NotificationGroup) {
-    tests.value = { ...tests.value, [group.id]: { sent: false, recipients: 0, delivered: 0, failed: 0, message: 'Enviando...', pending: true } }
+    tests.value = { ...tests.value, [group.id]: { sent: false, recipients: 0, delivered: 0, failed: 0, message: tl('Enviando...'), pending: true } }
     try {
       tests.value = { ...tests.value, [group.id]: await deps.testNotificationGroup.execute(projectId, group.id) }
       void loadLog()
     } catch (e) {
-      tests.value = { ...tests.value, [group.id]: { sent: false, recipients: 0, delivered: 0, failed: 0, message: message(e, 'Não foi possível enviar o teste.') } }
+      tests.value = { ...tests.value, [group.id]: { sent: false, recipients: 0, delivered: 0, failed: 0, message: message(e, tl('Não foi possível enviar o teste.')) } }
     }
   }
 

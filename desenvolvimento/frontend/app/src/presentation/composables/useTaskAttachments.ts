@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import type { AttachmentInput, AttachmentUpdate, TaskAttachment } from '@/domain/attachments/Attachment'
 import type { Container } from '@/infrastructure/di/container'
+import { translateLiteral as tl } from '../i18n'
 
 type AttachmentDeps = Pick<Container, 'listTaskAttachments' | 'addTaskAttachment' | 'updateTaskAttachment' | 'deleteTaskAttachment' | 'downloadTaskAttachment'>
 
@@ -22,7 +23,7 @@ export function useTaskAttachments(deps: AttachmentDeps, projectId: string) {
       const list = await deps.listTaskAttachments.execute(projectId, taskId)
       if (current === taskId) attachments.value = list
     } catch (e) {
-      if (current === taskId) error.value = e instanceof Error ? e.message : 'Não foi possível carregar os anexos.'
+      if (current === taskId) error.value = e instanceof Error ? e.message : tl('Não foi possível carregar os anexos.')
     } finally {
       loading.value = false
     }
@@ -53,14 +54,14 @@ export function useTaskAttachments(deps: AttachmentDeps, projectId: string) {
       link.click()
       setTimeout(() => URL.revokeObjectURL(url), 10_000)
     } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Não foi possível baixar o arquivo.'
+      error.value = e instanceof Error ? e.message : tl('Não foi possível baixar o arquivo.')
     }
   }
 
   return {
     attachments, loading, saving, error, load, download,
-    add: (taskId: string, input: AttachmentInput) => run(() => deps.addTaskAttachment.execute(projectId, taskId, input), 'Não foi possível anexar o arquivo.'),
-    update: (id: string, input: AttachmentUpdate) => run(() => deps.updateTaskAttachment.execute(projectId, id, input), 'Não foi possível atualizar o anexo.'),
-    remove: (id: string) => run(() => deps.deleteTaskAttachment.execute(projectId, id), 'Não foi possível excluir o anexo.'),
+    add: (taskId: string, input: AttachmentInput) => run(() => deps.addTaskAttachment.execute(projectId, taskId, input), tl('Não foi possível anexar o arquivo.')),
+    update: (id: string, input: AttachmentUpdate) => run(() => deps.updateTaskAttachment.execute(projectId, id, input), tl('Não foi possível atualizar o anexo.')),
+    remove: (id: string) => run(() => deps.deleteTaskAttachment.execute(projectId, id), tl('Não foi possível excluir o anexo.')),
   }
 }

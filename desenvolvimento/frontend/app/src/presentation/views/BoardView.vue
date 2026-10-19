@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -14,6 +15,7 @@ import TaskDetails from '../components/TaskDetails.vue'
 import { useTaskDetails } from '../composables/useTaskDetails'
 import { useSchedule } from '../composables/useSchedule'
 import AppShell from '../layouts/AppShell.vue'
+const { tr, trn, tl } = useI18n()
 
 const route = useRoute()
 const router = useRouter()
@@ -102,30 +104,30 @@ onMounted(async () => {
   <AppShell active-nav="projetos">
     <section class="board" data-test="board">
       <header class="board-head">
-        <button type="button" class="back" data-test="back" aria-label="Voltar para Projetos" title="Voltar para Projetos" @click="router.push('/projetos')">
+        <button type="button" class="back" data-test="back" :aria-label="tr('common.voltarParaProjetos')" :title="tr('common.voltarParaProjetos')" @click="router.push('/projetos')">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
         </button>
         <div class="board-title">
-          <p class="eyebrow">Projeto</p>
+          <p class="eyebrow">{{ tr('common.projeto') }}</p>
           <h1><span data-test="project-name">{{ s.schedule.value?.projectName }}</span></h1>
         </div>
-        <button type="button" class="gear" data-test="board-settings-open" title="Configurar colunas" aria-label="Configurar colunas do board" @click="openSettings">
+        <button type="button" class="gear" data-test="board-settings-open" :title="tr('board.configurarColunas')" :aria-label="tr('board.configurarColunasDoBoard')" @click="openSettings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.4-2-3.4-2.3.9a7.4 7.4 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.6a7.4 7.4 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.4a7.6 7.6 0 0 0 0 3l-2 1.4 2 3.4 2.3-.9c.76.66 1.64 1.17 2.6 1.5l.5 2.6h4l.5-2.6a7.4 7.4 0 0 0 2.6-1.5l2.3.9 2-3.4-2-1.4z" /></svg>
-          <span>Colunas</span>
+          <span>{{ tr('board.colunas') }}</span>
         </button>
-        <div class="mode" role="group" aria-label="Tipo de item" data-test="mode">
-          <button type="button" class="mode-btn" :class="{ 'is-active': !isPhases }" :aria-pressed="!isPhases" data-test="mode-tasks" @click="mode = 'tasks'">Tarefas</button>
-          <button type="button" class="mode-btn" :class="{ 'is-active': isPhases }" :aria-pressed="isPhases" data-test="mode-phases" @click="mode = 'phases'">Fases do projeto</button>
+        <div class="mode" role="group" :aria-label="tr('board.tipoDeItem')" data-test="mode">
+          <button type="button" class="mode-btn" :class="{ 'is-active': !isPhases }" :aria-pressed="!isPhases" data-test="mode-tasks" @click="mode = 'tasks'">{{ tr('common.tarefas2') }}</button>
+          <button type="button" class="mode-btn" :class="{ 'is-active': isPhases }" :aria-pressed="isPhases" data-test="mode-phases" @click="mode = 'phases'">{{ tr('board.fasesDoProjeto') }}</button>
         </div>
-        <nav class="views" aria-label="Visualização">
+        <nav class="views" :aria-label="tr('common.visualizacao')">
           <button type="button" class="views-btn is-active" aria-current="page">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18" rx="1.5" /><rect x="10" y="3" width="5" height="12" rx="1.5" /><rect x="17" y="3" width="4" height="8" rx="1.5" /></svg>Board
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5" height="18" rx="1.5" /><rect x="10" y="3" width="5" height="12" rx="1.5" /><rect x="17" y="3" width="4" height="8" rx="1.5" /></svg>{{ tr('common.board') }}
           </button>
           <button type="button" class="views-btn" data-test="to-schedule" @click="router.push(`/projetos/${projectId}/cronograma`)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h8" /><path d="M7 12h10" /><path d="M13 19h8" /><path d="M3 3v18" /></svg>Cronograma
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h8" /><path d="M7 12h10" /><path d="M13 19h8" /><path d="M3 3v18" /></svg>{{ tr('common.cronograma') }}
           </button>
           <button type="button" class="views-btn" data-test="to-dashboard" @click="router.push(`/projetos/${projectId}/dashboard`)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>Dashboard
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10" /><path d="M10 20V4" /><path d="M16 20v-7" /><path d="M22 20H2" /></svg>{{ tr('common.dashboard') }}
           </button>
         </nav>
       </header>
@@ -134,9 +136,9 @@ onMounted(async () => {
         <div class="overview-main">
           <div class="overview-top">
             <span class="overview-pct">{{ donePercent }}<small>%</small></span>
-            <span class="overview-label">concluído · {{ total }} {{ isPhases ? (total === 1 ? 'fase' : 'fases') : (total === 1 ? 'item' : 'itens') }}</span>
+            <span class="overview-label">{{ tr('board.doneLabel') }} · {{ total }} {{ trn(isPhases ? 'board.phase' : 'board.item', total) }}</span>
           </div>
-          <div class="stack" role="img" :aria-label="`Distribuição: ${columns.map((c) => `${c.name} ${countOf(c.id)}`).join(', ')}`">
+          <div class="stack" role="img" :aria-label="tr('board.distribution', { list: columns.map((c) => `${c.name} ${countOf(c.id)}`).join(', ') })">
             <span v-for="c in columns" :key="c.id" class="stack-seg" :style="{ width: `${share(c.id)}%`, background: c.color }" :title="`${c.name}: ${countOf(c.id)}`" />
           </div>
         </div>
@@ -148,25 +150,25 @@ onMounted(async () => {
       <div class="board-filters">
         <label class="search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input v-model="filters.search" data-test="search" placeholder="Buscar por título, #ID ou responsável" aria-label="Filtrar itens" />
+          <input v-model="filters.search" data-test="search" :placeholder="tr('board.buscarPorTituloIdOu')" :aria-label="tr('board.filtrarItens')" />
         </label>
-        <select v-model="filters.parentId" data-test="filter-parent" class="pill-select" aria-label="Item pai">
-          <option :value="null">Todos os itens pai</option>
+        <select v-model="filters.parentId" data-test="filter-parent" class="pill-select" :aria-label="tr('board.itemPai')">
+          <option :value="null">{{ tr('board.todosOsItensPai') }}</option>
           <option v-for="p in parents" :key="p.id" :value="p.id">{{ p.label }}</option>
         </select>
-        <select v-model="filters.assignee" data-test="filter-assignee" class="pill-select" aria-label="Responsável">
-          <option :value="null">Todos os responsáveis</option>
+        <select v-model="filters.assignee" data-test="filter-assignee" class="pill-select" :aria-label="tr('common.responsavel')">
+          <option :value="null">{{ tr('board.todosOsResponsaveis') }}</option>
           <option v-for="a in assignees" :key="a" :value="a">{{ a }}</option>
         </select>
         <button v-if="hasFilters" type="button" class="clear" data-test="clear-filters" @click="clearFilters">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>Limpar filtros
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>{{ tr('board.limparFiltros') }}
         </button>
         <span class="board-count" data-test="count">{{ cards.length }} {{ isPhases ? (cards.length === 1 ? 'fase' : 'fases') : (cards.length === 1 ? 'item' : 'itens') }}</span>
       </div>
 
       <p v-if="s.error.value" class="board-msg" role="alert" data-test="error">{{ s.error.value }}</p>
       <p v-if="s.loadError.value" class="board-msg" role="alert" data-test="load-error">{{ s.loadError.value }}</p>
-      <p v-if="s.loading.value" class="board-status" data-test="loading">Carregando board...</p>
+      <p v-if="s.loading.value" class="board-status" data-test="loading">{{ tr('board.carregandoBoard') }}</p>
 
       <div v-else-if="s.schedule.value" class="columns" :style="{ '--cols': columns.length }">
         <section
@@ -177,7 +179,7 @@ onMounted(async () => {
           <header class="col-head">
             <i class="dot" :style="{ background: col.color }" />
             <h2 :title="col.name">{{ col.name }}</h2>
-            <span class="col-count" :class="{ 'is-over-limit': overLimit(col.id, col.wipLimit) }" data-test="col-count" :title="col.wipLimit ? `Limite de ${col.wipLimit} itens` : undefined">
+            <span class="col-count" :class="{ 'is-over-limit': overLimit(col.id, col.wipLimit) }" data-test="col-count" :title="col.wipLimit ? tr('board.limiteDeWiplimitItens', { wipLimit: col.wipLimit }) : undefined">
               {{ countOf(col.id) }}<template v-if="col.wipLimit">/{{ col.wipLimit }}</template>
             </span>
           </header>
@@ -185,9 +187,9 @@ onMounted(async () => {
           <div v-if="index === 0 && !isPhases" class="new-item">
             <button v-if="!adding" type="button" class="new-btn" data-test="new-item" @click="adding = true">
               <span class="new-plus"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14" /><path d="M5 12h14" /></svg></span>
-              New item
+              {{ tr('board.newItem') }}
             </button>
-            <input v-else v-model="newTitle" class="new-input" data-test="new-input" placeholder="Título do item e Enter" autofocus @keydown.enter.prevent="addItem" @keydown.esc="adding = false; newTitle = ''" @blur="newTitle.trim() || (adding = false)" />
+            <input v-else v-model="newTitle" class="new-input" data-test="new-input" :placeholder="tr('board.tituloDoItemEEnter')" autofocus @keydown.enter.prevent="addItem" @keydown.esc="adding = false; newTitle = ''" @blur="newTitle.trim() || (adding = false)" />
           </div>
 
           <div class="col-body">
@@ -202,27 +204,27 @@ onMounted(async () => {
                   <svg v-if="card.isPhase" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7z" /></svg>
                   <svg v-else-if="card.isMilestone" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l10 10-10 10L2 12z" /></svg>
                   <svg v-else width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
-                  {{ card.isPhase ? 'Fase' : card.isMilestone ? 'Marco' : 'Tarefa' }} #{{ card.rowNumber }}
+                  {{ card.isPhase ? tl('Fase') : card.isMilestone ? tl('Marco') : tl('Tarefa') }} #{{ card.rowNumber }}
                 </span>
-                <span v-if="card.openImpacts" class="impact-badge" :style="{ '--sev': IMPACT_SEVERITY_COLORS[card.impactSeverity ?? 'Medium'] }" :title="`${card.openImpacts} impacto(s) em aberto`" data-test="card-impact">
+                <span v-if="card.openImpacts" class="impact-badge" :style="{ '--sev': IMPACT_SEVERITY_COLORS[card.impactSeverity ?? 'Medium'] }" :title="tr('board.openimpactsImpactoSEmAberto', { openImpacts: card.openImpacts })" data-test="card-impact">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ card.openImpacts }}
                 </span>
-                <span v-if="card.isPhase && card.lateCount" class="phase-alert" :title="`${card.lateCount} ${card.lateCount === 1 ? 'tarefa em atraso' : 'tarefas em atraso'} nesta fase`" data-test="phase-late">
+                <span v-if="card.isPhase && card.lateCount" class="phase-alert" :title="trn('board.phaseLate', card.lateCount)" data-test="phase-late">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ card.lateCount }} {{ card.lateCount === 1 ? 'atrasada' : 'atrasadas' }}
                 </span>
-                <span v-if="card.isPhase && card.riskCount" class="risk" :class="card.lateCount ? 'risk--after' : 'risk--first'" data-test="phase-risk" :title="`${card.riskCount} ${card.riskCount === 1 ? 'tarefa em risco de atraso' : 'tarefas em risco de atraso'} nesta fase`">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ card.riskCount }} em risco
+                <span v-if="card.isPhase && card.riskCount" class="risk" :class="card.lateCount ? 'risk--after' : 'risk--first'" data-test="phase-risk" :title="trn('board.phaseRisk', card.riskCount)">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ tr('board.riskcountEmRisco', { riskCount: card.riskCount }) }}
                 </span>
-                <span v-if="!card.isPhase && isOverdue(card)" class="late" title="Prazo vencido">Atrasado</span>
-                <span v-else-if="!card.isPhase && riskOf(card)" class="risk" data-test="card-risk" :title="`Risco de atraso: ${riskOf(card)!.expectedPercent}% do prazo já passou e a tarefa está em ${card.percentComplete}% (${riskOf(card)!.gap} pontos abaixo do esperado)`">
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>Risco
+                <span v-if="!card.isPhase && isOverdue(card)" class="late" :title="tr('board.prazoVencido')">{{ tr('board.atrasado') }}</span>
+                <span v-else-if="!card.isPhase && riskOf(card)" class="risk" data-test="card-risk" :title="tr('board.riscoDeAtrasoNDo', { n: riskOf(card)!.expectedPercent, percentComplete: card.percentComplete, n2: riskOf(card)!.gap })">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 21h20L12 3z" /><path d="M12 10v5" /><path d="M12 18h.01" /></svg>{{ tr('board.risco') }}
                 </span>
-                <span v-else-if="!card.isPhase || !(card.lateCount || card.riskCount)" class="effort" :title="`${card.durationDays} dia(s) úteis`">{{ card.durationDays }}d</span>
+                <span v-else-if="!card.isPhase || !(card.lateCount || card.riskCount)" class="effort" :title="tr('board.durationdaysDiaSUteis', { durationDays: card.durationDays })">{{ card.durationDays }}d</span>
               </div>
 
               <h3 class="card-title" data-test="card-title">{{ card.title }}</h3>
 
-              <p v-if="card.isPhase" class="phase-count" data-test="phase-count">{{ card.doneCount }} de {{ card.taskCount }} {{ card.taskCount === 1 ? 'tarefa concluída' : 'tarefas concluídas' }}</p>
+              <p v-if="card.isPhase" class="phase-count" data-test="phase-count">{{ trn('board.phaseTasksDone', card.taskCount, { done: card.doneCount }) }}</p>
 
               <p v-if="card.parentName" class="tag" :title="card.parentName">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7z" /></svg>
@@ -230,7 +232,7 @@ onMounted(async () => {
               </p>
 
               <div class="card-foot">
-                <div class="people" :title="card.assignees.join(', ') || 'Sem responsável'">
+                <div class="people" :title="card.assignees.join(', ') || tl('Sem responsável')">
                   <template v-if="card.assignees.length">
                     <span v-for="a in shownAssignees(card)" :key="a" class="avatar">{{ initials(a) }}</span>
                     <span v-if="card.assignees.length > 3" class="avatar avatar--more">+{{ card.assignees.length - 3 }}</span>
@@ -238,14 +240,14 @@ onMounted(async () => {
                   </template>
                   <template v-else><span class="avatar avatar--none">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
-                  </span><span class="who-name who-name--none">Sem responsável</span></template>
+                  </span><span class="who-name who-name--none">{{ tr('board.semResponsavel') }}</span></template>
                 </div>
                 <span class="date" :class="{ 'is-late': isOverdue(card) }">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18" /><path d="M8 3v4" /><path d="M16 3v4" /></svg>
                   {{ shortDate(card.finish) }}
                 </span>
-                <svg class="ring" width="22" height="22" viewBox="0 0 22 22" role="img" :aria-label="`${card.percentComplete}% concluído`">
-                  <title>{{ card.percentComplete }}% concluído</title>
+                <svg class="ring" width="22" height="22" viewBox="0 0 22 22" role="img" :aria-label="tr('board.percentcompleteConcluido', { percentComplete: card.percentComplete })">
+                  <title>{{ tr('board.percentcompleteConcluido', { percentComplete: card.percentComplete }) }}</title>
                   <circle cx="11" cy="11" r="8" class="ring-track" />
                   <circle v-if="card.percentComplete > 0" cx="11" cy="11" r="8" class="ring-fill" :stroke-dasharray="dash(card.percentComplete)" transform="rotate(-90 11 11)" />
                 </svg>
@@ -254,8 +256,8 @@ onMounted(async () => {
 
             <div v-if="!byColumn[col.id]?.length" class="col-empty">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M8 10h8" /><path d="M8 14h5" /></svg>
-              <span>Nenhum item</span>
-              <small v-if="!isPhases">Arraste um card para cá</small>
+              <span>{{ tr('board.nenhumItem') }}</span>
+              <small v-if="!isPhases">{{ tr('board.arrasteUmCardParaCa') }}</small>
             </div>
           </div>
         </section>
@@ -278,7 +280,7 @@ onMounted(async () => {
 .board-title { flex: 1; min-width: 0; }
 .eyebrow { margin: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--c-text-faint); }
 .board-title h1 { margin: 0; overflow: hidden; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; color: var(--c-ink); }
-.mode { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: #ebe6de; border-radius: var(--radius-pill); }
+.mode { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: var(--t-track); border-radius: var(--radius-pill); }
 .mode-btn { padding: 0.4rem 0.95rem; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); cursor: pointer; background: none; border: none; border-radius: var(--radius-pill); transition: background-color var(--dur-1), color var(--dur-1); }
 .mode-btn:hover:not(.is-active) { color: var(--c-ink); background: #ffffff80; }
 .mode-btn.is-active { color: var(--c-primary); cursor: default; background: var(--c-surface); box-shadow: var(--shadow-sm); }
@@ -292,11 +294,11 @@ onMounted(async () => {
 .risk { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.55rem 0.1rem 0.45rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: #5c4200; background: #ffc928; border-radius: var(--radius-pill); }
 .risk--after { margin-left: 0.35rem; }
 .risk--first { margin-left: auto; }
-.card.has-risk-phase { border-color: #f0d27a; box-shadow: 0 0 0 1px #f0d27a, 0 6px 18px -8px #ffc92866; }
+.card.has-risk-phase { border-color: var(--t-warn-bd); box-shadow: 0 0 0 1px #f0d27a, 0 6px 18px -8px #ffc92866; }
 .impact-badge + .risk { margin-left: 0.35rem; }
-.card.has-risk { border-color: #f0d27a; box-shadow: 0 0 0 1px #f0d27a, 0 6px 18px -8px #ffc92866; }
+.card.has-risk { border-color: var(--t-warn-bd); box-shadow: 0 0 0 1px #f0d27a, 0 6px 18px -8px #ffc92866; }
 .phase-count { margin: 0; font-size: 0.72rem; font-weight: 600; color: var(--c-text-muted); }
-.views { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: #ebe6de; border-radius: var(--radius-pill); }
+.views { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background: var(--t-track); border-radius: var(--radius-pill); }
 .views-btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.95rem; font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-muted); cursor: pointer; background: none; border: none; border-radius: var(--radius-pill); transition: background-color var(--dur-1), color var(--dur-1); }
 .views-btn:hover:not(.is-active) { color: var(--c-ink); background: #ffffff80; }
 .views-btn.is-active { color: var(--c-primary); cursor: default; background: var(--c-surface); box-shadow: var(--shadow-sm); }

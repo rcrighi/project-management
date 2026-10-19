@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { reactive, watch } from 'vue'
 import { parseMoney, type Resource, type ResourceInput } from '@/domain/resources/Resource'
 import FormField from './FormField.vue'
+const { tr, tl } = useI18n()
 
 const props = defineProps<{ open: boolean; resource: Resource | null; error?: string; saving?: boolean }>()
 const emit = defineEmits<{ close: []; save: [input: ResourceInput] }>()
@@ -21,28 +23,28 @@ const submit = () => emit('save', { name: form.name, role: form.role, hourlyRate
   <Teleport to="body">
     <div v-if="open" class="res-backdrop" data-test="resource-modal" @click.self="emit('close')">
       <form class="res" novalidate @submit.prevent="submit">
-        <button type="button" class="res-x" aria-label="Fechar" @click="emit('close')">
+        <button type="button" class="res-x" :aria-label="tr('common.fechar')" @click="emit('close')">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18" /><path d="M6 6l12 12" /></svg>
         </button>
         <div class="res-hero">
-          <span class="res-title">{{ resource ? 'Editar recurso' : 'Novo recurso' }}</span>
-          <p class="res-subtitle">O valor por hora é usado no custo estimado dos projetos.</p>
+          <span class="res-title">{{ resource ? tl('Editar recurso') : tl('Novo recurso') }}</span>
+          <p class="res-subtitle">{{ tr('resourceModal.oValorPorHoraE') }}</p>
         </div>
         <div class="res-body">
-          <FormField label="Nome" required>
-            <input v-model="form.name" data-test="resource-name" class="app-field-input" type="text" maxlength="100" placeholder="ex.: Ana Souza" />
+          <FormField :label="tr('common.nome')" required>
+            <input v-model="form.name" data-test="resource-name" class="app-field-input" type="text" maxlength="100" :placeholder="tr('resourceModal.exAnaSouza')" />
           </FormField>
-          <FormField label="Função">
-            <input v-model="form.role" data-test="resource-role" class="app-field-input" type="text" maxlength="100" placeholder="ex.: Desenvolvedora" />
+          <FormField :label="tr('resourceModal.funcao')">
+            <input v-model="form.role" data-test="resource-role" class="app-field-input" type="text" maxlength="100" :placeholder="tr('resourceModal.exDesenvolvedora')" />
           </FormField>
-          <FormField label="Valor por hora (R$)" required>
-            <input v-model="form.rate" data-test="resource-rate" class="app-field-input" type="text" inputmode="decimal" placeholder="ex.: 120,00" />
+          <FormField :label="tr('resourceModal.valorPorHoraR')" required>
+            <input v-model="form.rate" data-test="resource-rate" class="app-field-input" type="text" inputmode="decimal" :placeholder="tr('resourceModal.ex12000')" />
           </FormField>
           <p v-if="error" class="res-erro" role="alert" data-test="resource-error">{{ error }}</p>
         </div>
         <div class="res-footer">
-          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">Cancelar</button>
-          <button type="submit" class="app-btn app-btn--primary" data-test="resource-save" :disabled="saving">{{ saving ? 'Salvando...' : 'Salvar' }}</button>
+          <button type="button" class="app-btn app-btn--outline" @click="emit('close')">{{ tr('common.cancelar') }}</button>
+          <button type="submit" class="app-btn app-btn--primary" data-test="resource-save" :disabled="saving">{{ saving ? tl('Salvando...') : tl('Salvar') }}</button>
         </div>
       </form>
     </div>

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { useI18n } from '../i18n'
 import { computed, onMounted, ref } from 'vue'
 import { SECURITY_OPTIONS, SMTP_PRESETS, accountSummary } from '@/domain/notifications/Notification'
 import { container } from '@/infrastructure/di/container'
 import { useNotificationSettings } from '../composables/useNotificationSettings'
 import FormField from './FormField.vue'
 import ToggleSwitch from './ToggleSwitch.vue'
+const { tr, tl } = useI18n()
 
 const n = useNotificationSettings(container)
 const showPassword = ref(false)
@@ -37,7 +39,7 @@ const sendTest = () => n.test(testTo.value)
 
 <template>
   <div class="np" data-test="notifications-panel">
-    <p v-if="n.loading.value" class="np-status" data-test="notif-loading">Carregando notificações...</p>
+    <p v-if="n.loading.value" class="np-status" data-test="notif-loading">{{ tr('notificationsPanel.carregandoNotificacoes') }}</p>
 
     <template v-else>
       <p v-if="n.error.value" class="np-erro" role="alert" data-test="notif-error">{{ n.error.value }}</p>
@@ -48,33 +50,33 @@ const sendTest = () => n.test(testTo.value)
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></svg>
         </span>
         <div class="np-hero-text">
-          <b>Envio de notificações por e-mail</b>
+          <b>{{ tr('notificationsPanel.envioDeNotificacoesPorE') }}</b>
           <small data-test="notif-summary">{{ accountSummary(n.saved.value) }}</small>
         </div>
-        <span class="np-pill" :class="n.saved.value.enabled ? 'np-pill--on' : 'np-pill--off'" data-test="notif-status">{{ n.saved.value.enabled ? 'Ativo' : 'Desativado' }}</span>
-        <ToggleSwitch v-model="n.form.enabled" :label="n.form.enabled ? 'Ativado' : 'Desativado'" />
+        <span class="np-pill" :class="n.saved.value.enabled ? 'np-pill--on' : 'np-pill--off'" data-test="notif-status">{{ n.saved.value.enabled ? tl('Ativo') : tl('Desativado') }}</span>
+        <ToggleSwitch v-model="n.form.enabled" :label="n.form.enabled ? tl('Ativado') : tl('Desativado')" />
       </section>
 
       <section class="np-card">
-        <h4>Conta SMTP</h4>
-        <div class="np-presets" role="group" aria-label="Provedores comuns">
-          <span class="np-presets-label">Preencher com:</span>
+        <h4>{{ tr('notificationsPanel.contaSmtp') }}</h4>
+        <div class="np-presets" role="group" :aria-label="tr('notificationsPanel.provedoresComuns')">
+          <span class="np-presets-label">{{ tr('notificationsPanel.preencherCom') }}</span>
           <button v-for="p in SMTP_PRESETS" :key="p.id" type="button" class="np-chip" :class="{ on: activePreset === p.id }" :data-test="`preset-${p.id}`" @click="applyPreset(p.id)">{{ p.label }}</button>
         </div>
         <p v-if="presetNote" class="np-note" data-test="preset-note">{{ presetNote }}</p>
 
         <div class="np-grid np-grid--server">
-          <FormField label="Servidor SMTP" :required="n.form.enabled">
-            <input v-model="n.form.host" data-test="smtp-host" class="app-field-input" type="text" maxlength="255" placeholder="smtp.empresa.com" autocomplete="off" />
+          <FormField :label="tr('notificationsPanel.servidorSmtp')" :required="n.form.enabled">
+            <input v-model="n.form.host" data-test="smtp-host" class="app-field-input" type="text" maxlength="255" :placeholder="tr('notificationsPanel.smtpEmpresaCom')" autocomplete="off" />
           </FormField>
-          <FormField label="Porta" required>
+          <FormField :label="tr('notificationsPanel.porta')" required>
             <input v-model.number="n.form.port" data-test="smtp-port" class="app-field-input" type="number" min="1" max="65535" />
           </FormField>
         </div>
 
         <div>
-          <span class="np-label">Segurança da conexão</span>
-          <div class="np-seg" role="radiogroup" aria-label="Segurança da conexão">
+          <span class="np-label">{{ tr('notificationsPanel.segurancaDaConexao') }}</span>
+          <div class="np-seg" role="radiogroup" :aria-label="tr('notificationsPanel.segurancaDaConexao')">
             <button v-for="o in SECURITY_OPTIONS" :key="o.value" type="button" role="radio" :aria-checked="n.form.security === o.value" class="np-seg-btn" :class="{ on: n.form.security === o.value }" :data-test="`security-${o.value}`" @click="pickSecurity(o.value, o.port)">{{ o.label }}</button>
           </div>
           <small class="np-hint" data-test="security-hint">{{ hint }}</small>
@@ -82,15 +84,15 @@ const sendTest = () => n.test(testTo.value)
       </section>
 
       <section class="np-card">
-        <h4>Autenticação</h4>
+        <h4>{{ tr('notificationsPanel.autenticacao') }}</h4>
         <div class="np-grid">
-          <FormField label="Usuário">
-            <input v-model="n.form.username" data-test="smtp-user" class="app-field-input" type="text" maxlength="200" placeholder="usuario@empresa.com" autocomplete="off" />
+          <FormField :label="tr('notificationsPanel.usuario')">
+            <input v-model="n.form.username" data-test="smtp-user" class="app-field-input" type="text" maxlength="200" :placeholder="tr('notificationsPanel.usuarioEmpresaCom')" autocomplete="off" />
           </FormField>
-          <FormField label="Senha">
+          <FormField :label="tr('notificationsPanel.senha')">
             <div class="np-pass">
-              <input :value="n.form.password" data-test="smtp-password" class="app-field-input" :type="showPassword ? 'text' : 'password'" :placeholder="keepsPassword ? '•••••••• (senha salva)' : n.form.clearPassword ? 'Senha será removida ao salvar' : 'Senha ou senha de aplicativo'" autocomplete="new-password" @input="typePassword" />
-              <button type="button" class="np-eye" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'" data-test="toggle-password" @click="showPassword = !showPassword">
+              <input :value="n.form.password" data-test="smtp-password" class="app-field-input" :type="showPassword ? 'text' : 'password'" :placeholder="keepsPassword ? '•••••••• (senha salva)' : n.form.clearPassword ? tl('Senha será removida ao salvar') : tl('Senha ou senha de aplicativo')" autocomplete="new-password" @input="typePassword" />
+              <button type="button" class="np-eye" :aria-label="showPassword ? tl('Ocultar senha') : tl('Mostrar senha')" data-test="toggle-password" @click="showPassword = !showPassword">
                 <svg v-if="!showPassword" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
                 <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18" /><path d="M10.6 6.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.6 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 4.4-1" /></svg>
               </button>
@@ -98,33 +100,33 @@ const sendTest = () => n.test(testTo.value)
           </FormField>
         </div>
         <p class="np-hint">
-          <template v-if="keepsPassword">Há uma senha guardada (cifrada). Deixe em branco para mantê-la.
-            <button type="button" class="np-link" data-test="clear-password" @click="clearPassword">Remover senha</button></template>
-          <template v-else-if="n.form.clearPassword">A senha guardada será removida ao salvar.</template>
-          <template v-else>A senha é guardada cifrada e nunca é exibida novamente. Deixe usuário e senha em branco se o servidor não exige autenticação.</template>
+          <template v-if="keepsPassword">{{ tr('notificationsPanel.haUmaSenhaGuardadaCifrada') }}
+            <button type="button" class="np-link" data-test="clear-password" @click="clearPassword">{{ tr('notificationsPanel.removerSenha') }}</button></template>
+          <template v-else-if="n.form.clearPassword">{{ tr('notificationsPanel.aSenhaGuardadaSeraRemovida') }}</template>
+          <template v-else>{{ tr('notificationsPanel.aSenhaEGuardadaCifrada') }}</template>
         </p>
       </section>
 
       <section class="np-card">
-        <h4>Remetente</h4>
+        <h4>{{ tr('notificationsPanel.remetente') }}</h4>
         <div class="np-grid">
-          <FormField label="Nome do remetente">
-            <input v-model="n.form.fromName" data-test="smtp-from-name" class="app-field-input" type="text" maxlength="100" placeholder="Kronyx" />
+          <FormField :label="tr('notificationsPanel.nomeDoRemetente')">
+            <input v-model="n.form.fromName" data-test="smtp-from-name" class="app-field-input" type="text" maxlength="100" :placeholder="tr('notificationsPanel.kronyx')" />
           </FormField>
-          <FormField label="E-mail do remetente" :required="n.form.enabled">
-            <input v-model="n.form.fromEmail" data-test="smtp-from-email" class="app-field-input" type="email" maxlength="200" placeholder="notificacoes@empresa.com" />
+          <FormField :label="tr('notificationsPanel.eMailDoRemetente')" :required="n.form.enabled">
+            <input v-model="n.form.fromEmail" data-test="smtp-from-email" class="app-field-input" type="email" maxlength="200" :placeholder="tr('notificationsPanel.notificacoesEmpresaCom')" />
           </FormField>
         </div>
       </section>
 
       <section class="np-card np-test" :class="{ 'is-ok': n.testResult.value?.sent, 'is-fail': n.testResult.value && !n.testResult.value.sent }">
-        <h4>Testar envio</h4>
-        <p class="np-hint">Envia um e-mail de teste usando os dados acima, mesmo antes de salvar.</p>
+        <h4>{{ tr('notificationsPanel.testarEnvio') }}</h4>
+        <p class="np-hint">{{ tr('notificationsPanel.enviaUmEMailDe') }}</p>
         <div class="np-test-row">
-          <input v-model="testTo" data-test="test-to" class="app-field-input" type="email" placeholder="seu.email@empresa.com" aria-label="E-mail de destino do teste" @keydown.enter.prevent="sendTest" />
+          <input v-model="testTo" data-test="test-to" class="app-field-input" type="email" :placeholder="tr('notificationsPanel.seuEmailEmpresaCom')" :aria-label="tr('notificationsPanel.eMailDeDestinoDo')" @keydown.enter.prevent="sendTest" />
           <button type="button" class="app-btn app-btn--outline" data-test="send-test" :disabled="n.testing.value" @click="sendTest">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4z" /></svg>
-            {{ n.testing.value ? 'Enviando...' : 'Enviar e-mail de teste' }}
+            {{ n.testing.value ? tl('Enviando...') : tl('Enviar e-mail de teste') }}
           </button>
         </div>
         <p v-if="n.testResult.value" class="np-result" :class="n.testResult.value.sent ? 'np-result--ok' : 'np-result--fail'" :role="n.testResult.value.sent ? 'status' : 'alert'" data-test="test-result">
@@ -133,10 +135,10 @@ const sendTest = () => n.test(testTo.value)
       </section>
 
       <div class="np-footer">
-        <span v-if="n.dirty.value" class="np-dirty" data-test="notif-dirty">Alterações não salvas</span>
+        <span v-if="n.dirty.value" class="np-dirty" data-test="notif-dirty">{{ tr('notificationsPanel.alteracoesNaoSalvas') }}</span>
         <button type="button" class="app-btn app-btn--primary" data-test="save-notifications" :disabled="n.saving.value" @click="n.save()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8" /><path d="M7 3v5h8" /></svg>
-          {{ n.saving.value ? 'Salvando...' : 'Salvar alterações' }}
+          {{ n.saving.value ? tl('Salvando...') : tl('Salvar alterações') }}
         </button>
       </div>
     </template>
@@ -151,7 +153,7 @@ const sendTest = () => n.test(testTo.value)
 .np-ok { color: var(--c-success); background: var(--c-success-bg); }
 
 .np-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 1rem 1.15rem; background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: 18px; transition: background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease); }
-.np-hero.on { background: linear-gradient(135deg, var(--c-success-bg), var(--c-surface)); border-color: #b9e0cb; }
+.np-hero.on { background: linear-gradient(135deg, var(--c-success-bg), var(--c-surface)); border-color: var(--t-ok-bd); }
 .np-hero-ico { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.8rem; height: 2.8rem; color: #fff; background: linear-gradient(135deg, #8a52a3, var(--c-primary)); border-radius: 14px; box-shadow: 0 10px 18px -10px var(--c-primary); }
 .np-hero.on .np-hero-ico { background: linear-gradient(135deg, #1f8f5f, #2e9e6b); box-shadow: 0 10px 18px -10px #1f8f5f; }
 .np-hero-text { display: flex; flex: 1 1 14rem; flex-direction: column; min-width: 0; line-height: 1.3; }
@@ -167,7 +169,7 @@ const sendTest = () => n.test(testTo.value)
 .np-grid--server { grid-template-columns: 1fr 9rem; }
 .np-label { display: block; margin-bottom: var(--space-2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-text); }
 .np-hint { margin: 0.35rem 0 0; font-size: 0.78rem; line-height: 1.4; color: var(--c-text-muted); }
-.np-note { margin: -0.3rem 0 0; padding: 0.45rem 0.7rem; font-size: 0.78rem; color: #8a5412; background: #fbf0e2; border-radius: 10px; }
+.np-note { margin: -0.3rem 0 0; padding: 0.45rem 0.7rem; font-size: 0.78rem; color: var(--t-warn-fg); background: var(--t-warn-bg); border-radius: 10px; }
 
 .np-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .np-presets-label { margin-right: 0.2rem; font-size: var(--fs-xs); font-weight: 700; color: var(--c-text-muted); }
@@ -189,7 +191,7 @@ const sendTest = () => n.test(testTo.value)
 .np-link:hover { text-decoration: underline; }
 
 .np-test { transition: border-color var(--dur-2) var(--ease), background var(--dur-2) var(--ease); }
-.np-test.is-ok { border-color: #b9e0cb; background: linear-gradient(135deg, var(--c-success-bg), var(--c-surface)); }
+.np-test.is-ok { border-color: var(--t-ok-bd); background: linear-gradient(135deg, var(--c-success-bg), var(--c-surface)); }
 .np-test.is-fail { border-color: var(--c-danger-border); background: linear-gradient(135deg, var(--c-danger-bg), var(--c-surface)); }
 .np-test .np-hint { margin: -0.5rem 0 0; }
 .np-test-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -199,6 +201,6 @@ const sendTest = () => n.test(testTo.value)
 .np-result--fail { color: var(--c-danger); }
 
 .np-footer { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; }
-.np-dirty { font-size: var(--fs-xs); font-weight: 700; color: #8a5412; }
+.np-dirty { font-size: var(--fs-xs); font-weight: 700; color: var(--t-warn-fg); }
 @media (max-width: 640px) { .np-grid, .np-grid--server { grid-template-columns: 1fr; } }
 </style>

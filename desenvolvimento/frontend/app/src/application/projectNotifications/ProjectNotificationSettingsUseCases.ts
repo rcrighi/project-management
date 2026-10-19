@@ -1,6 +1,7 @@
 import { TASK_UPDATE_LIMITS, validateProjectNotificationSettings, type ProjectNotificationSettings, type ProjectNotificationSettingsInput, type TaskUpdateReminderResult, type TaskUpdateReport } from '@/domain/projectNotifications/ProjectNotificationSettings'
 import { DomainError } from '@/domain/shared/DomainError'
 import type { ProjectNotificationSettingsRepository } from '@/domain/projectNotifications/ProjectNotificationSettingsRepository'
+import { LF } from '../../domain/shared/Localization'
 
 export class GetProjectNotificationSettings {
   constructor(private readonly repository: ProjectNotificationSettingsRepository) {}
@@ -20,7 +21,7 @@ export class GetTaskUpdates {
   constructor(private readonly repository: ProjectNotificationSettingsRepository) {}
   execute(projectId: string, days: number | null): Promise<TaskUpdateReport> {
     if (days !== null && (!Number.isInteger(days) || days < TASK_UPDATE_LIMITS.min || days > TASK_UPDATE_LIMITS.max))
-      throw new DomainError(`Os dias úteis devem estar entre ${TASK_UPDATE_LIMITS.min} e ${TASK_UPDATE_LIMITS.max}.`)
+      throw new DomainError(LF('Os dias úteis devem estar entre {min} e {max}.', { min: TASK_UPDATE_LIMITS.min, max: TASK_UPDATE_LIMITS.max }))
     return this.repository.taskUpdates(projectId, days)
   }
 }
